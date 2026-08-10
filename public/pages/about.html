@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="id" class="h-full">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Profil Kami | CyberNova Enterprise Technology Partner</title>
+    <meta name="description" content="Profil CyberNova Enterprise Digital Solutions — mitra inovasi digital dalam arsitektur sistem ERP, HRIS, dan otomasi bisnis multi-cabang skala enterprise.">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,800&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Plus Jakarta Sans', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        html { font-size: 14px; }
+        body { background-color: #fafbfd; color: #1e293b; font-family: 'Plus Jakarta Sans', sans-serif; }
+        
+        .colorful-light-grid {
+            background-image: 
+                radial-gradient(rgba(37, 99, 235, 0.05) 1px, transparent 0),
+                linear-gradient(to right, rgba(226, 232, 240, 0.5) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(226, 232, 240, 0.5) 1px, transparent 1px);
+            background-size: 30px 30px, 60px 60px, 60px 60px;
+        }
+
+        .ambient-glow-indigo { background: radial-gradient(circle, rgba(99, 102, 241, 0.12) 0%, rgba(255, 255, 255, 0) 70%); }
+        .ambient-glow-rose { background: radial-gradient(circle, rgba(244, 63, 94, 0.12) 0%, rgba(255, 255, 255, 0) 70%); }
+
+        .glass-card-light {
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(226, 232, 240, 0.8);
+            box-shadow: 0 20px 40px -15px rgba(15, 23, 42, 0.05);
+        }
+
+        .hero-title-gradient {
+            background: linear-gradient(135deg, #0f172a 0%, #1e40af 40%, #4338ca 70%, #d97706 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .luxury-card-shadow {
+            box-shadow: 0 8px 24px -4px rgba(0, 0, 0, 0.04), 0 16px 20px -4px rgba(37, 99, 235, 0.03);
+        }
+
+        .card-hover {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .card-hover:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 16px 32px -6px rgba(37, 99, 235, 0.10);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between overflow-x-hidden colorful-light-grid selection:bg-rose-500 selection:text-white">
+
+    <div class="fixed top-0 left-1/4 w-[600px] h-[600px] ambient-glow-indigo pointer-events-none -translate-y-1/2 -translate-x-1/2 z-0"></div>
+    <div class="fixed bottom-0 right-1/4 w-[550px] h-[550px] ambient-glow-rose pointer-events-none z-0"></div>
+
+    <!-- Header -->
+    <header class="sticky top-0 z-50 glass-card-light border-b border-slate-200/80">
+        <div class="w-full max-w-[1400px] mx-auto px-6 h-16 flex items-center justify-between">
+            <a href="/" class="flex items-center gap-3 group">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-blue-600 via-indigo-600 to-rose-500 flex items-center justify-center font-black text-base text-white shadow-md shadow-blue-500/20 group-hover:scale-105 transition-transform duration-300">
+                    C
+                </div>
+                <div>
+                    <span class="font-extrabold text-xl tracking-wider text-slate-900 block leading-none">CYBER<span class="text-blue-600">NOVA</span></span>
+                    <span class="text-[9px] font-bold text-slate-500 tracking-[0.25em] uppercase mt-0.5 block">Enterprise Technology Partner</span>
+                </div>
+            </a>
+
+            <nav class="hidden md:flex items-center gap-1.5 bg-slate-100/80 p-1.5 rounded-xl border border-slate-200 text-xs font-semibold">
+                <a href="/" class="px-4 py-2 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-white transition-all">
+                    Beranda
+                </a>
+                <a href="/about" class="px-4 py-2 rounded-lg text-white bg-blue-600 shadow-md shadow-blue-500/20">
+                    Profil Kami
+                </a>
+                <a href="/team" class="px-4 py-2 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-white transition-all">
+                    Tim Personil
+                </a>
+                <a href="/project" class="px-4 py-2 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-white transition-all">
+                    Portofolio Sistem
+                </a>
+            </nav>
+
+            <div class="flex items-center gap-3">
+                <a href="/project" class="px-5 py-2 rounded-lg bg-gradient-to-r from-blue-600 via-indigo-600 to-rose-500 font-extrabold text-xs text-white uppercase tracking-wider hover:opacity-95 transition-all shadow-md shadow-indigo-500/20 hidden sm:inline-flex items-center gap-2">
+                    <span>🚀 Launch ERP</span>
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <main class="flex-grow w-full max-w-[1400px] mx-auto px-6 py-10 relative z-10">
+        
+        <!-- Page Header -->
+        <div class="max-w-3xl mx-auto mb-12 text-center">
+            <span class="text-xs font-bold text-blue-600 uppercase tracking-[0.25em] block mb-2.5">VISI &amp; REPUTASI ENTERPRISE</span>
+            <h1 class="text-3xl sm:text-5xl font-black text-slate-900 tracking-tight leading-tight">
+                Mitra Inovasi Digital <br>
+                <span class="hero-title-gradient">Keunggulan Operasional Bisnis</span>
+            </h1>
+        </div>
+
+        <!-- Feature Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-12">
+            <div class="bg-white p-8 rounded-2xl border border-slate-200/90 luxury-card-shadow card-hover">
+                <div class="w-12 h-12 rounded-xl bg-blue-50 border border-blue-100 flex items-center justify-center text-blue-600 mb-5 text-xl font-black shadow-sm">
+                    🎯
+                </div>
+                <h3 class="text-xl font-extrabold text-slate-900 mb-3">Solusi Skala Enterprise</h3>
+                <p class="text-slate-600 text-sm leading-relaxed mb-5">
+                    Fokus utama kami adalah perancangan sistem informasi manajemen terintegrasi untuk menangani operasional perusahaan multi-cabang, distribusi ritel, dan efisiensi rantai pasok.
+                </p>
+                <ul class="text-xs text-blue-700 space-y-1.5 font-bold">
+                    <li>✓ Arsitektur Otomasi ERP Multi-Outlet</li>
+                    <li>✓ Manajemen Sumber Daya Manusia (HRIS)</li>
+                    <li>✓ Konsolidasi Laporan Keuangan Realtime</li>
+                </ul>
+            </div>
+
+            <div class="bg-white p-8 rounded-2xl border border-slate-200/90 luxury-card-shadow card-hover">
+                <div class="w-12 h-12 rounded-xl bg-indigo-50 border border-indigo-100 flex items-center justify-center text-indigo-600 mb-5 text-xl font-black shadow-sm">
+                    🛡️
+                </div>
+                <h3 class="text-xl font-extrabold text-slate-900 mb-3">Keamanan &amp; Keandalan</h3>
+                <p class="text-slate-600 text-sm leading-relaxed mb-5">
+                    Setiap sistem dirancang dengan standar keamanan tinggi terenkripsi, proteksi privasi data karyawan, dan keandalan server dengan jaminan ketersediaan tanpa henti.
+                </p>
+                <ul class="text-xs text-indigo-700 space-y-1.5 font-bold">
+                    <li>✓ Enkripsi Data Sensitif End-to-End</li>
+                    <li>✓ Hak Akses Berbasis Peran (Role RBAC)</li>
+                    <li>✓ Backup &amp; Disaster Recovery Otomatis</li>
+                </ul>
+            </div>
+
+            <div class="bg-white p-8 rounded-2xl border border-slate-200/90 luxury-card-shadow card-hover">
+                <div class="w-12 h-12 rounded-xl bg-rose-50 border border-rose-100 flex items-center justify-center text-rose-500 mb-5 text-xl font-black shadow-sm">
+                    ⚡
+                </div>
+                <h3 class="text-xl font-extrabold text-slate-900 mb-3">Antarmuka Responsif</h3>
+                <p class="text-slate-600 text-sm leading-relaxed mb-5">
+                    Merancang antarmuka aplikasi eksekutif yang ramah operasional, mempermudah pengambilan keputusan manajerial secara instan melalui visualisasi grafik yang interaktif.
+                </p>
+                <ul class="text-xs text-rose-700 space-y-1.5 font-bold">
+                    <li>✓ Dashboard Eksekutif Kinerja Cabang</li>
+                    <li>✓ Reaktivitas Tanpa Hambatan</li>
+                    <li>✓ Ramah Penggunaan Seluler &amp; Desktop</li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- Company Vision Banner -->
+        <div class="bg-gradient-to-r from-blue-600 via-indigo-600 to-rose-500 rounded-2xl p-8 text-white text-center luxury-card-shadow">
+            <h2 class="text-2xl font-black mb-3">Mengapa Memilih CyberNova?</h2>
+            <p class="text-blue-100 text-sm leading-relaxed max-w-2xl mx-auto mb-6">
+                Kami bukan sekadar vendor IT — kami adalah mitra strategis yang ikut bertumbuh bersama bisnis Anda. Dari proses riset kebutuhan, desain arsitektur, implementasi sistem, hingga dukungan purna jual berkelanjutan.
+            </p>
+            <div class="flex flex-wrap justify-center gap-4">
+                <a href="/team" class="px-6 py-2.5 rounded-xl bg-white text-blue-700 font-extrabold text-xs uppercase tracking-wider hover:bg-blue-50 transition-all shadow-md">
+                    Kenali Tim Kami
+                </a>
+                <a href="/project" class="px-6 py-2.5 rounded-xl bg-white/20 border border-white/40 text-white font-extrabold text-xs uppercase tracking-wider hover:bg-white/30 transition-all">
+                    Lihat Portofolio
+                </a>
+            </div>
+        </div>
+
+    </main>
+
+    <footer class="glass-card-light border-t border-slate-200 py-6 px-6 relative z-10">
+        <div class="w-full max-w-[1400px] mx-auto flex flex-col md:flex-row items-center justify-between gap-5 text-sm text-slate-500">
+            <div class="flex items-center gap-3">
+                <div class="w-7 h-7 rounded-lg bg-blue-600 text-white font-bold flex items-center justify-center text-xs">C</div>
+                <span class="text-slate-700 font-semibold text-xs">&copy; 2026 CyberNova Enterprise Digital Solutions. All Rights Reserved.</span>
+            </div>
+            <div class="flex gap-6 font-semibold text-slate-600 text-xs">
+                <a href="/" class="hover:text-blue-600 transition-colors">Beranda</a>
+                <a href="/about" class="hover:text-blue-600 transition-colors">Profil Kami</a>
+                <a href="/team" class="hover:text-blue-600 transition-colors">Tim Personil</a>
+                <a href="/project" class="hover:text-blue-600 transition-colors">Portofolio Sistem</a>
+            </div>
+        </div>
+    </footer>
+
+</body>
+</html>

@@ -1,0 +1,81 @@
+================================================================================
+           PROPOSAL DETAIL PENGEMBANGAN SISTEM: MITRA SUBUR CORE V7.0
+================================================================================
+
+Kepada: Manajemen Mitra Subur
+Perihal: Rincian Biaya Pengembangan Aplikasi Sistem Manajemen Keuangan & Operasional
+
+Dokumen ini merinci cakupan pekerjaan dan alokasi biaya untuk pengembangan 
+Sistem Mitra Subur Core V7.0. Sistem ini dirancang untuk memberikan kendali 
+penuh kepada Owner atas operasional outlet secara real-time.
+
+--------------------------------------------------------------------------------
+1. DESKRIPSI TEKNIS SISTEM
+--------------------------------------------------------------------------------
+Sistem dibangun menggunakan Stack Teknologi Modern (TALL Stack):
+- Backend: Laravel Framework v10+ (Industrial Standard)
+- Frontend: Alpine.js & Livewire (Real-time Interaction)
+- Database: MySQL/PostgreSQL with Optimized Indexing
+- Analytics: ApexCharts Data Visualization Engine
+
+--------------------------------------------------------------------------------
+2. RINCIAN MODUL & FITUR UTAMA
+--------------------------------------------------------------------------------
+
+A. Modul Arsitektur & Keamanan (Backend Core)
+   - Implementasi Role-Based Access Control (RBAC): Owner, Manager, Karyawan.
+   - Enkripsi data transaksi dan proteksi akses antar cabang (Data Isolation).
+   - Sistem Autentikasi dan Manajemen Session yang aman.
+
+B. Modul Analisis Finansial (Business Intelligence)
+   - Dashboard Interaktif dengan visualisasi Tren Arus Cash (Area Chart).
+   - Analisis Pengeluaran (Donut Chart) berdasarkan kategori secara otomatis.
+   - Perhitungan otomatis Margin Profit, MoM Growth, dan Target Pencapaian.
+
+C. Modul Workflow Approval (Operational Control)
+   - Alur pengajuan biaya operasional dari lapangan/karyawan.
+   - Sistem validasi berjenjang oleh Kepala Toko (Manager).
+   - Laporan final pengeluaran yang sudah tervalidasi kepada Owner.
+
+D. Modul UI/UX Premium (User Experience)
+   - Desain kartu metrik premium (Revenue, Expense, Net Profit).
+   - Interface responsif untuk akses stabil melalui perangkat Desktop maupun Mobile.
+   - Navigasi Sidebar yang intuitif dan sistem notifikasi status sistem.
+
+--------------------------------------------------------------------------------
+3. TABEL RINCIAN BIAYA (COST BREAKDOWN)
+--------------------------------------------------------------------------------
+
+| NO | KATEGORI PEKERJAAN             | DETAIL CAKUPAN                          | ESTIMASI BIAYA |
+|----|--------------------------------|------------------------------------------|----------------|
+| 1  | Core System Architecture       | RBAC, Security, Multi-Role & Auth        | Rp  4.500.000  |
+| 2  | Financial Analytics Module      | ApexCharts Integration & Logic Profit    | Rp  4.000.000  |
+| 3  | Managerial & Approval Flow     | Validation Logic & Scoping Outlet        | Rp  3.500.000  |
+| 4  | UI/UX Design & Frontend        | Premium Dashboard & Responsive Layout     | Rp  2.000.000  |
+| 5  | Quality Assurance & Deployment  | Bug Testing, Server Setup & Final Sync   | Rp  1.000.000  |
+|----|--------------------------------|------------------------------------------|----------------|
+|    | TOTAL INVESTASI PENGEMBANGAN                                              | Rp 15.000.000  |
+--------------------------------------------------------------------------------
+
+--------------------------------------------------------------------------------
+4. NILAI INVESTASI BAGI BISNIS
+--------------------------------------------------------------------------------
+- Transparansi 100%: Menghilangkan "blind spot" dalam pengeluaran harian.
+- Efisiensi Administrasi: Mengurangi beban rekap manual hingga 80%.
+- Keamanan Data: Data terpusat, terenkripsi, dan memiliki backup rutin.
+- Scalability: Sistem siap ditambah fitur baru seiring perkembangan cabang.
+
+--------------------------------------------------------------------------------
+5. PENUTUP & MAINTENANCE
+--------------------------------------------------------------------------------
+Investasi di atas bersifat "One-Time Development Fee" (Kepemilikan Penuh). 
+Seluruh Source Code akan diserahkan kepada pihak Mitra Subur setelah pelunasan. 
+Dukungan teknis (Garansi Bug) diberikan selama 3 bulan pertama setelah deployment.
+
+Dibuat Oleh:
+[Nama Anda]
+Lead Developer - Mitra Subur Core V7.0
+Mahasiswa Teknik Informatika
+--------------------------------------------------------------------------------
+Copyright (c) 2026. All Rights Reserved.
+================================================================================

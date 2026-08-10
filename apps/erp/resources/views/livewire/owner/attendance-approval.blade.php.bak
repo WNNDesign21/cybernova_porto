@@ -1,0 +1,565 @@
+<div style="font-family:'Plus Jakarta Sans',sans-serif;color:#1e293b;background:#f8fafc;padding:0.5rem;min-height:85vh;">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+
+{{-- Toast Notification --}}
+@if(session()->has('notify'))
+<div style="position:fixed;top:1.5rem;right:1.5rem;z-index:99999;padding:1.25rem 1.75rem;border-radius:20px;font-weight:700;font-size:0.85rem;display:flex;align-items:center;gap:0.75rem;box-shadow:0 20px 25px -5px rgba(0,0,0,0.1),0 10px 10px -5px rgba(0,0,0,0.04);{{ session('notify')['type']==='success' ? 'background:#ecfdf5;border:1px solid #10b981;color:#065f46;' : 'background:#fef2f2;border:1px solid #ef4444;color:#991b1b;' }}"
+     x-data="{show:true}" x-show="show" x-init="setTimeout(()=>show=false,4000)">
+    <span>{{ session('notify')['type']==='success' ? '✨' : '⚠️' }}</span>
+    {{ session('notify')['message'] }}
+</div>
+@endif
+
+{{-- Header --}}
+<div style="background:linear-gradient(135deg, #0f172a 0%, #1e293b 100%);border-radius:24px;padding:2.5rem;margin-bottom:2rem;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:1.5rem;box-shadow:0 10px 25px -5px rgba(15,23,42,0.15);color:white;position:relative;overflow:hidden;">
+    <div style="position:absolute;top:-50px;right:-50px;width:200px;height:200px;background:rgba(59,130,246,0.1);border-radius:50%;filter:blur(40px);"></div>
+    <div style="z-index:1;">
+        <h2 style="font-size:1.8rem;font-weight:900;margin:0;letter-spacing:-0.03em;line-height:1.2;">Persetujuan Absensi Karyawan</h2>
+        <p style="color:#94a3b8;font-size:0.85rem;margin-top:0.4rem;font-weight:500;max-width:500px;">Verifikasi kehadiran karyawan harian, pantau persetujuan bertingkat (Tier 1 & Tier 2), dan setujui upah harian secara terpadu.</p>
+    </div>
+    <div style="display:flex;gap:0.75rem;align-items:center;z-index:1;">
+        <span style="background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.15);padding:0.6rem 1.25rem;border-radius:14px;font-size:0.78rem;font-weight:800;letter-spacing:0.02em;">
+            ⚡ Mode Administrator / Owner
+        </span>
+    </div>
+</div>
+
+{{-- Premium Statistics Cards --}}
+<div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(220px, 1fr));gap:1.25rem;margin-bottom:2rem;">
+    {{-- Card 1: Pending Owner --}}
+    <div style="background:white;border:1px solid #f1f5f9;border-radius:24px;padding:1.5rem;display:flex;align-items:center;gap:1.25rem;box-shadow:0 4px 6px -1px rgba(0,0,0,0.01),0 2px 4px -1px rgba(0,0,0,0.01);">
+        <div style="width:3.5rem;height:3.5rem;border-radius:18px;background:#fff7ed;display:flex;align-items:center;justify-content:center;font-size:1.6rem;color:#f97316;flex-shrink:0;">
+            ⏳
+        </div>
+        <div>
+            <div style="font-size:1.6rem;font-weight:900;color:#0f172a;line-height:1.2;">{{ $this->pendingOwnerCount }}</div>
+            <div style="font-size:0.78rem;font-weight:700;color:#64748b;margin-top:0.2rem;">Butuh Approval Owner</div>
+        </div>
+    </div>
+
+    {{-- Card 2: Pending Manager --}}
+    <div style="background:white;border:1px solid #f1f5f9;border-radius:24px;padding:1.5rem;display:flex;align-items:center;gap:1.25rem;box-shadow:0 4px 6px -1px rgba(0,0,0,0.01),0 2px 4px -1px rgba(0,0,0,0.01);">
+        <div style="width:3.5rem;height:3.5rem;border-radius:18px;background:#faf5ff;display:flex;align-items:center;justify-content:center;font-size:1.6rem;color:#a855f7;flex-shrink:0;">
+            👔
+        </div>
+        <div>
+            <div style="font-size:1.6rem;font-weight:900;color:#0f172a;line-height:1.2;">{{ $this->pendingManagerCount }}</div>
+            <div style="font-size:0.78rem;font-weight:700;color:#64748b;margin-top:0.2rem;">Belum Diapprove Manager</div>
+        </div>
+    </div>
+
+    {{-- Card 3: Approved --}}
+    <div style="background:white;border:1px solid #f1f5f9;border-radius:24px;padding:1.5rem;display:flex;align-items:center;gap:1.25rem;box-shadow:0 4px 6px -1px rgba(0,0,0,0.01),0 2px 4px -1px rgba(0,0,0,0.01);">
+        <div style="width:3.5rem;height:3.5rem;border-radius:18px;background:#ecfdf5;display:flex;align-items:center;justify-content:center;font-size:1.6rem;color:#10b981;flex-shrink:0;">
+            ✅
+        </div>
+        <div>
+            <div style="font-size:1.6rem;font-weight:900;color:#0f172a;line-height:1.2;">{{ $this->approvedFinalCount }}</div>
+            <div style="font-size:0.78rem;font-weight:700;color:#64748b;margin-top:0.2rem;">Disetujui Bulan Ini</div>
+        </div>
+    </div>
+
+    {{-- Card 4: Late --}}
+    <div style="background:white;border:1px solid #f1f5f9;border-radius:24px;padding:1.5rem;display:flex;align-items:center;gap:1.25rem;box-shadow:0 4px 6px -1px rgba(0,0,0,0.01),0 2px 4px -1px rgba(0,0,0,0.01);">
+        <div style="width:3.5rem;height:3.5rem;border-radius:18px;background:#fef2f2;display:flex;align-items:center;justify-content:center;font-size:1.6rem;color:#ef4444;flex-shrink:0;">
+            🚨
+        </div>
+        <div>
+            <div style="font-size:1.6rem;font-weight:900;color:#0f172a;line-height:1.2;">{{ $this->lateCount }}</div>
+            <div style="font-size:0.78rem;font-weight:700;color:#64748b;margin-top:0.2rem;">Kasus Terlambat</div>
+        </div>
+    </div>
+</div>
+
+{{-- Main Container --}}
+<div style="background:white;border-radius:28px;border:1px solid #f1f5f9;box-shadow:0 10px 15px -3px rgba(0,0,0,0.01);overflow:hidden;margin-bottom:2rem;">
+    
+    {{-- Tabs Bar --}}
+    <div style="display:flex;border-bottom:1px solid #f1f5f9;background:#f8fafc;padding:0 1rem;gap:0.5rem;overflow-x:auto;">
+        <button wire:click="$set('activeTab','tier2')"
+            style="padding:1.25rem 1.5rem;font-weight:800;font-size:0.85rem;border:none;cursor:pointer;background:transparent;transition:all 0.2s;display:flex;align-items:center;gap:0.5rem;border-bottom:3px solid {{ $activeTab==='tier2' ? '#3b82f6' : 'transparent' }};color:{{ $activeTab==='tier2' ? '#1e293b' : '#94a3b8' }};">
+            ⏳ Perlu Persetujuan Owner
+            <span style="background:{{ $activeTab==='tier2' ? '#3b82f6' : '#f1f5f9' }};color:{{ $activeTab==='tier2' ? 'white' : '#64748b' }};padding:0.15rem 0.5rem;border-radius:8px;font-size:0.7rem;font-weight:800;">
+                {{ $this->pendingOwnerCount }}
+            </span>
+        </button>
+        <button wire:click="$set('activeTab','pending')"
+            style="padding:1.25rem 1.5rem;font-weight:800;font-size:0.85rem;border:none;cursor:pointer;background:transparent;transition:all 0.2s;display:flex;align-items:center;gap:0.5rem;border-bottom:3px solid {{ $activeTab==='pending' ? '#f59e0b' : 'transparent' }};color:{{ $activeTab==='pending' ? '#1e293b' : '#94a3b8' }};">
+            🕐 Belum Disetujui Manager
+            <span style="background:{{ $activeTab==='pending' ? '#f59e0b' : '#f1f5f9' }};color:{{ $activeTab==='pending' ? 'white' : '#64748b' }};padding:0.15rem 0.5rem;border-radius:8px;font-size:0.7rem;font-weight:800;">
+                {{ $this->pendingManagerCount }}
+            </span>
+        </button>
+        <button wire:click="$set('activeTab','approved')"
+            style="padding:1.25rem 1.5rem;font-weight:800;font-size:0.85rem;border:none;cursor:pointer;background:transparent;transition:all 0.2s;display:flex;align-items:center;gap:0.5rem;border-bottom:3px solid {{ $activeTab==='approved' ? '#10b981' : 'transparent' }};color:{{ $activeTab==='approved' ? '#1e293b' : '#94a3b8' }};">
+            ✅ Absensi Disetujui
+            <span style="background:{{ $activeTab==='approved' ? '#10b981' : '#f1f5f9' }};color:{{ $activeTab==='approved' ? 'white' : '#64748b' }};padding:0.15rem 0.5rem;border-radius:8px;font-size:0.7rem;font-weight:800;">
+                {{ $this->approvedFinalCount }}
+            </span>
+        </button>
+    </div>
+
+    {{-- Filters & Search Section --}}
+    <div style="padding:1.5rem;border-bottom:1px solid #f1f5f9;background:white;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:1rem;">
+        {{-- Search Input --}}
+        <div style="position:relative;flex:1;min-width:280px;max-width:400px;">
+            <span style="position:absolute;left:1rem;top:50%;transform:translateY(-50%);color:#94a3b8;font-size:1.1rem;">🔍</span>
+            <input type="text" wire:model.live.debounce.300ms="searchTerm" placeholder="Cari nama karyawan..."
+                   style="width:100%;border:1px solid #e2e8f0;border-radius:14px;padding:0.65rem 1rem 0.65rem 2.75rem;font-size:0.82rem;font-weight:600;color:#334155;outline:none;background:#f8fafc;transition:all 0.15s;"
+                   onfocus="this.style.border='1px solid #3b82f6';this.style.background='white';this.style.boxShadow='0 0 0 4px rgba(59,130,246,0.1)'"
+                   onblur="this.style.border='1px solid #e2e8f0';this.style.background='#f8fafc';this.style.boxShadow='none'">
+        </div>
+
+        {{-- Month/Year Filter (Visible only on 'approved' tab) --}}
+        @if($activeTab === 'approved')
+        <div style="display:flex;gap:0.5rem;align-items:center;flex-shrink:0;">
+            <select wire:model.live="filterMonth" style="border:1px solid #e2e8f0;border-radius:14px;padding:0.6rem 1.25rem;font-size:0.82rem;font-weight:700;color:#334155;outline:none;background:#f8fafc;cursor:pointer;">
+                @foreach(range(1,12) as $m)
+                    <option value="{{ $m }}">{{ \Carbon\Carbon::create(null,$m,1)->translatedFormat('F') }}</option>
+                @endforeach
+            </select>
+            <select wire:model.live="filterYear" style="border:1px solid #e2e8f0;border-radius:14px;padding:0.6rem 1.25rem;font-size:0.82rem;font-weight:700;color:#334155;outline:none;background:#f8fafc;cursor:pointer;">
+                @foreach(range(\Carbon\Carbon::now()->year-2,\Carbon\Carbon::now()->year+1) as $y)
+                    <option value="{{ $y }}">{{ $y }}</option>
+                @endforeach
+            </select>
+        </div>
+        @endif
+    </div>
+
+    {{-- Content List --}}
+    <div style="padding:1.5rem;background:#fdfdfe;">
+        @php
+            $list = match($activeTab) {
+                'tier2'    => $this->pendingAttendances,
+                'pending'  => $this->pendingManagerAttendances,
+                'approved' => $this->approvedAttendances,
+                default    => collect(),
+            };
+        @endphp
+
+        @if(count($list) === 0)
+        <div style="text-align:center;padding:5rem 1rem;border:2px dashed #e2e8f0;border-radius:24px;background:#fafafa;margin:1rem 0;">
+            <div style="font-size:3rem;margin-bottom:1rem;">📂</div>
+            <div style="font-weight:900;color:#0f172a;font-size:1.05rem;">Tidak Ada Data Absensi</div>
+            <div style="color:#64748b;font-size:0.82rem;margin-top:0.35rem;font-weight:500;">
+                Semua data telah diproses atau tidak ditemukan pencarian dengan kata kunci tersebut.
+            </div>
+        </div>
+        @else
+        <div style="display:flex;flex-direction:column;gap:0.75rem;">
+            @foreach($list as $att)
+            @php
+                $statusConfig = match($att->approval_status) {
+                    'pending'        => ['bg'=>'#fef9c3','txt'=>'#854d0e','label'=>'Menunggu Manager (T1)','dot'=>'#f59e0b'],
+                    'tier1_approved' => ['bg'=>'#dbeafe','txt'=>'#1d4ed8','label'=>'Menunggu Owner (T2)','dot'=>'#2563eb'],
+                    'tier2_approved' => ['bg'=>'#dcfce7','txt'=>'#15803d','label'=>'Disetujui Final','dot'=>'#10b981'],
+                    'rejected'       => ['bg'=>'#fee2e2','txt'=>'#dc2626','label'=>'Ditolak','dot'=>'#ef4444'],
+                    default          => ['bg'=>'#f1f5f9','txt'=>'#64748b','label'=>$att->approval_status,'dot'=>'#94a3b8'],
+                };
+                $typeLabel = match($att->status) {
+                    'present' => '👔 Hadir',
+                    'forgot'  => '⚠️ Lupa Absen',
+                    'sick'    => '🤒 Sakit',
+                    'leave'   => '✈️ Izin/Cuti',
+                    default   => $att->status,
+                };
+                $isLate = $att->clock_in && \App\Helpers\ShiftHelper::getLateMinutes($att->shift_name, $att->clock_in) > 0;
+            @endphp
+            <div class="flex flex-col md:flex-row md:items-center gap-4 p-4 sm:p-5 bg-white rounded-3xl border border-slate-100 hover:border-slate-200 hover:shadow-md transition-all relative">
+
+                <!-- Group Avatar & Info in a Row -->
+                <div class="flex flex-row gap-3 items-center flex-1 w-full min-w-0">
+                    {{-- Left Side: Avatar --}}
+                    <div style="width:3rem;height:3rem;border-radius:16px;overflow:hidden;flex-shrink:0;background:linear-gradient(135deg, #e0e7ff 0%, #c7d2fe 100%);display:flex;align-items:center;justify-content:center;font-weight:900;font-size:0.95rem;color:#4338ca;box-shadow:inset 0 2px 4px rgba(0,0,0,0.05);">
+                        @if($att->employee->user->profile_photo_path)
+                            <img src="{{ asset('storage/'.$att->employee->user->profile_photo_path) }}" style="width:100%;height:100%;object-fit:cover;">
+                        @else
+                            {{ strtoupper(substr($att->employee->user->name,0,2)) }}
+                        @endif
+                    </div>
+
+                    {{-- Info Column --}}
+                    <div class="min-w-0 flex-1">
+                        <div style="font-weight:900;color:#0f172a;font-size:0.92rem;letter-spacing:-0.01em;" class="truncate">{{ $att->employee->user->name }}</div>
+                        <div style="font-size:0.75rem;color:#64748b;font-weight:600;margin-top:0.2rem;display:flex;align-items:center;gap:0.4rem;flex-wrap:wrap;">
+                            <span style="color:#0f172a;font-weight:800;">📍 {{ $att->outlet->name ?? $att->employee->outlet->name ?? '-' }}</span>
+                            <span style="color:#cbd5e1;">|</span>
+                            <span>{{ \Carbon\Carbon::parse($att->clock_in ?? $att->created_at)->translatedFormat('d M Y, H:i') }}</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Shift, Status Badges & Pill Column -->
+                <div class="flex flex-wrap gap-2 items-center justify-start md:justify-end w-full md:w-auto border-t md:border-0 border-slate-100 pt-3 md:pt-0">
+                    {{-- Shift Badge --}}
+                    @if($att->shift_name)
+                    <span style="background:#f1f5f9;color:#475569;font-size:0.68rem;font-weight:800;padding:0.25rem 0.6rem;border-radius:8px;">
+                        🕒 {{ $att->shift_name }}
+                    </span>
+                    @endif
+
+                    {{-- Type (Hadir, Sakit, etc) --}}
+                    <span style="background:#f8fafc;border:1px solid #e2e8f0;color:#475569;font-size:0.68rem;font-weight:800;padding:0.25rem 0.6rem;border-radius:8px;">
+                        {{ $typeLabel }}
+                    </span>
+
+                    {{-- Late Badge --}}
+                    @if($isLate && $att->status==='present')
+                    <span style="background:#fee2e2;color:#dc2626;font-size:0.65rem;font-weight:900;padding:0.25rem 0.6rem;border-radius:8px;border:1px solid #fecaca;letter-spacing:0.02em;">
+                        🚨 TERLAMBAT
+                    </span>
+                    @endif
+
+                    {{-- Status Pill --}}
+                    <div style="background:{{ $statusConfig['bg'] }};color:{{ $statusConfig['txt'] }};padding:0.35rem 0.9rem;border-radius:12px;font-size:0.72rem;font-weight:800;display:inline-flex;align-items:center;gap:0.5rem;">
+                        <span style="width:6px;height:6px;border-radius:50%;background:{{ $statusConfig['dot'] }};display:inline-block;"></span>
+                        {{ $statusConfig['label'] }}
+                    </div>
+                </div>
+
+                <!-- Action Button -->
+                <button wire:click="openDetail({{ $att->id }})"
+                    class="w-full md:w-auto mt-2 md:mt-0"
+                    style="background:#0f172a;color:white;border:none;padding:0.6rem 1.25rem;border-radius:12px;font-size:0.78rem;font-weight:800;cursor:pointer;flex-shrink:0;transition:all 0.15s;box-shadow:0 4px 6px -1px rgba(15,23,42,0.1);"
+                    onmouseover="this.style.background='#3b82f6';this.style.boxShadow='0 10px 15px -3px rgba(59,130,246,0.2)';"
+                    onmouseout="this.style.background='#0f172a';this.style.boxShadow='0 4px 6px -1px rgba(15,23,42,0.1)';">
+                    Lihat Detail
+                </button>
+            </div>
+            @endforeach
+        </div>
+        @endif
+    </div>
+</div>
+
+{{-- ═══════════════════════════════════════════════════════════ --}}
+{{-- PREMIUM DETAIL MODAL                                       --}}
+{{-- ═══════════════════════════════════════════════════════════ --}}
+@if($showDetailModal && $this->selectedAttendance)
+@php 
+    $att = $this->selectedAttendance; 
+    $isLate = $att->clock_in && \App\Helpers\ShiftHelper::getLateMinutes($att->shift_name, $att->clock_in) > 0;
+@endphp
+<div style="position:fixed;inset:0;z-index:99998;display:flex;align-items:center;justify-content:center;padding:1.5rem 1rem;overflow-y:auto;">
+    {{-- Backdrop --}}
+    <div wire:click="closeDetail" style="position:fixed;inset:0;background:rgba(15,23,42,0.55);backdrop-filter:blur(6px);transition:all 0.2s;"></div>
+
+    {{-- Modal Body --}}
+    <div style="position:relative;background:white;border-radius:24px;box-shadow:0 20px 40px -10px rgba(0,0,0,0.25);z-index:99999;border:1px solid #f1f5f9;width:100%;max-width:520px;max-height:calc(100vh - 3rem);overflow-y:auto;margin:auto;">
+
+        {{-- Modal Header --}}
+        <div style="padding:1.25rem 1.5rem;border-bottom:1px solid #f1f5f9;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;background:white;border-radius:24px 24px 0 0;z-index:10;">
+            <div>
+                <div style="font-size:1.05rem;font-weight:900;color:#0f172a;letter-spacing:-0.02em;">Rincian & Riwayat Absensi</div>
+                <div style="font-size:0.73rem;color:#64748b;font-weight:600;margin-top:0.15rem;">
+                    {{ $att->employee->user->name }} · {{ \Carbon\Carbon::parse($att->clock_in ?? $att->created_at)->translatedFormat('d F Y') }}
+                </div>
+            </div>
+            <button wire:click="closeDetail" style="background:#f1f5f9;border:none;width:2rem;height:2rem;border-radius:50%;cursor:pointer;font-size:0.85rem;color:#475569;display:flex;align-items:center;justify-content:center;font-weight:800;transition:all 0.15s;flex-shrink:0;"
+                    onmouseover="this.style.background='#e2e8f0';this.style.color='#0f172a';" onmouseout="this.style.background='#f1f5f9';this.style.color='#475569';">✕</button>
+        </div>
+
+        <div style="padding:1.25rem 1.5rem;display:flex;flex-direction:column;gap:1.25rem;">
+
+            {{-- Info Karyawan Profile --}}
+            <div style="display:flex;align-items:center;gap:1rem;background:linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);border-radius:16px;padding:1rem 1.25rem;border:1px solid #e2e8f0;">
+                <div style="width:3.5rem;height:3.5rem;border-radius:16px;overflow:hidden;background:#e0e7ff;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:1.1rem;color:#4338ca;flex-shrink:0;box-shadow:0 4px 6px -1px rgba(0,0,0,0.05);">
+                    @if($att->employee->user->profile_photo_path)
+                        <img src="{{ asset('storage/'.$att->employee->user->profile_photo_path) }}" style="width:100%;height:100%;object-fit:cover;">
+                    @else
+                        {{ strtoupper(substr($att->employee->user->name,0,2)) }}
+                    @endif
+                </div>
+                <div>
+                    <div style="font-weight:900;color:#0f172a;font-size:1.05rem;letter-spacing:-0.02em;">{{ $att->employee->user->name }}</div>
+                    <div style="font-size:0.78rem;color:#475569;font-weight:700;margin-top:0.15rem;display:flex;align-items:center;gap:0.4rem;">
+                        <span>💼 {{ $att->employee->position->title ?? '-' }}</span>
+                        <span style="color:#cbd5e1;">·</span>
+                        <span>📍 {{ $att->outlet->name ?? $att->employee->outlet->name ?? '-' }}</span>
+                    </div>
+                </div>
+            </div>
+
+            {{-- Info Absensi Grid --}}
+            <div>
+                <div style="font-size:0.72rem;font-weight:800;color:#94a3b8;text-transform:uppercase;letter-spacing:0.05em;margin-bottom:0.75rem;">Informasi Detail Kehadiran</div>
+                <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(200px, 1fr));gap:0.6rem;">
+                    
+                    <div style="background:#f8fafc;border:1px solid #f1f5f9;border-radius:14px;padding:0.75rem 1rem;">
+                        <span style="display:block;font-size:0.68rem;font-weight:700;color:#94a3b8;text-transform:uppercase;letter-spacing:0.02em;">Status & Tipe</span>
+                        <span style="font-size:0.85rem;font-weight:800;color:#0f172a;margin-top:0.15rem;display:inline-block;">{{ $typeLabel }}</span>
+                    </div>
+
+                    <div style="background:#f8fafc;border:1px solid #f1f5f9;border-radius:14px;padding:0.75rem 1rem;">
+                        <span style="display:block;font-size:0.68rem;font-weight:700;color:#94a3b8;text-transform:uppercase;letter-spacing:0.02em;">Nama Shift Jaga</span>
+                        <span style="font-size:0.85rem;font-weight:800;color:#0f172a;margin-top:0.15rem;display:inline-block;">🕒 {{ $att->shift_name ?: '-' }}</span>
+                    </div>
+
+                    <div style="background:#f8fafc;border:1px solid #f1f5f9;border-radius:14px;padding:0.75rem 1rem;">
+                        <span style="display:block;font-size:0.68rem;font-weight:700;color:#94a3b8;text-transform:uppercase;letter-spacing:0.02em;">Jam Masuk (Clock In)</span>
+                        <span style="font-size:0.85rem;font-weight:800;color:#0f172a;margin-top:0.15rem;display:inline-block;">
+                            {{ $att->clock_in ? \Carbon\Carbon::parse($att->clock_in)->format('H:i') : '-' }}
+                            @if($isLate && $att->status === 'present')
+                                <span style="background:#fee2e2;color:#dc2626;font-size:0.65rem;font-weight:800;padding:0.15rem 0.4rem;border-radius:4px;margin-left:0.25rem;">Telat</span>
+                            @endif
+                        </span>
+                    </div>
+
+                    <div style="background:#f8fafc;border:1px solid #f1f5f9;border-radius:14px;padding:0.75rem 1rem;">
+                        <span style="display:block;font-size:0.68rem;font-weight:700;color:#94a3b8;text-transform:uppercase;letter-spacing:0.02em;">Jam Pulang (Clock Out)</span>
+                        <span style="font-size:0.85rem;font-weight:800;color:#0f172a;margin-top:0.15rem;display:inline-block;">
+                            {{ $att->clock_out ? \Carbon\Carbon::parse($att->clock_out)->format('H:i') : 'Belum Pulang' }}
+                        </span>
+                    </div>
+
+                    <div style="background:#f8fafc;border:1px solid #f1f5f9;border-radius:14px;padding:0.75rem 1rem;">
+                        <span style="display:block;font-size:0.68rem;font-weight:700;color:#94a3b8;text-transform:uppercase;letter-spacing:0.02em;">Lokasi / Koordinat Absen</span>
+                        <span style="font-size:0.85rem;font-weight:800;color:#0f172a;margin-top:0.15rem;display:flex;align-items:center;gap:0.5rem;">
+                            <span>🌐 {{ $att->lat_long ?: '-' }}</span>
+                            @if($att->lat_long)
+                            <a href="https://www.google.com/maps/search/?api=1&query={{ urlencode($att->lat_long) }}" target="_blank"
+                               style="background:#eff6ff;color:#2563eb;text-decoration:none;font-size:0.68rem;font-weight:800;padding:0.15rem 0.4rem;border-radius:6px;transition:all 0.15s;"
+                               onmouseover="this.style.background='#dbeafe'" onmouseout="this.style.background='#eff6ff'">Buka Peta ↗</a>
+                            @endif
+                        </span>
+                    </div>
+
+                    @if($att->overtime_hours > 0)
+                    <div style="background:#f8fafc;border:1px solid #f1f5f9;border-radius:14px;padding:0.75rem 1rem;">
+                        <span style="display:block;font-size:0.68rem;font-weight:700;color:#94a3b8;text-transform:uppercase;letter-spacing:0.02em;">Waktu Lembur</span>
+                        <span style="font-size:0.85rem;font-weight:800;color:#10b981;margin-top:0.15rem;display:inline-block;">⚡ {{ $att->overtime_hours }} Jam ({{ $att->overtime_notes ?: '-' }})</span>
+                    </div>
+                    @endif
+                </div>
+
+                @if($att->notes)
+                <div style="background:#fffbeb;border:1px dashed #fcd34d;border-radius:14px;padding:1rem;margin-top:0.75rem;font-size:0.82rem;font-weight:600;color:#78350f;line-height:1.4;">
+                    💬 <strong>Catatan Karyawan:</strong> "{{ $att->notes }}"
+                </div>
+                @endif
+            </div>
+
+            {{-- STUNNING VISUAL TIMELINE --}}
+            <div>
+                <div style="font-size:0.7rem;font-weight:800;color:#94a3b8;text-transform:uppercase;letter-spacing:0.05em;margin-bottom:0.85rem;">Lifecycle & Audit Trail Approval</div>
+
+                <div style="display:flex;flex-direction:column;position:relative;padding-left:0.5rem;">
+                    
+                    {{-- Timeline vertical connector line --}}
+                    <div style="position:absolute;left:1.5rem;top:1rem;bottom:1rem;width:2px;background:#e2e8f0;z-index:0;"></div>
+
+                    {{-- Step 1: Clock In --}}
+                    @php
+                        $clockInTime = $att->clock_in ?? $att->created_at;
+                    @endphp
+                    <div style="display:flex;gap:1rem;align-items:flex-start;position:relative;z-index:1;margin-bottom:1rem;">
+                        <div style="width:2rem;height:2rem;border-radius:50%;background:#dcfce7;border:3px solid #22c55e;display:flex;align-items:center;justify-content:center;font-size:0.85rem;flex-shrink:0;box-shadow:0 0 0 4px white;">
+                            🟢
+                        </div>
+                        <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:14px;padding:0.65rem 1rem;flex:1;">
+                            <div style="display:flex;justify-content:space-between;align-items:center;">
+                                <span style="font-weight:900;color:#0f172a;font-size:0.82rem;">Karyawan Melakukan Absensi</span>
+                                <span style="font-size:0.7rem;color:#94a3b8;font-weight:700;">{{ \Carbon\Carbon::parse($clockInTime)->format('H:i') }}</span>
+                            </div>
+                            <div style="font-size:0.72rem;color:#64748b;font-weight:600;margin-top:0.25rem;">
+                                Dilakukan oleh <strong>{{ $att->employee->user->name }}</strong> pada tanggal {{ \Carbon\Carbon::parse($clockInTime)->translatedFormat('d M Y') }}.
+                            </div>
+                        </div>
+                    </div>
+
+                    {{-- Step 2: Manager Tier 1 --}}
+                    @php
+                        $t1Approved = !empty($att->tier1_approved_at) || in_array($att->approval_status, ['tier1_approved','tier2_approved','rejected']);
+                        $t1Name = $att->approvedByTier1?->name ?? 'Manager Toko';
+                    @endphp
+                    <div style="display:flex;gap:1rem;align-items:flex-start;position:relative;z-index:1;margin-bottom:1rem;">
+                        <div style="width:2rem;height:2rem;border-radius:50%;{{ $t1Approved ? 'background:#dbeafe;border:3px solid #2563eb;' : 'background:#f1f5f9;border:3px solid #cbd5e1;' }}display:flex;align-items:center;justify-content:center;font-size:0.85rem;flex-shrink:0;box-shadow:0 0 0 4px white;">
+                            {{ $t1Approved ? '👔' : '💤' }}
+                        </div>
+                        <div style="{{ $t1Approved ? 'background:#eff6ff;border:1px solid #bfdbfe;' : 'background:#f8fafc;border:1px solid #e2e8f0;' }}border-radius:14px;padding:0.65rem 1rem;flex:1;">
+                            <div style="display:flex;justify-content:space-between;align-items:center;">
+                                <span style="font-weight:900;color:{{ $t1Approved ? '#1d4ed8' : '#94a3b8' }};font-size:0.82rem;">Persetujuan Manager (Tier 1)</span>
+                                @if($t1Approved && $att->tier1_approved_at)
+                                <span style="font-size:0.7rem;color:#1d4ed8;font-weight:700;">{{ \Carbon\Carbon::parse($att->tier1_approved_at)->format('H:i') }}</span>
+                                @endif
+                            </div>
+                            <div style="font-size:0.72rem;color:{{ $t1Approved ? '#1e40af' : '#94a3b8' }};font-weight:600;margin-top:0.25rem;">
+                                @if($t1Approved)
+                                    Disetujui oleh <strong>{{ $t1Name }}</strong>
+                                    @if($att->tier1_approved_at)
+                                        pada {{ \Carbon\Carbon::parse($att->tier1_approved_at)->translatedFormat('d M Y') }}
+                                    @endif
+                                @else
+                                    Menunggu proses verifikasi dan persetujuan dari Manager Cabang.
+                                @endif
+                            </div>
+                        </div>
+                    </div>
+
+                    {{-- Step 3: Owner Tier 2 --}}
+                    @php
+                        $t2Approved = in_array($att->approval_status, ['tier2_approved','rejected']);
+                        $t2Name = $att->approvedByTier2?->name ?? 'Owner';
+                        $isRejected = $att->approval_status === 'rejected';
+                    @endphp
+                    <div style="display:flex;gap:1rem;align-items:flex-start;position:relative;z-index:1;">
+                        <div style="width:2rem;height:2rem;border-radius:50%;{{ $t2Approved ? ($isRejected ? 'background:#fee2e2;border:3px solid #ef4444;' : 'background:#dcfce7;border:3px solid #10b981;') : 'background:#f1f5f9;border:3px solid #cbd5e1;' }}display:flex;align-items:center;justify-content:center;font-size:0.85rem;flex-shrink:0;box-shadow:0 0 0 4px white;">
+                            {{ $t2Approved ? ($isRejected ? '❌' : '👑') : '💤' }}
+                        </div>
+                        <div style="{{ $t2Approved ? ($isRejected ? 'background:#fef2f2;border:1px solid #fca5a5;' : 'background:#ecfdf5;border:1px solid #a7f3d0;') : 'background:#f8fafc;border:1px solid #e2e8f0;' }}border-radius:14px;padding:0.65rem 1rem;flex:1;">
+                            <div style="display:flex;justify-content:space-between;align-items:center;">
+                                <span style="font-weight:900;color:{{ $t2Approved ? ($isRejected ? '#b91c1c' : '#047857') : '#94a3b8' }};font-size:0.82rem;">
+                                    @if($isRejected) Absensi Ditolak Owner (Tier 2)
+                                    @elseif($t2Approved) Persetujuan Final Owner (Tier 2)
+                                    @else Persetujuan Final Owner (Tier 2)
+                                    @endif
+                                </span>
+                                @if($t2Approved && $att->tier2_approved_at)
+                                <span style="font-size:0.7rem;color:{{ $isRejected ? '#b91c1c' : '#047857' }};font-weight:700;">{{ \Carbon\Carbon::parse($att->tier2_approved_at)->format('H:i') }}</span>
+                                @endif
+                            </div>
+                            <div style="font-size:0.72rem;color:{{ $t2Approved ? ($isRejected ? '#991b1b' : '#065f46') : '#94a3b8' }};font-weight:600;margin-top:0.25rem;">
+                                @if($t2Approved)
+                                    Diproses oleh <strong>{{ $t2Name }}</strong>
+                                    @if($att->tier2_approved_at)
+                                        pada {{ \Carbon\Carbon::parse($att->tier2_approved_at)->translatedFormat('d M Y') }}
+                                    @endif
+                                @else
+                                    Menunggu validasi dan approval akhir Owner untuk pencairan upah harian.
+                                @endif
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+            {{-- Clickable Foto Bukti --}}
+            @if($att->photo_path || $att->proof_img)
+            <div x-data="{ lightbox: null }">
+                <div style="font-size:0.72rem;font-weight:800;color:#94a3b8;text-transform:uppercase;letter-spacing:0.05em;margin-bottom:0.75rem;display:flex;justify-content:space-between;">
+                    <span>Foto Bukti & Lampiran Kehadiran</span>
+                    <span style="font-weight:600;text-transform:none;color:#cbd5e1;">klik foto untuk perbesar</span>
+                </div>
+                <div style="display:flex;gap:1rem;flex-wrap:wrap;">
+                    {{-- Clock In Photo --}}
+                    @if($att->photo_path)
+                    <div style="flex:1;min-width:180px;border-radius:20px;overflow:hidden;border:1px solid #e2e8f0;background:#f8fafc;cursor:zoom-in;position:relative;box-shadow:0 4px 6px -1px rgba(0,0,0,0.02);"
+                         @click="lightbox='{{ asset('storage/'.$att->photo_path) }}'"
+                         onmouseover="this.querySelector('.zoom-overlay-in').style.opacity='1'"
+                         onmouseout="this.querySelector('.zoom-overlay-in').style.opacity='0'">
+                        <div style="height:130px;width:100%;">
+                            <img src="{{ asset('storage/'.$att->photo_path) }}" style="width:100%;height:100%;object-fit:cover;" alt="Foto Masuk">
+                        </div>
+                        <div class="zoom-overlay-in" style="position:absolute;inset:0;background:rgba(15,23,42,0.4);display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity 0.2s;">
+                            <span style="color:white;background:rgba(255,255,255,0.25);padding:0.4rem 0.8rem;border-radius:10px;font-size:0.75rem;font-weight:800;backdrop-filter:blur(4px);">🔍 Zoom Masuk</span>
+                        </div>
+                        <div style="text-align:center;font-size:0.75rem;font-weight:800;color:#475569;padding:0.5rem;background:white;border-top:1px solid #f1f5f9;">📸 Foto Masuk</div>
+                    </div>
+                    @endif
+
+                    {{-- Clock Out Photo --}}
+                    @if($att->clock_out_photo_path)
+                    <div style="flex:1;min-width:180px;border-radius:20px;overflow:hidden;border:1px solid #e2e8f0;background:#f8fafc;cursor:zoom-in;position:relative;box-shadow:0 4px 6px -1px rgba(0,0,0,0.02);"
+                         @click="lightbox='{{ asset('storage/'.$att->clock_out_photo_path) }}'"
+                         onmouseover="this.querySelector('.zoom-overlay-out').style.opacity='1'"
+                         onmouseout="this.querySelector('.zoom-overlay-out').style.opacity='0'">
+                        <div style="height:130px;width:100%;">
+                            <img src="{{ asset('storage/'.$att->clock_out_photo_path) }}" style="width:100%;height:100%;object-fit:cover;" alt="Foto Pulang">
+                        </div>
+                        <div class="zoom-overlay-out" style="position:absolute;inset:0;background:rgba(15,23,42,0.4);display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity 0.2s;">
+                            <span style="color:white;background:rgba(255,255,255,0.25);padding:0.4rem 0.8rem;border-radius:10px;font-size:0.75rem;font-weight:800;backdrop-filter:blur(4px);">🔍 Zoom Pulang</span>
+                        </div>
+                        <div style="text-align:center;font-size:0.75rem;font-weight:800;color:#475569;padding:0.5rem;background:white;border-top:1px solid #f1f5f9;">📸 Foto Pulang</div>
+                    </div>
+                    @endif
+
+                    {{-- Proof Images (Multiple Support) --}}
+                    @if(count($att->proof_files) > 0)
+                        @foreach($att->proof_files as $index => $file)
+                            <div style="flex:1;min-width:180px;border-radius:20px;overflow:hidden;border:1px solid #e2e8f0;background:#f8fafc;position:relative;box-shadow:0 4px 6px -1px rgba(0,0,0,0.02);"
+                                 onmouseover="this.querySelector('.zoom-overlay-proof-{{ $index }}').style.opacity='1'"
+                                 onmouseout="this.querySelector('.zoom-overlay-proof-{{ $index }}').style.opacity='0'">
+                                @if(str_ends_with(strtolower($file), '.pdf'))
+                                    <div style="height:130px;width:100%;background:#fee2e2;display:flex;align-items:center;justify-content:center;">
+                                        <svg class="w-12 h-12 text-red-500 stroke-[1.5]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m.75 12l3 3m0 0l3-3m-3 3v-6m-1.5-9H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z"></path></svg>
+                                    </div>
+                                    <div class="zoom-overlay-proof-{{ $index }}" style="position:absolute;inset:0;background:rgba(15,23,42,0.4);display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity 0.2s;">
+                                        <a href="{{ asset('storage/'.$file) }}" target="_blank" style="color:white;background:#ef4444;padding:0.4rem 0.8rem;border-radius:10px;font-size:0.75rem;font-weight:800;text-decoration:none;">Buka PDF ↗</a>
+                                    </div>
+                                @else
+                                    <div style="height:130px;width:100%;cursor:zoom-in;" @click="lightbox='{{ asset('storage/'.$file) }}'">
+                                        <img src="{{ asset('storage/'.$file) }}" style="width:100%;height:100%;object-fit:cover;" alt="Bukti Lampiran">
+                                    </div>
+                                    <div class="zoom-overlay-proof-{{ $index }}" style="position:absolute;inset:0;background:rgba(15,23,42,0.4);display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity 0.2s;pointer-events:none;">
+                                        <span style="color:white;background:rgba(255,255,255,0.25);padding:0.4rem 0.8rem;border-radius:10px;font-size:0.75rem;font-weight:800;backdrop-filter:blur(4px);">🔍 Zoom Lampiran</span>
+                                    </div>
+                                @endif
+                                <div style="text-align:center;font-size:0.75rem;font-weight:800;color:#475569;padding:0.5rem;background:white;border-top:1px solid #f1f5f9;">
+                                    📄 Bukti (Berkas {{ $index + 1 }})
+                                </div>
+                            </div>
+                        @endforeach
+                    @endif
+                </div>
+
+                {{-- Fullscreen Lightbox Overlay --}}
+                <div x-show="lightbox"
+                     x-transition:enter="transition ease-out duration-200"
+                     x-transition:enter-start="opacity-0"
+                     x-transition:enter-end="opacity-100"
+                     x-transition:leave="transition ease-in duration-150"
+                     x-transition:leave-start="opacity-100"
+                     x-transition:leave-end="opacity-0"
+                     @click.self="lightbox=null"
+                     @keydown.escape.window="lightbox=null"
+                     style="position:fixed;inset:0;z-index:999999;background:rgba(15,23,42,0.95);display:flex;align-items:center;justify-content:center;padding:1rem;"
+                     x-cloak>
+                    <button @click="lightbox=null"
+                        style="position:absolute;top:1.5rem;right:1.5rem;background:rgba(255,255,255,0.15);border:none;color:white;width:3rem;height:3rem;border-radius:50%;font-size:1.3rem;cursor:pointer;display:flex;align-items:center;justify-content:center;font-weight:800;backdrop-filter:blur(6px);transition:background 0.15s;"
+                        onmouseover="this.style.background='rgba(255,255,255,0.3)'" onmouseout="this.style.background='rgba(255,255,255,0.15)'">✕</button>
+                    <img :src="lightbox"
+                         style="max-width:94vw;max-height:94vh;border-radius:24px;object-fit:contain;box-shadow:0 30px 60px -15px rgba(0,0,0,0.8);"
+                         alt="Bukti Absen Fullscreen">
+                </div>
+            </div>
+            @endif
+
+            {{-- Action Buttons --}}
+            <div style="display:flex;gap:0.75rem;padding-top:0.75rem;border-top:1px solid #f1f5f9;">
+                @if($att->approval_status === 'tier1_approved')
+                    <button wire:click="reject({{ $att->id }})"
+                            wire:confirm="Tolak absensi ini? Gaji hari ini akan hangus."
+                            style="flex:1;background:#fef2f2;color:#ef4444;border:1px solid #fca5a5;border-radius:16px;padding:0.9rem;font-weight:800;font-size:0.85rem;cursor:pointer;transition:all 0.15s;"
+                            onmouseover="this.style.background='#fee2e2'" onmouseout="this.style.background='#fef2f2'">
+                        ❌ Tolak Absensi
+                    </button>
+                    <button wire:click="approve({{ $att->id }})"
+                            wire:confirm="Setujui final? Gaji karyawan akan dihitung penuh hari ini."
+                            style="flex:2;background:#0f172a;color:white;border:none;border-radius:16px;padding:0.9rem;font-weight:800;font-size:0.85rem;cursor:pointer;transition:all 0.15s;box-shadow:0 10px 15px -3px rgba(15,23,42,0.25);"
+                            onmouseover="this.style.background='#10b981';this.style.boxShadow='0 10px 15px -3px rgba(16,185,129,0.25)';"
+                            onmouseout="this.style.background='#0f172a';this.style.boxShadow='0 10px 15px -3px rgba(15,23,42,0.25)';">
+                        ✅ Setujui Final (Tier 2)
+                    </button>
+                @elseif(in_array($att->approval_status, ['tier2_approved','rejected']))
+                    <button wire:click="cancelApproval({{ $att->id }})"
+                            wire:confirm="Batalkan persetujuan dan kembalikan ke antrean?"
+                            style="flex:1;background:#f8fafc;color:#64748b;border:1px solid #cbd5e1;border-radius:16px;padding:0.9rem;font-weight:800;font-size:0.85rem;cursor:pointer;transition:all 0.15s;"
+                            onmouseover="this.style.background='#f1f5f9';this.style.color='#1e293b';"
+                            onmouseout="this.style.background='#f8fafc';this.style.color='#64748b';">
+                        ↩️ Batalkan Persetujuan Final
+                    </button>
+                @else
+                    <div style="flex:1;text-align:center;color:#94a3b8;font-size:0.82rem;font-weight:800;padding:1rem;background:#f8fafc;border-radius:16px;border:1px dashed #e2e8f0;">
+                        🔒 Menunggu persetujuan Manager (Tier 1) terlebih dahulu sebelum dapat divalidasi Owner.
+                    </div>
+                @endif
+            </div>
+
+        </div>{{-- end modal body --}}
+    </div>{{-- end modal wrapper --}}
+</div>
+@endif
+
+</div>

@@ -1,0 +1,397 @@
+<?php
+
+namespace App\Livewire\Manager;
+
+use Livewire\Component;
+use Livewire\WithPagination;
+use Livewire\WithFileUploads;
+use App\Models\Expense;
+use Illuminate\Support\Facades\Auth;
+
+use App\Traits\HasDynamicAccessControl;
+
+class ExpenseApproval extends Component
+{
+    use WithPagination, WithFileUploads, HasDynamicAccessControl;
+
+    public $menuKey = 'approvals_expense';
+
+    public $outletId;
+    public $isSalesManager = false;
+    
+    // Tab State: 'pending', 'payment', 'history'
+    public $activeTab = 'pending';
+
+    // Modal & Filter States
+    public $showHistoryModal = false;
+    public $showDetailModal = false;
+    public $showPaymentModal = false;
+    public $selectedExpenseId;
+    public $paymentText = '';
+    
+    // Pending Filters
+    public $searchPending = '';
+    public $pendingStartDate;
+    public $pendingEndDate;
+    public $sortBy = 'newest';
+
+    // History Filters
+    public $filterStartDate;
+    public $filterEndDate;
+
+    // Payment Upload & Bulk Action States
+    public $paymentProof;
+    public $selectedExpenses = [];
+    public $selectAll = false;
+
+    protected $queryString = [
+        'searchPending' => ['except' => ''],
+        'pendingStartDate' => ['except' => ''],
+        'pendingEndDate' => ['except' => ''],
+        'sortBy' => ['except' => 'newest'],
+        'filterStartDate' => ['except' => ''],
+        'filterEndDate' => ['except' => ''],
+        'activeTab' => ['except' => 'pending'],
+    ];
+
+    public function mount()
+    {
+        $user = Auth::user();
+        if (!$user || $user->isOwner() || !$user->hasAccess('approvals_expense', 'full')) {
+            abort(403, 'Unauthorized. Hanya Admin Saldo yang dapat menyetujui pengajuan biaya.');
+        }
+        $employee = $user->employee;
+        $this->outletId = $employee ? $employee->outlet_id : null;
+        $this->isSalesManager = true; // Admin Saldo sees all outlets centrally
+    }
+
+    public function setTab($tab)
+    {
+        $this->activeTab = $tab;
+        $this->reset(['selectedExpenses', 'selectAll', 'paymentProof']);
+        $this->resetPage('pendingPage');
+    }
+
+    public function updatedSearchPending()
+    {
+        $this->resetPage('pendingPage');
+    }
+
+    public function updatedPendingStartDate()
+    {
+        $this->resetPage('pendingPage');
+    }
+
+    public function updatedPendingEndDate()
+    {
+        $this->resetPage('pendingPage');
+    }
+
+    public function updatedSortBy()
+    {
+        $this->resetPage('pendingPage');
+    }
+
+    public function updatedFilterStartDate()
+    {
+        $this->resetPage('historyPage');
+    }
+
+    public function updatedFilterEndDate()
+    {
+        $this->resetPage('historyPage');
+    }
+
+    public function toggleSelectAll()
+    {
+        $query = Expense::query();
+        if (!$this->isSalesManager) {
+            $query->where('outlet_id', $this->outletId);
+        }
+
+        if ($this->activeTab === 'pending') {
+            $query->where('status', 'pending');
+        } elseif ($this->activeTab === 'payment') {
+            $query->where('status', 'manager_approved');
+        } else {
+            $this->selectedExpenses = [];
+            $this->selectAll = false;
+            return;
+        }
+
+        if ($this->selectAll) {
+            $this->selectedExpenses = $query->pluck('id')->map(fn($id) => (string)$id)->toArray();
+        } else {
+            $this->selectedExpenses = [];
+        }
+    }
+
+    public function showDetail($id)
+    {
+        $this->selectedExpenseId = $id;
+        $this->showDetailModal = true;
+        $this->reset('paymentProof');
+    }
+
+    // Approve Pending -> manager_approved
+    public function approve($id)
+    {
+        $query = Expense::query();
+        if (!$this->isSalesManager) {
+            $query->where('outlet_id', $this->outletId);
+        }
+        $expense = $query->findOrFail($id);
+        
+        if ($expense->status === 'pending') {
+            $expense->update([
+                'status' => 'manager_approved',
+                'manager_approved_by' => Auth::id(),
+                'manager_approved_at' => now(),
+            ]);
+            
+            if ($this->selectedExpenseId == $id) {
+                $this->showDetailModal = false;
+            }
+            
+            $this->dispatch('notify', message: 'Pengeluaran disetujui tingkat outlet/kantor. Menunggu pembayaran.', type: 'success');
+        }
+    }
+
+    // Bulk Approve Pending
+    public function approveSelected()
+    {
+        if (empty($this->selectedExpenses)) {
+            $this->dispatch('notify', message: 'Pilih setidaknya satu pengajuan.', type: 'error');
+            return;
+        }
+
+        $query = Expense::whereIn('id', $this->selectedExpenses)->where('status', 'pending');
+        if (!$this->isSalesManager) {
+            $query->where('outlet_id', $this->outletId);
+        }
+
+        $count = 0;
+        foreach ($query->get() as $expense) {
+            $expense->update([
+                'status' => 'manager_approved',
+                'manager_approved_by' => Auth::id(),
+                'manager_approved_at' => now(),
+            ]);
+            $count++;
+        }
+
+        $this->reset(['selectedExpenses', 'selectAll']);
+        $this->dispatch('notify', message: "Berhasil menyetujui $count pengajuan biaya.", type: 'success');
+    }
+
+    public function openPaymentModal($id)
+    {
+        $this->selectedExpenseId = $id;
+        $this->showPaymentModal = true;
+        $this->reset(['paymentProof', 'paymentText']);
+    }
+
+    // Pay Single -> paid
+    public function paySingle($id)
+    {
+        if (!$this->paymentProof && !$this->paymentText) {
+            $this->addError('paymentProof', 'Wajib mengunggah bukti gambar ATAU mengisi teks bukti bayar.');
+            return;
+        }
+
+        $path = null;
+        if ($this->paymentProof) {
+            $this->validate([
+                'paymentProof' => 'image|max:2048'
+            ], [
+                'paymentProof.image' => 'Bukti pembayaran harus berupa gambar.',
+                'paymentProof.max' => 'Ukuran gambar maksimal 2MB.'
+            ]);
+            $path = $this->paymentProof->store('payment_proofs', 'public');
+        } else {
+            // If no image, store the custom text details
+            $path = 'text:' . $this->paymentText;
+        }
+
+        $query = Expense::query();
+        if (!$this->isSalesManager) {
+            $query->where('outlet_id', $this->outletId);
+        }
+        $expense = $query->findOrFail($id);
+
+        if ($expense->status === 'manager_approved') {
+            $expense->update([
+                'status' => 'paid',
+                'payment_proof_img' => $path,
+                'paid_by' => Auth::id(),
+                'paid_at' => now(),
+            ]);
+
+            $this->showPaymentModal = false;
+            $this->showDetailModal = false;
+            $this->reset(['paymentProof', 'paymentText']);
+            $this->dispatch('notify', message: 'Bukti pembayaran berhasil disimpan. Menunggu approval final Owner.', type: 'success');
+        }
+    }
+
+    // Bulk Pay (with one shared proof of payment)
+    public function paySelected()
+    {
+        if (empty($this->selectedExpenses)) {
+            $this->dispatch('notify', message: 'Pilih setidaknya satu pengajuan.', type: 'error');
+            return;
+        }
+
+        $this->validate([
+            'paymentProof' => 'required|image|max:2048'
+        ], [
+            'paymentProof.required' => 'Bukti pembayaran wajib diunggah.',
+            'paymentProof.image' => 'Bukti pembayaran harus berupa gambar.',
+            'paymentProof.max' => 'Ukuran gambar maksimal 2MB.'
+        ]);
+
+        $query = Expense::whereIn('id', $this->selectedExpenses)->where('status', 'manager_approved');
+        if (!$this->isSalesManager) {
+            $query->where('outlet_id', $this->outletId);
+        }
+
+        $path = $this->paymentProof->store('payment_proofs', 'public');
+        $count = 0;
+        foreach ($query->get() as $expense) {
+            $expense->update([
+                'status' => 'paid',
+                'payment_proof_img' => $path,
+                'paid_by' => Auth::id(),
+                'paid_at' => now(),
+            ]);
+            $count++;
+        }
+
+        $this->reset(['selectedExpenses', 'selectAll', 'paymentProof']);
+        $this->dispatch('notify', message: "Berhasil memproses pembayaran $count pengajuan biaya.", type: 'success');
+    }
+
+    public function reject($id)
+    {
+        $query = Expense::query();
+        if (!$this->isSalesManager) {
+            $query->where('outlet_id', $this->outletId);
+        }
+        $expense = $query->findOrFail($id);
+        
+        if (in_array($expense->status, ['pending', 'manager_approved'])) {
+            $expense->update(['status' => 'rejected']);
+            
+            if ($this->selectedExpenseId == $id) {
+                $this->showDetailModal = false;
+            }
+            
+            $this->dispatch('notify', message: 'Pengeluaran ditolak.', type: 'error');
+        }
+    }
+
+    public function rollback($id)
+    {
+        $query = Expense::query();
+        if (!$this->isSalesManager) {
+            $query->where('outlet_id', $this->outletId);
+        }
+        $expense = $query->findOrFail($id);
+        
+        if (in_array($expense->status, ['manager_approved', 'paid', 'approved', 'rejected'])) {
+            $expense->update([
+                'status' => 'pending',
+                'manager_approved_by' => null,
+                'manager_approved_at' => null,
+                'paid_by' => null,
+                'paid_at' => null,
+                'approved_by' => null,
+                'approved_at' => null,
+                'payment_proof_img' => null,
+            ]);
+            
+            if ($this->selectedExpenseId == $id) {
+                $this->showDetailModal = false;
+            }
+            
+            $this->dispatch('notify', message: 'Pengajuan biaya berhasil di-rollback ke status pending.', type: 'success');
+        }
+    }
+
+    public function render()
+    {
+        $pendingQuery = Expense::query();
+        $historyQuery = Expense::whereIn('status', ['paid', 'approved', 'rejected']);
+
+        if (!$this->isSalesManager) {
+            $pendingQuery->where('outlet_id', $this->outletId);
+            $historyQuery->where('outlet_id', $this->outletId);
+        }
+
+        // Tab Filtering
+        if ($this->activeTab === 'pending') {
+            $pendingQuery->where('status', 'pending');
+        } elseif ($this->activeTab === 'payment') {
+            $pendingQuery->where('status', 'manager_approved');
+        }
+
+        // Apply filters to pending/payment
+        if ($this->searchPending) {
+            $search = '%' . $this->searchPending . '%';
+            $pendingQuery->where(function($q) use ($search) {
+                $q->where('description', 'like', $search)
+                  ->orWhere('amount', 'like', $search)
+                  ->orWhere('brand_code', 'like', $search)
+                  ->orWhere('category_id', 'like', $search)
+                  ->orWhere('category_code', 'like', $search)
+                  ->orWhereHas('employee.user', function($subQuery) use ($search) {
+                      $subQuery->where('name', 'like', $search);
+                  })
+                  ->orWhereHas('outlet', function($subQuery) use ($search) {
+                      $subQuery->where('name', 'like', $search);
+                  });
+            });
+        }
+        if ($this->pendingStartDate) {
+            $pendingQuery->where('date', '>=', $this->pendingStartDate);
+        }
+        if ($this->pendingEndDate) {
+            $pendingQuery->where('date', '<=', $this->pendingEndDate);
+        }
+
+        // Apply filters to history
+        if ($this->filterStartDate) {
+            $historyQuery->where('date', '>=', $this->filterStartDate);
+        }
+        if ($this->filterEndDate) {
+            $historyQuery->where('date', '<=', $this->filterEndDate);
+        }
+
+        // Apply sorting to pending/payment
+        if ($this->sortBy === 'oldest') {
+            $pendingQuery->orderBy('date', 'asc')->orderBy('id', 'asc');
+        } elseif ($this->sortBy === 'outlet') {
+            $pendingQuery->orderBy('outlet_id')->latest('date');
+        } else {
+            $pendingQuery->latest('date')->latest('id');
+        }
+
+        // Pending/Payment paginated
+        $pending = $pendingQuery->with(['employee.user', 'outlet'])
+            ->paginate(10, ['*'], 'pendingPage');
+
+        // History sorted by latest updated_at
+        $history = $historyQuery->with(['employee.user', 'outlet'])
+            ->latest('updated_at')
+            ->paginate(10, ['*'], 'historyPage');
+
+        $selectedExpense = $this->selectedExpenseId ? Expense::with(['employee.user', 'outlet'])->find($this->selectedExpenseId) : null;
+
+        return view('livewire.manager.expense-approval', [
+            'pending' => $pending,
+            'history' => $history,
+            'selectedExpense' => $selectedExpense,
+        ]);
+    }
+}
+

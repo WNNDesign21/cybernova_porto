@@ -1,0 +1,181 @@
+<?php
+
+namespace App\Livewire\Owner;
+
+use Livewire\Component;
+use Livewire\WithPagination;
+use App\Models\Expense;
+use App\Models\Outlet;
+use App\Models\ExpenseCategory;
+use Carbon\Carbon;
+use Illuminate\Support\Facades\Response;
+
+class ExpenseReport extends Component
+{
+    use WithPagination;
+
+    public $startDate;
+    public $endDate;
+    public $outletId = '';
+    public $categoryCode = '';
+    public $search = '';
+
+    protected $queryString = [
+        'outletId' => ['except' => ''],
+        'categoryCode' => ['except' => ''],
+        'search' => ['except' => ''],
+    ];
+
+    public function mount()
+    {
+        // Default to current month
+        $this->startDate = request('startDate', Carbon::now()->startOfMonth()->format('Y-m-d'));
+        $this->endDate = request('endDate', Carbon::now()->endOfMonth()->format('Y-m-d'));
+    }
+
+    public function updating()
+    {
+        $this->resetPage();
+    }
+
+    public function resetFilters()
+    {
+        $this->startDate = Carbon::now()->startOfMonth()->format('Y-m-d');
+        $this->endDate = Carbon::now()->endOfMonth()->format('Y-m-d');
+        $this->outletId = '';
+        $this->categoryCode = '';
+        $this->search = '';
+        $this->resetPage();
+    }
+
+    public function exportCsv()
+    {
+        $query = Expense::query()
+            ->with(['outlet', 'employee.user'])
+            ->whereBetween('date', [$this->startDate, $this->endDate]);
+
+        if ($this->outletId) {
+            $query->where('outlet_id', $this->outletId);
+        }
+
+        if ($this->categoryCode) {
+            $query->where('category_code', 'like', $this->categoryCode . '%');
+        }
+
+        if ($this->search) {
+            $query->where(function($q) {
+                $q->where('description', 'like', '%' . $this->search . '%')
+                  ->orWhere('ipos_transaction_no', 'like', '%' . $this->search . '%')
+                  ->orWhereHas('employee.user', function($userQuery) {
+                      $userQuery->where('name', 'like', '%' . $this->search . '%');
+                  });
+            });
+        }
+
+        $expenses = $query->latest('date')->get();
+
+        $csvFileName = 'Mutasi_Kas_Beban_' . $this->startDate . '_to_' . $this->endDate . '.csv';
+        
+        $headers = [
+            "Content-type"        => "text/csv; charset=UTF-8",
+            "Content-Disposition" => "attachment; filename=$csvFileName",
+            "Pragma"              => "no-cache",
+            "Cache-Control"       => "must-revalidate, post-check=0, pre-check=0",
+            "Expires"             => "0"
+        ];
+
+        $columns = [
+            'TANGGAL',
+            'PEMBAYARAN (SUMBER KAS)',
+            'NOMINAL',
+            'MEREK BEBAN',
+            'NO TRANSAKSI IPOS',
+            'PENGUKUHAN (COST CENTER)',
+            'KETERANGAN',
+            'STATUS',
+            'DIAJUKAN OLEH'
+        ];
+
+        $callback = function() use($expenses, $columns) {
+            $file = fopen('php://output', 'w');
+            
+            // UTF-8 BOM for proper Excel encoding
+            fprintf($file, chr(0xEF).chr(0xBB).chr(0xBF));
+            
+            fputcsv($file, $columns, ';'); // Using semicolon as separator for standard Indonesian Excel config
+
+            foreach ($expenses as $expense) {
+                $row = [
+                    Carbon::parse($expense->date)->format('d/m/Y'),
+                    $expense->payment_method ?: '-',
+                    $expense->amount,
+                    $expense->brand_code ?: $expense->category_id,
+                    $expense->ipos_transaction_no ?: '-',
+                    $expense->cost_center ?: ($expense->outlet ? $expense->outlet->name : '-'),
+                    $expense->description,
+                    strtoupper($expense->status),
+                    $expense->employee ? ($expense->employee->employee_code . ' - ' . ($expense->employee->user->name ?? '')) : '-'
+                ];
+
+                fputcsv($file, $row, ';');
+            }
+
+            fclose($file);
+        };
+
+        return response()->stream($callback, 200, $headers);
+    }
+
+    public function render()
+    {
+        // 1. Build Query for listing
+        $query = Expense::query()
+            ->with(['outlet', 'employee.user'])
+            ->whereBetween('date', [$this->startDate, $this->endDate]);
+
+        if ($this->outletId) {
+            $query->where('outlet_id', $this->outletId);
+        }
+
+        if ($this->categoryCode) {
+            $query->where('category_code', 'like', $this->categoryCode . '%');
+        }
+
+        if ($this->search) {
+            $query->where(function($q) {
+                $q->where('description', 'like', '%' . $this->search . '%')
+                  ->orWhere('ipos_transaction_no', 'like', '%' . $this->search . '%')
+                  ->orWhereHas('employee.user', function($userQuery) {
+                      $userQuery->where('name', 'like', '%' . $this->search . '%');
+                  });
+            });
+        }
+
+        // 2. Fetch Aggregations (Optimized to a single query)
+        $aggregates = (clone $query)->selectRaw("
+            SUM(CASE WHEN status = 'approved' THEN amount ELSE 0 END) as total_approved,
+            SUM(CASE WHEN status IN ('pending', 'manager_approved') THEN amount ELSE 0 END) as total_pending,
+            COUNT(*) as total_count
+        ")->first();
+
+        $totalApproved = $aggregates->total_approved ?? 0;
+        $totalPending = $aggregates->total_pending ?? 0;
+        $totalCount = $aggregates->total_count ?? 0;
+
+        // 3. Paginated list
+        $expenses = $query->latest('date')->paginate(15);
+
+        // 4. Lookups
+        $outlets = Outlet::orderBy('code')->get();
+        $categories = ExpenseCategory::orderBy('code')->get();
+
+        return view('livewire.owner.expense-report', [
+            'expenses' => $expenses,
+            'outlets' => $outlets,
+            'categories' => $categories,
+            'totalApproved' => $totalApproved,
+            'totalPending' => $totalPending,
+            'totalCount' => $totalCount,
+        ]);
+    }
+}

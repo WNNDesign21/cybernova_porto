@@ -1,0 +1,74 @@
+package routes
+
+import (
+	"cybernova-portfolio/internal/handlers"
+	"cybernova-portfolio/internal/middleware"
+
+	"github.com/gofiber/fiber/v2"
+)
+
+func SetupRoutes(app *fiber.App) {
+	// Serve static files & uploaded media
+	app.Static("/static", "./public/static")
+	app.Static("/uploads", "./public/uploads")
+
+	// HTML Web Page Routes (Multi-Page Server Side Routing)
+	app.Get("/", func(c *fiber.Ctx) error {
+		return c.SendFile("./public/pages/index.html")
+	})
+	app.Get("/about", func(c *fiber.Ctx) error {
+		return c.SendFile("./public/pages/about.html")
+	})
+	app.Get("/team", func(c *fiber.Ctx) error {
+		return c.SendFile("./public/pages/team.html")
+	})
+	app.Get("/project", func(c *fiber.Ctx) error {
+		return c.SendFile("./public/pages/project.html")
+	})
+	app.Get("/status", func(c *fiber.Ctx) error {
+		return c.SendFile("./public/pages/status.html")
+	})
+
+	// Admin Panel HTML Web Page Routes
+	app.Get("/admin/login", func(c *fiber.Ctx) error {
+		return c.SendFile("./public/pages/admin/login.html")
+	})
+	app.Get("/admin", func(c *fiber.Ctx) error {
+		return c.SendFile("./public/pages/admin/dashboard.html")
+	})
+	app.Get("/admin/dashboard", func(c *fiber.Ctx) error {
+		return c.SendFile("./public/pages/admin/dashboard.html")
+	})
+
+	// API Group
+	api := app.Group("/api/v1")
+
+	// Health Check
+	api.Get("/health", handlers.HealthCheck)
+
+	// Auth
+	api.Post("/auth/login", handlers.Login)
+
+	// Public Resources
+	api.Get("/team", handlers.GetTeam)
+	api.Get("/projects", handlers.GetProjects)
+	api.Get("/projects/:slug", handlers.GetProjectBySlug)
+
+	// Protected Admin Routes (Requires Bearer Token)
+	protected := api.Group("/admin", middleware.Protected())
+
+	protected.Get("/stats", handlers.GetStats)
+
+	// Upload Endpoint
+	protected.Post("/upload", handlers.UploadFile)
+
+	// Member Management
+	protected.Post("/members", handlers.CreateMember)
+	protected.Put("/members/:id", handlers.UpdateMember)
+	protected.Delete("/members/:id", handlers.DeleteMember)
+
+	// Project Management
+	protected.Post("/projects", handlers.CreateProject)
+	protected.Put("/projects/:id", handlers.UpdateProject)
+	protected.Delete("/projects/:id", handlers.DeleteProject)
+}

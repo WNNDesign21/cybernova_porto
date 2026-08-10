@@ -1,0 +1,389 @@
+<?php
+
+namespace App\Livewire\Owner;
+
+use Livewire\Component;
+use Livewire\WithPagination;
+use Livewire\WithFileUploads;
+use App\Models\Employee;
+use App\Models\User;
+use App\Models\Outlet;
+use App\Models\Position;
+use Illuminate\Support\Facades\Hash;
+
+class EmployeeManagement extends Component
+{
+    use WithPagination, WithFileUploads;
+
+    public function paginationView()
+    {
+        return 'vendor.pagination.premium';
+    }
+
+    // Form fields (Add & Edit)
+    public $name, $email, $password;
+    public $employee_code;
+    public $outlet_id, $position_id;
+    public $nik, $phone_number, $gender = 'male';
+    public $employment_status = 'permanent';
+    public $join_date;
+    public $contract_end;
+    // Additional personal data
+    public $place_of_birth, $date_of_birth;
+    public $marital_status = 'single', $religion = '', $blood_type = '';
+    public $full_address, $npwp, $bank_acc, $emergency_contact;
+    public $custom_salary;
+    // Document uploads
+    public $doc_ktp, $doc_kk, $doc_npwp_file, $doc_contract_file;
+    public $photo;
+    public $existingPhoto;
+
+    // Auto-fill display fields
+    public $outlet_address = '';
+    public $base_salary_display = '';
+
+    // Search & filter
+    public $search = '';
+    public $filterOutlet = '';
+    public $filterStatus = '';
+
+    protected $queryString = [
+        'search' => ['except' => ''],
+        'filterOutlet' => ['except' => ''],
+        'filterStatus' => ['except' => ''],
+    ];
+
+    // Modal states
+    public $showModal   = false;
+    public $showDetail  = false;
+    public $showSuccess = false;
+    public $showDocsModal = false;
+    public $editMode    = false;
+    public $editEmployeeId = null;
+    public $successData = [];
+    public $docsEmployee = null;
+
+    // Detail view data
+    public $detailEmployee = null;
+
+    public function mount()
+    {
+        $this->join_date = now()->format('Y-m-d');
+    }
+
+    // Auto-generate password from NIK's last 4 digits
+    public function updatedNik($value)
+    {
+        if (strlen($value) >= 4) {
+            $last4 = substr($value, -4);
+            $this->password = 'Mitra@' . $last4;
+        }
+    }
+
+    // Auto-fill outlet address when outlet is selected
+    public function updatedOutletId($value)
+    {
+        if ($value) {
+            $outlet = Outlet::find($value);
+            $this->outlet_address = $outlet?->address ?? '';
+        } else {
+            $this->outlet_address = '';
+        }
+    }
+
+    // Auto-fill base salary when position is selected
+    public function updatedPositionId($value)
+    {
+        if ($value) {
+            $position = Position::find($value);
+            $this->base_salary_display = $position?->base_salary
+                ? 'Rp ' . number_format((float)$position->base_salary, 0, ',', '.')
+                : '';
+        } else {
+            $this->base_salary_display = '';
+        }
+    }
+
+    public function updatingSearch()
+    {
+        $this->resetPage();
+    }
+
+    public function updatingFilterOutlet()
+    {
+        $this->resetPage();
+    }
+
+    public function updatingFilterStatus()
+    {
+        $this->resetPage();
+    }
+
+    /* ============ ADD ============ */
+    public function openModal()
+    {
+        $this->resetForm();
+        $this->editMode = false;
+        $this->showModal = true;
+    }
+
+    public function closeModal()
+    {
+        $this->showModal = false;
+        $this->resetForm();
+    }
+
+    /* ============ VIEW DETAIL ============ */
+    public function viewEmployee(int $id)
+    {
+        $this->detailEmployee = Employee::with(['user', 'outlet', 'position'])->findOrFail($id);
+        $this->showDetail = true;
+    }
+
+    public function closeDetail()
+    {
+        $this->showDetail = false;
+        $this->detailEmployee = null;
+    }
+
+    /* ============ EDIT ============ */
+    public function editEmployee(int $id)
+    {
+        $emp = Employee::with('user')->findOrFail($id);
+        $this->editEmployeeId = $id;
+        $this->editMode = true;
+
+        $this->name              = $emp->user->name;
+        $this->existingPhoto     = $emp->user->profile_photo_path;
+        $this->email             = $emp->user->email;
+        $this->password          = null;
+        $this->employee_code     = $emp->employee_code;
+        $this->outlet_id         = $emp->outlet_id;
+        $this->position_id       = $emp->position_id;
+        $this->nik               = $emp->nik;
+        $this->phone_number      = $emp->phone_number;
+        $this->gender            = $emp->gender ?? 'male';
+        $this->employment_status = $emp->employment_status ?? 'permanent';
+        $this->join_date         = $emp->join_date ? $emp->join_date->format('Y-m-d') : now()->format('Y-m-d');
+        $this->contract_end      = $emp->contract_end ? $emp->contract_end->format('Y-m-d') : null;
+        $this->place_of_birth    = $emp->place_of_birth;
+        $this->date_of_birth     = $emp->date_of_birth ? $emp->date_of_birth->format('Y-m-d') : null;
+        $this->marital_status    = $emp->marital_status ?? 'single';
+        $this->religion          = $emp->religion ?? '';
+        $this->blood_type        = $emp->blood_type ?? '';
+        $this->full_address      = $emp->full_address;
+        $this->npwp              = $emp->npwp;
+        $this->bank_acc          = $emp->bank_acc;
+        $this->emergency_contact = $emp->emergency_contact;
+        $this->custom_salary     = $emp->custom_salary;
+
+        // Auto-fill outlet address and base salary display on load
+        if ($emp->outlet_id) {
+            $outlet = Outlet::find($emp->outlet_id);
+            $this->outlet_address = $outlet?->address ?? '';
+        } else {
+            $this->outlet_address = '';
+        }
+
+        if ($emp->position_id) {
+            $position = Position::find($emp->position_id);
+            $this->base_salary_display = $position?->base_salary
+                ? 'Rp ' . number_format((float)$position->base_salary, 0, ',', '.')
+                : '';
+        } else {
+            $this->base_salary_display = '';
+        }
+
+        $this->showDetail = false;
+        $this->showModal  = true;
+    }
+
+    public function resetForm()
+    {
+        $this->name = $this->email = $this->password = null;
+        $this->employee_code = null;
+        $this->outlet_id = $this->position_id = null;
+        $this->nik = $this->phone_number = null;
+        $this->gender = 'male';
+        $this->employment_status = 'permanent';
+        $this->join_date = now()->format('Y-m-d');
+        $this->contract_end = null;
+        $this->place_of_birth = $this->date_of_birth = null;
+        $this->marital_status = 'single';
+        $this->religion = $this->blood_type = '';
+        $this->full_address = $this->npwp = $this->bank_acc = $this->emergency_contact = $this->custom_salary = null;
+        $this->doc_ktp = $this->doc_kk = $this->doc_npwp_file = $this->doc_contract_file = null;
+        $this->photo = $this->existingPhoto = null;
+        $this->outlet_address = $this->base_salary_display = '';
+        $this->editEmployeeId = null;
+        $this->editMode = false;
+        $this->resetValidation();
+    }
+
+    /* ============ SAVE (Add/Edit) ============ */
+    public function saveEmployee()
+    {
+        $rules = [
+            'name'              => 'required|string|max:100',
+            'email'             => 'required|email|unique:users,email' . ($this->editMode ? ',' . Employee::findOrFail($this->editEmployeeId)->user_id : ''),
+            'employee_code'     => 'nullable|string|max:50|unique:employees,employee_code' . ($this->editMode ? ',' . $this->editEmployeeId : ''),
+            'outlet_id'         => 'required|exists:outlets,id',
+            'position_id'       => 'required|exists:positions,id',
+            'gender'            => 'required|in:male,female',
+            'employment_status' => 'required|in:permanent,contract,probation',
+            'join_date'         => 'required|date',
+            'custom_salary'     => 'nullable|numeric|min:0',
+            'photo'             => 'nullable|image|max:2048',
+        ];
+
+        if (!$this->editMode) {
+            $rules['nik'] = 'required|min:4';
+        }
+
+        $this->validate($rules);
+
+        // Auto-generate password from last 4 digits of NIK
+        $generatedPassword = 'Mitra@' . substr($this->nik ?? '0000', -4);
+
+        if ($this->editMode) {
+            $emp  = Employee::findOrFail($this->editEmployeeId);
+            $user = $emp->user;
+            
+            $photoPath = $user->profile_photo_path;
+            if ($this->photo) {
+                $photoPath = $this->photo->store('profile-photos', 'public');
+            }
+            
+            $user->update([
+                'name' => $this->name,
+                'email' => $this->email,
+                'profile_photo_path' => $photoPath,
+            ]);
+            
+            $emp->update([
+                'outlet_id' => $this->outlet_id, 'position_id' => $this->position_id,
+                'nik' => $this->nik, 'phone_number' => $this->phone_number,
+                'gender' => $this->gender, 'employment_status' => $this->employment_status,
+                'join_date' => $this->join_date, 'place_of_birth' => $this->place_of_birth,
+                'contract_end' => $this->contract_end ?: null,
+                'date_of_birth' => $this->date_of_birth, 'marital_status' => $this->marital_status,
+                'religion' => $this->religion, 'blood_type' => $this->blood_type,
+                'full_address' => $this->full_address, 'npwp' => $this->npwp,
+                'bank_acc' => $this->bank_acc, 'emergency_contact' => $this->emergency_contact,
+                'employee_code' => $this->employee_code,
+                'custom_salary' => $this->custom_salary ?: null,
+            ]);
+            $this->closeModal();
+            session()->flash('success', "Data karyawan {$this->name} berhasil diperbarui!");
+        } else {
+            $photoPath = null;
+            if ($this->photo) {
+                $photoPath = $this->photo->store('profile-photos', 'public');
+            }
+            
+            $user = User::create([
+                'name'     => $this->name,
+                'email'    => $this->email,
+                'password' => Hash::make($generatedPassword),
+                'role'     => 'employee',
+                'profile_photo_path' => $photoPath,
+            ]);
+            Employee::create([
+                'user_id' => $user->id, 'outlet_id' => $this->outlet_id,
+                'position_id' => $this->position_id, 'nik' => $this->nik,
+                'phone_number' => $this->phone_number, 'gender' => $this->gender,
+                'employment_status' => $this->employment_status, 'join_date' => $this->join_date,
+                'place_of_birth' => $this->place_of_birth, 'date_of_birth' => $this->date_of_birth,
+                'marital_status' => $this->marital_status, 'religion' => $this->religion,
+                'blood_type' => $this->blood_type, 'full_address' => $this->full_address,
+                'npwp' => $this->npwp, 'bank_acc' => $this->bank_acc,
+                'emergency_contact' => $this->emergency_contact,
+                'contract_end' => $this->contract_end ?: null,
+                'is_active' => true, 'leave_balance' => 12,
+                'employee_code' => $this->employee_code,
+                'custom_salary' => $this->custom_salary ?: null,
+            ]);
+            // Store credentials for success popup
+            $this->successData = [
+                'name'     => $this->name,
+                'email'    => $this->email,
+                'password' => $generatedPassword,
+            ];
+            $this->closeModal();
+            $this->showSuccess = true;
+        }
+    }
+
+    /* ============ TOGGLE STATUS ============ */
+    public function toggleStatus(int $employeeId)
+    {
+        $employee = Employee::findOrFail($employeeId);
+        $employee->update(['is_active' => !$employee->is_active]);
+        session()->flash('success', 'Status karyawan berhasil diubah.');
+    }
+
+    /* ============ DOCUMENTS ============ */
+    public function openDocsModal(int $id)
+    {
+        $this->docsEmployee = Employee::with(['user'])->findOrFail($id);
+        $this->doc_ktp = null;
+        $this->doc_kk = null;
+        $this->doc_npwp_file = null;
+        $this->doc_contract_file = null;
+        $this->showDocsModal = true;
+        $this->showDetail = false;
+    }
+
+    public function saveDocuments()
+    {
+        $this->validate([
+            'doc_ktp'           => 'nullable|file|mimes:jpg,jpeg,png,pdf|max:5120',
+            'doc_kk'            => 'nullable|file|mimes:jpg,jpeg,png,pdf|max:5120',
+            'doc_npwp_file'     => 'nullable|file|mimes:jpg,jpeg,png,pdf|max:5120',
+            'doc_contract_file' => 'nullable|file|mimes:jpg,jpeg,png,pdf|max:5120',
+        ]);
+
+        $emp = Employee::findOrFail($this->docsEmployee->id);
+        $updates = [];
+
+        if ($this->doc_ktp)           $updates['doc_ktp']      = $this->doc_ktp->store('employee-docs', 'public');
+        if ($this->doc_kk)            $updates['doc_kk']       = $this->doc_kk->store('employee-docs', 'public');
+        if ($this->doc_npwp_file)     $updates['doc_npwp']     = $this->doc_npwp_file->store('employee-docs', 'public');
+        if ($this->doc_contract_file) $updates['doc_contract'] = $this->doc_contract_file->store('employee-docs', 'public');
+
+        if (!empty($updates)) {
+            $emp->update($updates);
+            $this->docsEmployee = $emp->fresh();
+        }
+
+        session()->flash('success', 'Dokumen karyawan berhasil diperbarui.');
+    }
+
+    public function closeDocsModal()
+    {
+        $this->showDocsModal = false;
+        $this->docsEmployee = null;
+    }
+
+
+    public function render()
+    {
+        $employees = Employee::with(['user', 'outlet', 'position'])
+            ->when($this->search, fn($q) =>
+                $q->whereHas('user', fn($u) =>
+                    $u->where('name', 'like', "%{$this->search}%")
+                      ->orWhere('email', 'like', "%{$this->search}%")
+                )
+            )
+            ->when($this->filterOutlet, fn($q) => $q->where('outlet_id', $this->filterOutlet))
+            ->when($this->filterStatus !== '', fn($q) => $q->where('is_active', (bool) $this->filterStatus))
+            ->latest()
+            ->paginate(10);
+
+        return view('livewire.owner.employee-management', [
+            'employees' => $employees,
+            'outlets'   => Outlet::orderBy('name')->get(),
+            'positions' => Position::orderBy('title')->get(),
+        ]);
+    }
+}

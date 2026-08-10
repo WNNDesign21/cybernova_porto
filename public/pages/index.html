@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="id" class="h-full">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CyberNova | Enterprise Technology Partner — Sistem ERP & Otomasi Bisnis</title>
+    <meta name="description" content="CyberNova Enterprise Digital Solutions — Mitra teknologi terpercaya dalam merancang solusi digital skala enterprise: Sistem ERP, HRIS, penggajian, dan manajemen multi-cabang.">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,800&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Plus Jakarta Sans', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        html { font-size: 14px; }
+        body { background-color: #fafbfd; color: #1e293b; font-family: 'Plus Jakarta Sans', sans-serif; }
+        
+        .colorful-light-grid {
+            background-image: 
+                radial-gradient(rgba(37, 99, 235, 0.05) 1px, transparent 0),
+                linear-gradient(to right, rgba(226, 232, 240, 0.5) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(226, 232, 240, 0.5) 1px, transparent 1px);
+            background-size: 30px 30px, 60px 60px, 60px 60px;
+        }
+
+        .ambient-glow-indigo { background: radial-gradient(circle, rgba(99, 102, 241, 0.12) 0%, rgba(255, 255, 255, 0) 70%); }
+        .ambient-glow-rose { background: radial-gradient(circle, rgba(244, 63, 94, 0.12) 0%, rgba(255, 255, 255, 0) 70%); }
+        .ambient-glow-amber { background: radial-gradient(circle, rgba(245, 158, 11, 0.10) 0%, rgba(255, 255, 255, 0) 70%); }
+
+        .glass-card-light {
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(226, 232, 240, 0.8);
+            box-shadow: 0 20px 40px -15px rgba(15, 23, 42, 0.05);
+        }
+
+        .hero-title-gradient {
+            background: linear-gradient(135deg, #0f172a 0%, #1e40af 40%, #4338ca 70%, #d97706 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .luxury-card-shadow {
+            box-shadow: 0 8px 24px -4px rgba(0, 0, 0, 0.04), 0 16px 20px -4px rgba(37, 99, 235, 0.03);
+        }
+
+        .card-hover {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .card-hover:hover {
+            transform: translateY(-6px);
+            box-shadow: 0 20px 40px -8px rgba(37, 99, 235, 0.12);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between overflow-x-hidden colorful-light-grid selection:bg-rose-500 selection:text-white">
+
+    <div class="fixed top-0 left-1/4 w-[600px] h-[600px] ambient-glow-indigo pointer-events-none -translate-y-1/2 -translate-x-1/2 z-0"></div>
+    <div class="fixed bottom-0 right-1/4 w-[550px] h-[550px] ambient-glow-rose pointer-events-none z-0"></div>
+
+    <!-- Header -->
+    <header class="sticky top-0 z-50 glass-card-light border-b border-slate-200/80">
+        <div class="w-full max-w-[1400px] mx-auto px-6 h-16 flex items-center justify-between">
+            <a href="/" class="flex items-center gap-3 group">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-blue-600 via-indigo-600 to-rose-500 flex items-center justify-center font-black text-base text-white shadow-md shadow-blue-500/20 group-hover:scale-105 transition-transform duration-300">
+                    C
+                </div>
+                <div>
+                    <span class="font-extrabold text-xl tracking-wider text-slate-900 block leading-none">CYBER<span class="text-blue-600">NOVA</span></span>
+                    <span class="text-[9px] font-bold text-slate-500 tracking-[0.25em] uppercase mt-0.5 block">Enterprise Technology Partner</span>
+                </div>
+            </a>
+
+            <nav class="hidden md:flex items-center gap-1.5 bg-slate-100/80 p-1.5 rounded-xl border border-slate-200 text-xs font-semibold">
+                <a href="/" class="px-4 py-2 rounded-lg text-white bg-blue-600 shadow-md shadow-blue-500/20">
+                    Beranda
+                </a>
+                <a href="/about" class="px-4 py-2 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-white transition-all">
+                    Profil Kami
+                </a>
+                <a href="/team" class="px-4 py-2 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-white transition-all">
+                    Tim Personil
+                </a>
+                <a href="/project" class="px-4 py-2 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-white transition-all">
+                    Portofolio Sistem
+                </a>
+            </nav>
+
+            <div class="flex items-center gap-3">
+                <a href="/project" class="px-5 py-2 rounded-lg bg-gradient-to-r from-blue-600 via-indigo-600 to-rose-500 font-extrabold text-xs text-white uppercase tracking-wider hover:opacity-95 transition-all shadow-md shadow-indigo-500/20 hidden sm:inline-flex items-center gap-2">
+                    <span>🚀 Launch ERP</span>
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <main class="flex-grow w-full max-w-[1400px] mx-auto px-6 py-10 relative z-10">
+        
+        <!-- Hero Title -->
+        <div class="text-center max-w-4xl mx-auto pt-6 pb-12">
+            <div class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white border border-slate-200 text-blue-700 text-xs font-bold tracking-widest uppercase mb-6 shadow-sm">
+                <span class="w-2 h-2 rounded-full bg-rose-500 animate-ping"></span>
+                CyberNova Enterprise Digital Solutions
+            </div>
+            
+            <h1 class="text-4xl sm:text-6xl lg:text-7xl font-black tracking-tight mb-6 leading-[1.08] text-slate-900">
+                Arsitektur Sistem <br>
+                <span class="hero-title-gradient">Otomasi Bisnis Enterprise</span>
+            </h1>
+            
+            <p class="text-base sm:text-lg text-slate-600 mb-10 max-w-2xl mx-auto font-medium leading-relaxed">
+                Mitra teknologi terpercaya dalam merancang solusi digital skala enterprise: Sistem ERP terintegrasi, otomatisasi HRIS &amp; penggajian, serta manajemen multi-cabang.
+            </p>
+
+            <div class="flex flex-col sm:flex-row items-center justify-center gap-4">
+                <a href="/project" class="w-full sm:w-auto px-8 py-4 rounded-xl bg-blue-600 text-white font-extrabold text-sm uppercase tracking-wider hover:bg-blue-700 transition-all shadow-xl shadow-blue-600/25 flex items-center justify-center gap-2">
+                    <span>Lihat Portofolio Sistem ERP</span>
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M14 5l7 7m0 0l-7 7m7-7H3"></path></svg>
+                </a>
+                <a href="/about" class="w-full sm:w-auto px-8 py-4 rounded-xl bg-white border border-slate-200 text-slate-800 font-extrabold text-sm uppercase tracking-wider hover:bg-slate-50 transition-all shadow-md">
+                    Profil &amp; Keunggulan Kami
+                </a>
+            </div>
+        </div>
+
+        <!-- Metric Cards -->
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-5 mb-16">
+            <div class="bg-white p-6 rounded-2xl border border-slate-200/80 luxury-card-shadow text-center card-hover">
+                <div class="text-3xl sm:text-4xl font-extrabold text-blue-600 mb-1.5 font-mono">50+</div>
+                <div class="text-xs uppercase tracking-widest text-slate-500 font-bold">Outlet Terintegrasi</div>
+            </div>
+            <div class="bg-white p-6 rounded-2xl border border-slate-200/80 luxury-card-shadow text-center card-hover">
+                <div class="text-3xl sm:text-4xl font-extrabold text-indigo-600 mb-1.5 font-mono">100%</div>
+                <div class="text-xs uppercase tracking-widest text-slate-500 font-bold">Data Realtime Sync</div>
+            </div>
+            <div class="bg-white p-6 rounded-2xl border border-slate-200/80 luxury-card-shadow text-center card-hover">
+                <div class="text-3xl sm:text-4xl font-extrabold text-rose-500 mb-1.5 font-mono">300+</div>
+                <div class="text-xs uppercase tracking-widest text-slate-500 font-bold">Karyawan Terkelola</div>
+            </div>
+            <div class="bg-white p-6 rounded-2xl border border-slate-200/80 luxury-card-shadow text-center card-hover">
+                <div class="text-3xl sm:text-4xl font-extrabold text-amber-500 mb-1.5 font-mono">99.9%</div>
+                <div class="text-xs uppercase tracking-widest text-slate-500 font-bold">Uptime Reliability</div>
+            </div>
+        </div>
+
+        <!-- Dynamic Personnel Core Highlights -->
+        <div class="mb-14">
+            <div class="flex flex-col md:flex-row md:items-end justify-between mb-8 border-b border-slate-200 pb-5 gap-4">
+                <div>
+                    <span class="text-xs font-bold text-rose-600 uppercase tracking-[0.25em] block mb-1.5">TIM DEWAN DIREKSI &amp; ARSITEK SISTEM</span>
+                    <h2 class="text-2xl sm:text-4xl font-extrabold text-slate-900">Personil Pengembang Utama</h2>
+                </div>
+                <a href="/team" class="text-xs font-bold text-blue-600 hover:text-indigo-700 transition-colors flex items-center gap-2">
+                    Lihat Seluruh Personil Tim &rarr;
+                </a>
+            </div>
+
+            <div id="core-team-home-container" class="flex flex-wrap justify-center gap-6">
+                <!-- Skeleton loading -->
+                <div class="bg-white rounded-2xl p-6 border border-slate-200/90 luxury-card-shadow animate-pulse w-full max-w-[380px]">
+                    <div class="h-52 bg-slate-200 rounded-xl mb-5"></div>
+                    <div class="h-5 bg-slate-200 rounded w-1/2 mb-2"></div>
+                    <div class="h-3 bg-slate-200 rounded w-3/4"></div>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <footer class="glass-card-light border-t border-slate-200 py-6 px-6 relative z-10">
+        <div class="w-full max-w-[1400px] mx-auto flex flex-col md:flex-row items-center justify-between gap-5 text-sm text-slate-500">
+            <div class="flex items-center gap-3">
+                <div class="w-7 h-7 rounded-lg bg-blue-600 text-white font-bold flex items-center justify-center text-xs">C</div>
+                <span class="text-slate-700 font-semibold text-xs">&copy; 2026 CyberNova Enterprise Digital Solutions. All Rights Reserved.</span>
+            </div>
+            <div class="flex gap-6 font-semibold text-slate-600 text-xs">
+                <a href="/" class="hover:text-blue-600 transition-colors">Beranda</a>
+                <a href="/about" class="hover:text-blue-600 transition-colors">Profil Kami</a>
+                <a href="/team" class="hover:text-blue-600 transition-colors">Tim Personil</a>
+                <a href="/project" class="hover:text-blue-600 transition-colors">Portofolio Sistem</a>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        async function fetchCoreTeamHome() {
+            try {
+                const res = await fetch('/api/v1/team');
+                const data = await res.json();
+                const container = document.getElementById('core-team-home-container');
+                if (data.members && data.members.length > 0) {
+                    let coreMembers = data.members.filter(m => m.is_core_lead || m.role.toLowerCase().includes('architect') || m.role.toLowerCase().includes('lead'));
+                    if (coreMembers.length === 0) coreMembers = data.members;
+
+                    container.innerHTML = coreMembers.map(member => `
+                        <div class="bg-white rounded-2xl p-6 border border-slate-200/90 luxury-card-shadow card-hover flex flex-col justify-between w-full md:w-[calc(33.333%-1rem)] max-w-[400px]">
+                            <div>
+                                <div class="relative overflow-hidden rounded-xl h-56 mb-5 shadow-md">
+                                    <img src="${member.avatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=600'}" class="w-full h-full object-cover hover:scale-105 transition-transform duration-500">
+                                    <div class="absolute inset-0 bg-gradient-to-t from-slate-950/70 via-transparent to-transparent"></div>
+                                    <span class="absolute bottom-3 left-3 px-3 py-1 rounded-full text-xs font-extrabold bg-blue-600 text-white shadow-md uppercase tracking-wider">
+                                        ${member.role}
+                                    </span>
+                                </div>
+                                <h3 class="text-xl font-extrabold text-slate-900 mb-1 hover:text-blue-600 transition-colors">${member.name}</h3>
+                                <p class="text-xs text-blue-600 font-bold uppercase tracking-wider mb-3">${member.role}</p>
+                                <p class="text-slate-600 text-sm leading-relaxed">${member.bio || 'Personil spesialis dalam menghadirkan solusi teknologi enterprise.'}</p>
+                            </div>
+                        </div>
+                    `).join('');
+                }
+            } catch(e) { console.error(e); }
+        }
+        document.addEventListener('DOMContentLoaded', fetchCoreTeamHome);
+    </script>
+</body>
+</html>

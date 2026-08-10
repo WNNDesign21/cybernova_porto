@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>API Status | CyberNova Golang</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Plus Jakarta Sans', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        cyber: {
+                            dark: '#090d16',
+                            card: '#111827',
+                            border: '#1f293d',
+                            accent: '#00f0ff',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { background-color: #090d16; color: #f3f4f6; font-family: 'Plus Jakarta Sans', sans-serif; }
+        .glass-card { background: rgba(17, 24, 39, 0.75); backdrop-filter: blur(16px); border: 1px solid rgba(255, 255, 255, 0.08); }
+        .gradient-text { background: linear-gradient(135deg, #00f0ff 0%, #7000ff 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between overflow-x-hidden selection:bg-cyan-500 selection:text-black">
+
+    <header class="sticky top-0 z-50 glass-card border-b border-gray-800/60">
+        <div class="max-w-7xl mx-auto px-6 h-20 flex items-center justify-between">
+            <a href="/" class="flex items-center gap-3 group">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-cyan-500 to-blue-600 flex items-center justify-center font-bold text-lg text-black group-hover:scale-105 transition-transform">G</div>
+                <span class="font-bold text-xl tracking-tight text-white">Cyber<span class="gradient-text">Nova</span></span>
+            </a>
+
+            <nav class="flex items-center gap-2 bg-gray-900/80 p-1.5 rounded-xl border border-gray-800 text-sm font-medium">
+                <a href="/" class="px-4 py-2 rounded-lg text-gray-400 hover:text-white transition-all">Beranda</a>
+                <a href="/about" class="px-4 py-2 rounded-lg text-gray-400 hover:text-white transition-all">Profil Kami</a>
+                <a href="/team" class="px-4 py-2 rounded-lg text-gray-400 hover:text-white transition-all">Tim Personil</a>
+                <a href="/project" class="px-4 py-2 rounded-lg text-gray-400 hover:text-white transition-all">Portofolio Sistem</a>
+                <a href="/status" class="px-4 py-2 rounded-lg text-cyan-400 bg-cyan-500/10 font-semibold border-b-2 border-cyan-400">Status Server</a>
+            </nav>
+
+            <div class="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs font-mono">
+                <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                <span>URL: /status</span>
+            </div>
+        </div>
+    </header>
+
+    <main class="flex-grow max-w-5xl w-full mx-auto px-6 py-12">
+        <div class="mb-10">
+            <h1 class="text-3xl font-bold text-white">Go Engine & MySQL Status</h1>
+            <p class="text-gray-400 mt-1">Live health monitoring endpoint (/api/v1/health)</p>
+        </div>
+
+        <div class="glass-card rounded-2xl overflow-hidden border border-cyan-500/30">
+            <div class="bg-gray-900/90 px-6 py-4 border-b border-gray-800 flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <span class="w-3 h-3 rounded-full bg-red-500"></span>
+                    <span class="w-3 h-3 rounded-full bg-yellow-500"></span>
+                    <span class="w-3 h-3 rounded-full bg-green-500"></span>
+                    <span class="ml-4 font-mono text-xs text-gray-400">CyberNova-GoEngine ~ Live Terminal</span>
+                </div>
+                <span class="text-xs font-mono text-cyan-400">GET /api/v1/health</span>
+            </div>
+            <div class="p-6 font-mono text-sm bg-black/60 text-emerald-400 overflow-x-auto">
+                <pre id="api-log">Memuat respon dari Go Server...</pre>
+            </div>
+        </div>
+    </main>
+
+    <footer class="glass-card border-t border-gray-800/60 py-6 px-6">
+        <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between text-xs text-gray-500 gap-4">
+            <div>&copy; 2026 CyberNova Team. URL: /status</div>
+            <div class="flex gap-4">
+                <a href="/" class="hover:text-cyan-400">Home</a>
+                <a href="/about" class="hover:text-cyan-400">About</a>
+                <a href="/team" class="hover:text-cyan-400">Team</a>
+                <a href="/project" class="hover:text-cyan-400">Projects</a>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        async function fetchStatus() {
+            try {
+                const res = await fetch('/api/v1/health');
+                const data = await res.json();
+                document.getElementById('api-log').innerText = JSON.stringify(data, null, 2);
+            } catch(e) { console.error(e); }
+        }
+        document.addEventListener('DOMContentLoaded', fetchStatus);
+    </script>
+</body>
+</html>

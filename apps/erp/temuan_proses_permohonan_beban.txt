@@ -1,0 +1,116 @@
+================================================================================
+HASIL ANALISIS DAN TEMUAN BUG LOGIKA PROSES PERMOHONAN & ROLLBACK BEBAN MITRASUBUR
+================================================================================
+
+1. BUG UTAMA: ROLLBACK KE USER PADA AKUN MANAGER MENJADI REJECT
+   - File Sumber: resources/views/livewire/manager/expense/detail-modal.blade.php (Line 375)
+   - Masalah: 
+     Di dalam modal konfirmasi "Rollback Reason Modal (Manager)", tombol konfirmasi 
+     malah mengarah ke event click method "confirmReject", bukannya "confirmRollback":
+     
+     <button type="button" wire:click="confirmReject" ...>Konfirmasi Rollback</button>
+     
+   - Akibat: 
+     Setiap kali manager melakukan "Rollback ke User", sistem malah memprosesnya 
+     sebagai penolakan (Reject), mengubah status transaksi menjadi "rejected", 
+     dan memicu popup error/reject.
+
+2. LOGIKA STATUS ROLLBACK TIDAK KONSISTEN (KARYAWAN TIDAK BISA EDIT DATA)
+   - File Sumber: app/Livewire/Manager/ExpenseApproval.php (Method rollback() - Line 441)
+   - Masalah: 
+     Ketika manager membatalkan approval (rollback) dari tab Payment kembali ke pending, 
+     status diturunkan menjadi "pending". Di MitraSubur, status "pending" terkunci untuk 
+     staff karyawan biasa (Karyawan hanya bisa mengedit/revisi jika statusnya "pending_revision").
+   - Akibat: 
+     Karyawan tidak bisa memperbaiki data pengajuannya meskipun sudah ditarik kembali 
+     (rollback) oleh Manager, karena data tetap berstatus "pending".
+
+3. KETIADAAN AUDIT TRAIL / ALASAN PADA ROLLBACK TAB PAYMENT
+   - File Sumber: app/Livewire/Manager/ExpenseApproval.php (Method rollback() - Line 434)
+   - Masalah: 
+     Fungsi rollback di tab payment langsung mengubah status database tanpa meminta 
+     alasan rollback ("rollbackNotes") lewat modal popup terlebih dahulu.
+   - Akibat: 
+     Perubahan status menjadi "pending" terjadi tanpa catatan (audit trail) 
+     sehingga pengaju tidak tahu mengapa pengajuannya ditarik kembali oleh Kasir/Manager.
+
+4. BUG PENGURANGAN SALDO KAS PADA BUKU BESAR (FINANCIAL LEDGER)
+   - File Sumber: app/Services/FinancialLedgerService.php (Line 150 & 233)
+   - Masalah:
+     Query mutasi Buku Besar menarik data pengeluaran dengan status:
+     where('expenses.status', 'approved')
+   - Akibat:
+     Sangat fatal bagi pelaporan keuangan. Mutasi saldo kas/bank apotek langsung terpotong 
+     ketika transaksi baru di-ACC Owner (status 'approved'), padahal uang kas riil belum 
+     dikeluarkan/ditransfer oleh kasir (status transaksi belum berubah menjadi 'paid'). 
+     Seharusnya data yang ditarik hanya yang berstatus 'paid'.
+
+5. PROSES BOOKING LIMIT BUDGET YANG TIDAK AMAN (RACE CONDITION LIMIT)
+   - File Sumber: app/Livewire/Owner/ExpenseApproval.php (Line 200 & 240)
+   - Masalah:
+     Sistem baru memotong/menambahkan spent_amount pada limit anggaran cabang ketika 
+     transaksi disetujui (Approved) oleh Owner. Pada saat staf mengajukan permohonan 
+     pertama kali (status 'pending'), tidak ada pemesanan (booking) anggaran sementara.
+   - Akibat:
+     Berisiko terjadi race condition anggaran. Beberapa staf dapat mengajukan beban secara 
+     paralel melebihi limit bulanan cabang karena limit sisa anggaran tidak ter-booking 
+     secara real-time di awal pengajuan.
+
+6. RAWAN CACAT DOKUMENTASI DATA ALOKASI BUDGET KONTRA OUTLET ID
+   - File Sumber: app/Livewire/Owner/ExpenseApproval.php (Line 201)
+   - Masalah:
+     Pencarian outlet target limit didasarkan pada string 'cost_center' secara manual. Jika 
+     staff salah mengetikkan string cost center tujuan, pencarian akan mengembalikan null 
+     dan sistem akan memotong limit anggaran milik outlet asal pengaju ($expense->outlet_id).
+   - Akibat:
+     Limit anggaran terpotong pada cabang yang salah akibat human-error penulisan cost center.
+
+7. INKONSISTENSI INTEGRITAS FORMAT BUKTI TRANSFER (SINGLE VS BULK PAYMENT)
+   - File Sumber: app/Livewire/Manager/ExpenseApproval.php (Line 299 vs 367)
+   - Masalah:
+     Pada menu bayar single, sistem menerima bukti transfer berformat PDF, JPG, PNG hingga 5MB. 
+     Namun pada menu bayar massal (paySelected), validasi memperketat berkas wajib berupa 
+     gambar saja (mimes image, PDF dilarang) dengan batasan file maksimal diturunkan menjadi 2MB.
+   - Akibat:
+     Kasir tidak dapat mengunggah dokumen PDF bukti bayar kolektif jika memproses transfer secara massal.
+
+8. INKONSISTENSI STATUS ROLLBACK LEVEL OWNER
+   - File Sumber: app/Livewire/Owner/ExpenseApproval.php (Line 550)
+   - Masalah:
+     Saat Owner memilih opsi rollback ke User/Staff, sistem menghapus tanda persetujuan manager, 
+     tetapi lupa mereset "status" transaksi menjadi "pending_revision".
+   - Akibat:
+     Transaksi tetap menyandang status "manager_approved" atau "pending" di database, sehingga 
+     Staff pembuat pengajuan tidak dapat melakukan edit/revisi sama sekali karena data terkunci.
+
+9. ALUR DEGRADASI LOMPAT JAUH PADA BATAL BAYAR KASIR
+   - File Sumber: app/Livewire/Manager/ExpenseApproval.php (Method rollback() - Line 434)
+   - Masalah:
+     Ketika Kasir melakukan rollback pada transaksi di tab Payment, status langsung diturunkan 
+     mundur jauh ke status "pending" (menunggu persetujuan Manager kembali).
+   - Akibat:
+     Alur menjadi melompat jauh ke belakang. Seharusnya status diturunkan secara bertahap 
+     ke "manager_approved" (kembali menunggu ACC Owner) atau ke "pending_revision" jika ingin 
+     direvisi langsung oleh staf.
+
+10. KEBUTUHAN ROLLBACK 3 PILIHAN DI AKUN PAYMENT (KASIR)
+   - Masalah:
+     Kasir tidak memiliki pilihan ke mana transaksi akan dikembalikan ketika membatalkan 
+     proses pembayaran (saat ini langsung dipaksa ke status 'pending').
+   - Alur Staging Rollback Kasir yang Seharusnya:
+     a. Rollback ke Owner/Direktur: Menurunkan status ke 'manager_approved' (kembali menunggu ACC Owner).
+     b. Rollback ke Manager Sales: Menurunkan status ke 'pending' (kembali verifikasi Manager).
+     c. Rollback ke User/Staff: Menurunkan status ke 'pending_revision' (Karyawan bisa edit data).
+     * Seluruh pilihan di atas wajib memicu pemulihan (decrement) limit anggaran cabang secara otomatis.
+
+================================================================================
+REKOMENDASI PERBAIKAN:
+1. Ganti pemanggilan wire:click="confirmReject" menjadi wire:click="confirmRollback" 
+   pada baris 375 berkas resources/views/livewire/manager/expense/detail-modal.blade.php.
+2. Selaraskan seluruh status penarikan kembali (rollback) di manager agar seragam 
+   menggunakan status "pending_revision" jika ingin diedit kembali oleh staff.
+3. Ubah status query mutasi Buku Besar di FinancialLedgerService.php dari 'approved' 
+   menjadi 'paid' agar rekonsiliasi kas/bank apotek akurat.
+4. Lakukan penanganan limit real-time saat pembuatan draf (pending) dan kembalikan secara 
+   otomatis jika terjadi pembatalan (rollback/reject).
+================================================================================

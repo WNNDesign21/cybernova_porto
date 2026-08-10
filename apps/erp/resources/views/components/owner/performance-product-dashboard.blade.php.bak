@@ -1,0 +1,701 @@
+<?php
+
+namespace App\Livewire\Owner;
+
+use Livewire\Component;
+use Livewire\WithPagination;
+use Livewire\Attributes\Computed;
+use App\Models\DailySalesItem;
+use Carbon\Carbon;
+
+new class extends Component
+{
+    use WithPagination;
+
+    public $period = 'monthly'; // 'monthly', 'yearly', 'custom', 'all'
+    public $selectedMonth;
+    public $selectedYear;
+    public $startDate;
+    public $endDate;
+    public $filterFromMonth;
+    public $filterToMonth;
+    public $filterFromYear;
+    public $filterToYear;
+    public $search = '';
+    public $sortBy = 'total_amount';
+    public $sortDirection = 'desc';
+
+    // ApexCharts initial data arrays
+    public $initialTrendDates = [];
+    public $initialTrendSales = [];
+    public $initialTrendQty = [];
+    
+    public $initialCategoryLabels = [];
+    public $initialCategorySeries = [];
+
+    public function mount()
+    {
+        $this->selectedMonth = (int) Carbon::now()->month;
+        $this->selectedYear = (int) Carbon::now()->year;
+        $this->startDate = Carbon::now()->startOfMonth()->format('Y-m-d');
+        $this->endDate = Carbon::now()->endOfMonth()->format('Y-m-d');
+        $this->filterFromMonth = 1;
+        $this->filterToMonth = $this->selectedMonth;
+        $this->filterFromYear = $this->selectedYear - 2;
+        $this->filterToYear = $this->selectedYear;
+
+        $this->calculateChartsData();
+    }
+
+    public function updatedPeriod() { $this->resetPage(); $this->calculateChartsData(); }
+    public function updatedSelectedMonth() { $this->selectedMonth = (int)$this->selectedMonth; $this->calculateChartsData(); }
+    public function updatedSelectedYear() { $this->selectedYear = (int)$this->selectedYear; $this->calculateChartsData(); }
+    public function updatedFilterFromMonth() { $this->resetPage(); $this->calculateChartsData(); }
+    public function updatedFilterToMonth() { $this->resetPage(); $this->calculateChartsData(); }
+    public function updatedFilterFromYear() { $this->resetPage(); $this->calculateChartsData(); }
+    public function updatedFilterToYear() { $this->resetPage(); $this->calculateChartsData(); }
+    public function updatedStartDate() { if ($this->period === 'custom') { $this->resetPage(); $this->calculateChartsData(); } }
+    public function updatedEndDate() { if ($this->period === 'custom') { $this->resetPage(); $this->calculateChartsData(); } }
+    public function updatedSearch() { $this->resetPage(); }
+
+    public function setSort($field)
+    {
+        if ($this->sortBy === $field) {
+            $this->sortDirection = $this->sortDirection === 'asc' ? 'desc' : 'asc';
+        } else {
+            $this->sortBy = $field;
+            $this->sortDirection = 'desc';
+        }
+    }
+
+    private function applyDateFilter($query)
+    {
+        $m = $this->selectedMonth;
+        $y = $this->selectedYear;
+        $start = $this->startDate;
+        $end = $this->endDate;
+
+        $query->whereHas('report', function ($q) use ($m, $y, $start, $end) {
+            if ($this->period === 'monthly') {
+                $startDate = Carbon::create($y, (int)$this->filterFromMonth, 1)->startOfMonth()->toDateString();
+                $endDate = Carbon::create($y, (int)$this->filterToMonth, 1)->endOfMonth()->toDateString();
+                $q->whereBetween('date', [$startDate, $endDate]);
+            } elseif ($this->period === 'yearly') {
+                $startDate = Carbon::create((int)$this->filterFromYear, 1, 1)->startOfYear()->toDateString();
+                $endDate = Carbon::create((int)$this->filterToYear, 12, 31)->endOfYear()->toDateString();
+                $q->whereBetween('date', [$startDate, $endDate]);
+            } elseif ($this->period === 'custom' && $start && $end) {
+                $q->whereBetween('date', [$start, $end]);
+            }
+        });
+    }
+
+    public function calculateChartsData()
+    {
+        // Fetch raw filtered data for trend chart
+        $query = DailySalesItem::query();
+        $this->applyDateFilter($query);
+        
+        $items = $query
+            ->join('daily_sales_reports', 'daily_sales_items.daily_sales_report_id', '=', 'daily_sales_reports.id')
+            ->select('daily_sales_reports.date', 'daily_sales_items.amount', 'daily_sales_items.quantity')
+            ->get();
+
+        $trendDates = [];
+        $trendSales = [];
+        $trendQty = [];
+
+        if ($this->period === 'monthly') {
+            $startDate = Carbon::create($this->selectedYear, $this->filterFromMonth, 1)->startOfMonth();
+            $endDate = Carbon::create($this->selectedYear, $this->filterToMonth, 1)->endOfMonth();
+            if ($startDate->isCurrentMonth()) {
+                $endDate = now();
+            }
+
+            $grouped = $items->groupBy(fn($item) => Carbon::parse($item->date)->toDateString());
+
+            for ($date = $startDate->copy(); $date->lte($endDate); $date->addDay()) {
+                $trendDates[] = $date->format('d M');
+                $dateStr = $date->toDateString();
+                $dayItems = $grouped->get($dateStr) ?? collect([]);
+                $trendSales[] = (float) $dayItems->sum('amount');
+                $trendQty[] = (int) $dayItems->sum('quantity');
+            }
+        } elseif ($this->period === 'yearly') {
+            $grouped = $items->groupBy(fn($item) => (int) Carbon::parse($item->date)->year);
+
+            for ($y = (int)$this->filterFromYear; $y <= (int)$this->filterToYear; $y++) {
+                $trendDates[] = (string) $y;
+                $yearItems = $grouped->get($y) ?? collect([]);
+                $trendSales[] = (float) $yearItems->sum('amount');
+                $trendQty[] = (int) $yearItems->sum('quantity');
+            }
+        } elseif ($this->period === 'custom' && $this->startDate && $this->endDate) {
+            $sDate = Carbon::parse($this->startDate);
+            $eDate = Carbon::parse($this->endDate);
+
+            if ($sDate->diffInDays($eDate) <= 60) {
+                $grouped = $items->groupBy(fn($item) => Carbon::parse($item->date)->toDateString());
+
+                for ($date = $sDate->copy(); $date->lte($eDate); $date->addDay()) {
+                    $trendDates[] = $date->format('d M');
+                    $dateStr = $date->toDateString();
+                    $dayItems = $grouped->get($dateStr) ?? collect([]);
+                    $trendSales[] = (float) $dayItems->sum('amount');
+                    $trendQty[] = (int) $dayItems->sum('quantity');
+                }
+            } else {
+                $grouped = $items->groupBy(fn($item) => Carbon::parse($item->date)->format('Y-m'));
+
+                $currentMonth = $sDate->copy()->startOfMonth();
+                while ($currentMonth->lte($eDate->copy()->endOfMonth())) {
+                    $trendDates[] = $currentMonth->format('M Y');
+                    $myStr = $currentMonth->format('Y-m');
+                    $monthItems = $grouped->get($myStr) ?? collect([]);
+                    $trendSales[] = (float) $monthItems->sum('amount');
+                    $trendQty[] = (int) $monthItems->sum('quantity');
+                    $currentMonth->addMonth();
+                }
+            }
+        } else {
+            // All time (group by year, last 5 years)
+            $grouped = $items->groupBy(fn($item) => (int) Carbon::parse($item->date)->year);
+
+            for ($y = now()->year - 4; $y <= now()->year; $y++) {
+                $trendDates[] = (string) $y;
+                $yearItems = $grouped->get($y) ?? collect([]);
+                $trendSales[] = (float) $yearItems->sum('amount');
+                $trendQty[] = (int) $yearItems->sum('quantity');
+            }
+        }
+
+        $this->initialTrendDates = $trendDates;
+        $this->initialTrendSales = $trendSales;
+        $this->initialTrendQty = $trendQty;
+
+        // 2. Category Pie Chart (Top 7 + Others)
+        $catQuery = DailySalesItem::query();
+        $this->applyDateFilter($catQuery);
+
+        $categories = $catQuery
+            ->selectRaw('category, SUM(amount) as total_amount')
+            ->groupBy('category')
+            ->orderByDesc('total_amount')
+            ->get();
+
+        $labels = [];
+        $series = [];
+        $limit = 7;
+        $othersAmount = 0;
+
+        foreach ($categories as $index => $cat) {
+            $catName = empty($cat->category) ? 'Uncategorized' : $cat->category;
+            if ($index < $limit) {
+                $labels[] = $catName;
+                $series[] = (float) $cat->total_amount;
+            } else {
+                $othersAmount += (float) $cat->total_amount;
+            }
+        }
+
+        if ($othersAmount > 0) {
+            $labels[] = 'Lainnya';
+            $series[] = $othersAmount;
+        }
+
+        $this->initialCategoryLabels = $labels;
+        $this->initialCategorySeries = $series;
+
+        $this->dispatch('update-productcharts', 
+            dates: $trendDates, 
+            sales: $trendSales, 
+            qty: $trendQty,
+            labels: $labels,
+            series: $series
+        );
+    }
+
+    #[Computed]
+    public function productDetails()
+    {
+        $query = DailySalesItem::query();
+        $this->applyDateFilter($query);
+
+        if ($this->search) {
+            $query->where(function($q) {
+                $q->where('item_name', 'like', '%' . $this->search . '%')
+                  ->orWhere('category', 'like', '%' . $this->search . '%')
+                  ->orWhere('type', 'like', '%' . $this->search . '%');
+            });
+        }
+
+        // Group by item_name, category, type
+        $query->selectRaw('item_name, category, type, SUM(quantity) as total_qty, SUM(amount) as total_amount')
+              ->groupBy('item_name', 'category', 'type');
+
+        // Sorting
+        if ($this->sortBy === 'item_name') {
+            $query->orderBy('item_name', $this->sortDirection);
+        } elseif ($this->sortBy === 'category') {
+            $query->orderBy('category', $this->sortDirection);
+        } elseif ($this->sortBy === 'type') {
+            $query->orderBy('type', $this->sortDirection);
+        } elseif ($this->sortBy === 'total_qty') {
+            $query->orderBy('total_qty', $this->sortDirection);
+        } elseif ($this->sortBy === 'total_amount') {
+            $query->orderBy('total_amount', $this->sortDirection);
+        }
+
+        $paginated = $query->paginate(10);
+
+        // For each item in the current page, find the best seller agent!
+        $paginated->getCollection()->transform(function($product) {
+            $bestAgentQuery = DailySalesItem::query();
+            $this->applyDateFilter($bestAgentQuery);
+            
+            $bestAgent = $bestAgentQuery
+                ->where('item_name', $product->item_name)
+                ->selectRaw('sales_name, SUM(quantity) as qty')
+                ->groupBy('sales_name')
+                ->orderByDesc('qty')
+                ->first();
+
+            $product->best_agent_name = $bestAgent ? $bestAgent->sales_name : '-';
+            $product->best_agent_qty = $bestAgent ? $bestAgent->qty : 0;
+            return $product;
+        });
+
+        return $paginated;
+    }
+
+    public function with()
+    {
+        $hudQuery = DailySalesItem::query();
+        $this->applyDateFilter($hudQuery);
+
+        $hudStats = $hudQuery->selectRaw('
+            SUM(amount) as total_revenue,
+            SUM(quantity) as total_qty,
+            COUNT(DISTINCT item_name) as total_unique,
+            SUM(laba) as total_laba
+        ')->first();
+
+        // Best category query
+        $bestCatQuery = DailySalesItem::query();
+        $this->applyDateFilter($bestCatQuery);
+        $bestCat = $bestCatQuery
+            ->selectRaw('category, SUM(amount) as cat_revenue')
+            ->groupBy('category')
+            ->orderByDesc('cat_revenue')
+            ->first();
+
+        return [
+            'totalRevenue' => $hudStats->total_revenue ?? 0,
+            'totalQty' => $hudStats->total_qty ?? 0,
+            'totalUnique' => $hudStats->total_unique ?? 0,
+            'totalLaba' => $hudStats->total_laba ?? 0,
+            'bestCategory' => $bestCat ? ($bestCat->category ?: 'Uncategorized') : 'N/A',
+            'bestCategoryRevenue' => $bestCat ? $bestCat->cat_revenue : 0,
+        ];
+    }
+};
+?>
+
+<div class="space-y-6 pb-20 text-xs" style="font-family: 'Instrument Sans', sans-serif;">
+    <!-- Dashboard Header Section -->
+    <div class="flex flex-col md:flex-row md:items-end md:justify-between gap-4">
+        <div>
+            <h2 class="text-xl md:text-2xl font-black text-slate-900 tracking-tight">Performance Product</h2>
+            <p class="text-xs font-semibold text-slate-400 mt-1">Analisis performa & peringkat kontribusi produk berdasarkan data laporan penjualan POS.</p>
+            <div class="mt-3 inline-flex items-center gap-1.5 bg-blue-50 text-blue-700 px-3.5 py-1.5 rounded-full text-[10px] font-black border border-blue-100/50 tracking-wider uppercase">
+                <span style="font-size: 0.9rem;">📅</span>
+                <span>Periode:</span> 
+                <span>
+                    @if($period === 'monthly')
+                        {{ \Carbon\Carbon::create()->month((int) $filterFromMonth)->translatedFormat('F') }} - {{ \Carbon\Carbon::create()->month((int) $filterToMonth)->translatedFormat('F') }} {{ $selectedYear }}
+                    @elseif($period === 'yearly')
+                        Tahun {{ $filterFromYear }} - {{ $filterToYear }}
+                    @elseif($period === 'custom')
+                        {{ \Carbon\Carbon::parse($startDate)->format('d M Y') }} - {{ \Carbon\Carbon::parse($endDate)->format('d M Y') }}
+                    @else
+                        Semua Waktu
+                    @endif
+                </span>
+            </div>
+        </div>
+        
+        <!-- Filter Controls -->
+        <div class="flex flex-col items-start md:items-end gap-3 self-stretch md:self-auto">
+            <div class="text-left md:text-right text-[10px] text-slate-400 font-bold leading-normal">
+                <div class="flex items-center gap-1.5 md:justify-end text-emerald-600">
+                    <span class="w-1.5 h-1.5 bg-emerald-500 rounded-full animate-ping"></span>
+                    <span>LIVE PRODUCTS DATA</span>
+                </div>
+                <div class="mt-0.5">{{ now()->format('d M Y, H:i') }} WIB</div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-3 w-full md:w-auto">
+                @if($period === 'custom')
+                    <div class="flex items-center gap-2 bg-white border border-slate-200 px-3.5 py-2.5 rounded-2xl shadow-sm">
+                        <input type="date" wire:model.live="startDate" class="border-none bg-transparent text-xs font-bold text-slate-600 outline-none cursor-pointer">
+                        <span class="text-slate-300">-</span>
+                        <input type="date" wire:model.live="endDate" class="border-none bg-transparent text-xs font-bold text-slate-600 outline-none cursor-pointer">
+                    </div>
+                @endif
+
+                @if($period === 'monthly')
+                    <div class="flex items-center bg-white border border-slate-200 px-3.5 py-2.5 rounded-2xl shadow-sm gap-2">
+                        <select wire:model.live="filterFromMonth" class="border-none bg-transparent text-xs font-bold text-slate-600 outline-none cursor-pointer pr-4">
+                            @for($i = 1; $i <= 12; $i++)
+                                <option value="{{ $i }}">{{ \Carbon\Carbon::create()->month($i)->translatedFormat('F') }}</option>
+                            @endfor
+                        </select>
+                        <span class="text-slate-400 font-bold text-[10px]">s.d</span>
+                        <select wire:model.live="filterToMonth" class="border-none bg-transparent text-xs font-bold text-slate-600 outline-none cursor-pointer pr-4">
+                            @for($i = 1; $i <= 12; $i++)
+                                <option value="{{ $i }}">{{ \Carbon\Carbon::create()->month($i)->translatedFormat('F') }}</option>
+                            @endfor
+                        </select>
+                        <div class="w-[1px] h-4 bg-slate-200 mx-2"></div>
+                        <select wire:model.live="selectedYear" class="border-none bg-transparent text-xs font-bold text-slate-600 outline-none cursor-pointer pr-4">
+                            @for($i = now()->year; $i >= now()->year - 5; $i--)
+                                <option value="{{ $i }}">{{ $i }}</option>
+                            @endfor
+                        </select>
+                    </div>
+                @elseif($period === 'yearly')
+                    <div class="flex items-center bg-white border border-slate-200 px-3.5 py-2.5 rounded-2xl shadow-sm gap-2">
+                        <select wire:model.live="filterFromYear" class="border-none bg-transparent text-xs font-bold text-slate-600 outline-none cursor-pointer pr-4">
+                            @for($i = now()->year; $i >= now()->year - 5; $i--)
+                                <option value="{{ $i }}">{{ $i }}</option>
+                            @endfor
+                        </select>
+                        <span class="text-slate-400 font-bold text-[10px]">s.d</span>
+                        <select wire:model.live="filterToYear" class="border-none bg-transparent text-xs font-bold text-slate-600 outline-none cursor-pointer pr-4">
+                            @for($i = now()->year; $i >= now()->year - 5; $i--)
+                                <option value="{{ $i }}">{{ $i }}</option>
+                            @endfor
+                        </select>
+                    </div>
+                @endif
+
+                <!-- Period Select Group -->
+                <div class="flex bg-slate-100 p-1 rounded-2xl border border-slate-200/50">
+                    <button wire:click="$set('period', 'monthly')" class="px-4 py-2 rounded-xl font-black text-[10px] uppercase cursor-pointer transition-all {{ $period === 'monthly' ? 'bg-white text-blue-600 shadow-sm' : 'text-slate-500 hover:text-slate-800' }}">Bulanan</button>
+                    <button wire:click="$set('period', 'yearly')" class="px-4 py-2 rounded-xl font-black text-[10px] uppercase cursor-pointer transition-all {{ $period === 'yearly' ? 'bg-white text-blue-600 shadow-sm' : 'text-slate-500 hover:text-slate-800' }}">Tahunan</button>
+                    <button wire:click="$set('period', 'custom')" class="px-4 py-2 rounded-xl font-black text-[10px] uppercase cursor-pointer transition-all {{ $period === 'custom' ? 'bg-white text-blue-600 shadow-sm' : 'text-slate-500 hover:text-slate-800' }}">Kustom</button>
+                    <button wire:click="$set('period', 'all')" class="px-4 py-2 rounded-xl font-black text-[10px] uppercase cursor-pointer transition-all {{ $period === 'all' ? 'bg-white text-blue-600 shadow-sm' : 'text-slate-500 hover:text-slate-800' }}">Semua</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- HUD Key Metrics Cards -->
+    <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.5rem; margin-bottom: 1.5rem;">
+        <!-- Total Revenue Card -->
+        <div style="background: white; padding: 1.25rem; border-radius: 20px; border: 1px solid #f1f5f9; border-left: 4px solid #3b82f6; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05); min-width: 0;">
+            <h3 style="font-size: 0.7rem; font-weight: 900; color: #94a3b8; text-transform: uppercase; margin: 0 0 0.5rem 0; tracking-spacing: 0.05em;">Total Omzet Produk</h3>
+            <div style="font-size: 1.25rem; font-weight: 900; color: #1e293b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Rp {{ number_format($totalRevenue, 0, ',', '.') }}</div>
+            <div style="font-size: 0.7rem; font-weight: 800; color: #3b82f6; margin-top: 0.75rem; display: flex; align-items: center; gap: 0.25rem;">
+                <span>📈</span> Nilai Bersih Omzet
+            </div>
+        </div>
+
+        <!-- Total Items Sold Card -->
+        <div style="background: white; padding: 1.25rem; border-radius: 20px; border: 1px solid #f1f5f9; border-left: 4px solid #f59e0b; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05); min-width: 0;">
+            <h3 style="font-size: 0.7rem; font-weight: 900; color: #94a3b8; text-transform: uppercase; margin: 0 0 0.5rem 0; tracking-spacing: 0.05em;">Produk Terjual</h3>
+            <div style="font-size: 1.25rem; font-weight: 900; color: #1e293b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                {{ number_format($totalQty, 0, ',', '.') }} <span style="font-size: 0.8rem; color: #94a3b8; font-weight: 700;">Qty</span>
+            </div>
+            <div style="font-size: 0.7rem; font-weight: 800; color: #f59e0b; margin-top: 0.75rem; display: flex; align-items: center; gap: 0.25rem;">
+                <span>📦</span> Total Kuantitas
+            </div>
+        </div>
+
+        <!-- Total Laba Card -->
+        <div style="background: white; padding: 1.25rem; border-radius: 20px; border: 1px solid #f1f5f9; border-left: 4px solid #10b981; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05); min-width: 0;">
+            <h3 style="font-size: 0.7rem; font-weight: 900; color: #94a3b8; text-transform: uppercase; margin: 0 0 0.5rem 0; tracking-spacing: 0.05em;">Total Laba</h3>
+            <div style="font-size: 1.25rem; font-weight: 900; color: #10b981; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Rp {{ number_format($totalLaba, 0, ',', '.') }}</div>
+            <div style="font-size: 0.7rem; font-weight: 800; color: #10b981; margin-top: 0.75rem; display: flex; align-items: center; gap: 0.25rem;">
+                <span>💵</span> Nilai Bersih Laba
+            </div>
+        </div>
+
+        <!-- Unique Products Count Card (Clickable) -->
+        <div onclick="document.getElementById('product-details-section').scrollIntoView({ behavior: 'smooth' })" 
+             class="cursor-pointer hover:scale-[1.02] transition-all duration-200"
+             style="background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%); padding: 1.25rem; border-radius: 20px; border: 1px solid #334155; border-left: 4px solid #6366f1; box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1); color: white; min-width: 0;">
+            <h3 style="font-size: 0.7rem; font-weight: 900; color: #94a3b8; text-transform: uppercase; margin: 0 0 0.5rem 0; tracking-spacing: 0.05em;">Menu/Item Unik</h3>
+            <div style="font-size: 1.25rem; font-weight: 900; color: white; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 0.25rem;">
+                {{ number_format($totalUnique, 0, ',', '.') }} <span style="font-size: 0.8rem; color: #94a3b8; font-weight: 700;">Varian</span>
+            </div>
+            <div style="margin-top: 0.5rem; display: flex; align-items: center;">
+                <span style="font-size: 0.7rem; font-weight: 900; background: rgba(99, 102, 241, 0.2); color: #c7d2fe; padding: 0.15rem 0.6rem; border-radius: 9999px; border: 1px solid rgba(99, 102, 241, 0.3); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: flex; align-items: center; gap: 0.25rem;">
+                    🔍 Lihat Rincian Produk
+                </span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Charts Layout Section -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Trend Chart: Line/Area -->
+        <div class="lg:col-span-2 bg-white rounded-3xl border border-slate-100 shadow-sm shadow-slate-100/40 p-6">
+            <div class="flex justify-between items-center mb-4">
+                <div>
+                    <h3 class="font-black text-slate-800 text-sm">Tren Penjualan Produk</h3>
+                    <p class="text-[10px] text-slate-400 font-bold mt-0.5">Statistik harian volume penjualan & nominal omzet</p>
+                </div>
+            </div>
+            <div wire:ignore>
+                <div id="product-trend-chart" class="w-full h-[280px]"
+                     x-data="{
+                         chart: null,
+                         init() {
+                             const options = {
+                                 series: [
+                                     { name: 'Omzet (Rp)', type: 'area', data: @js($initialTrendSales) },
+                                     { name: 'Qty Terjual', type: 'column', data: @js($initialTrendQty) }
+                                 ],
+                                 chart: {
+                                     height: 280,
+                                     fontFamily: 'Instrument Sans, sans-serif',
+                                     toolbar: { show: false },
+                                     animations: { enabled: true }
+                                 },
+                                 stroke: { width: [2.5, 0], curve: 'smooth' },
+                                 fill: {
+                                     type: ['gradient', 'solid'],
+                                     gradient: { shadeIntensity: 1, opacityFrom: 0.35, opacityTo: 0.02, stops: [0, 90, 100] }
+                                 },
+                                 colors: ['#3b82f6', '#f59e0b'],
+                                 plotOptions: {
+                                     bar: { columnWidth: '35%', borderRadius: 4 }
+                                 },
+                                 markers: { size: 0 },
+                                 xaxis: {
+                                     categories: @js($initialTrendDates),
+                                     labels: { style: { fontSize: '9px', fontWeight: 600 } }
+                                 },
+                                 yaxis: [
+                                     {
+                                         title: { text: 'Omzet', style: { color: '#3b82f6', fontWeight: 800, fontSize: '9px' } },
+                                         labels: {
+                                             style: { fontSize: '9px' },
+                                             formatter: function (value) { return 'Rp ' + (value / 1000).toFixed(0) + 'K'; }
+                                         }
+                                     },
+                                     {
+                                         opposite: true,
+                                         title: { text: 'Kuantitas', style: { color: '#f59e0b', fontWeight: 800, fontSize: '9px' } },
+                                         labels: {
+                                             style: { fontSize: '9px' },
+                                             formatter: function (value) { return value.toLocaleString('id-ID') + ' pcs'; }
+                                         }
+                                     }
+                                 ],
+                                 tooltip: {
+                                     shared: true,
+                                     intersect: false,
+                                     y: {
+                                         formatter: function (y, { seriesIndex }) {
+                                             if (seriesIndex === 0) return 'Rp ' + y.toLocaleString('id-ID');
+                                             return y.toLocaleString('id-ID') + ' pcs';
+                                         }
+                                     }
+                                 },
+                                 legend: { fontSize: '10px', fontWeight: 700 }
+                             };
+                             this.chart = new ApexCharts(this.$el, options);
+                             this.chart.render();
+                             window.productTrendInstance = this.chart;
+                         }
+                     }">
+                </div>
+            </div>
+        </div>
+
+        <!-- Category Pie Chart -->
+        <div class="bg-white rounded-3xl border border-slate-100 shadow-sm shadow-slate-100/40 p-6 flex flex-col justify-between">
+            <div>
+                <h3 class="font-black text-slate-800 text-sm">Distribusi Kategori</h3>
+                <p class="text-[10px] text-slate-400 font-bold mt-0.5">Persentase kontribusi omzet per kategori produk</p>
+            </div>
+            
+            <div class="flex-1 flex items-center justify-center my-4">
+                <div wire:ignore class="w-full">
+                    <div id="product-category-chart" class="w-full min-h-[260px]"
+                         x-data="{
+                             chart: null,
+                             init() {
+                                 const options = {
+                                     series: @js($initialCategorySeries),
+                                     labels: @js($initialCategoryLabels),
+                                     chart: { type: 'pie', height: 260, fontFamily: 'Instrument Sans, sans-serif' },
+                                     colors: ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899', '#14b8a6', '#64748b'],
+                                     dataLabels: {
+                                         enabled: true,
+                                         style: {
+                                             fontSize: '9px',
+                                             fontWeight: 700
+                                         },
+                                         formatter: function (val) {
+                                             return val.toFixed(1) + '%';
+                                         }
+                                     },
+                                     stroke: { width: 1, colors: ['#fff'] },
+                                     legend: { position: 'bottom', fontSize: '9px', fontWeight: 600 },
+                                     tooltip: { y: { formatter: function(value) { return 'Rp ' + value.toLocaleString('id-ID'); } } }
+                                 };
+                                 this.chart = new ApexCharts(this.$el, options);
+                                 this.chart.render();
+                                 window.productCategoryInstance = this.chart;
+                             }
+                         }">
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Product Details Table Section -->
+    <div id="product-details-section" class="bg-white rounded-3xl border border-slate-100 shadow-sm shadow-slate-100/40 p-6">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
+            <div>
+                <h3 class="font-black text-slate-800 text-sm">Daftar Detail Penjualan Produk</h3>
+                <p class="text-[10px] text-slate-400 font-bold mt-0.5">Analisis rinci kuantitas, nominal, rata-rata harga, dan agen terbaik</p>
+            </div>
+            
+            <!-- Live Search Bar -->
+            <div style="position: relative; width: 280px;">
+                <span style="position: absolute; left: 0.85rem; top: 50%; transform: translateY(-50%); color: #94a3b8; font-size: 0.95rem;">🔍</span>
+                <input type="text" wire:model.live.debounce.300ms="search" placeholder="Cari nama produk / kategori / tipe..."
+                       style="width: 100%; border: 1px solid #e2e8f0; border-radius: 14px; padding: 0.55rem 0.75rem 0.55rem 2.25rem; font-size: 0.8rem; font-weight: 600; color: #334155; outline: none; background: #f8fafc; transition: all 0.15s;"
+                       onfocus="this.style.background='white'; this.style.borderColor='#3b82f6'; this.style.boxShadow='0 0 0 3px rgba(59, 130, 246, 0.1)';"
+                       onblur="this.style.background='#f8fafc'; this.style.borderColor='#e2e8f0'; this.style.boxShadow='none';">
+                @if($search)
+                    <button wire:click="$set('search', '')" style="position: absolute; right: 0.85rem; top: 50%; transform: translateY(-50%); background: none; border: none; color: #94a3b8; cursor: pointer; font-size: 0.8rem; font-weight: bold; padding: 0;">✖</button>
+                @endif
+            </div>
+        </div>
+
+        <div class="overflow-x-auto rounded-2xl border border-slate-100">
+            <table class="w-full text-left border-collapse" style="font-size: 0.8rem;">
+                <thead>
+                    <tr class="bg-slate-50 border-b border-slate-100 text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+                        <th class="py-4 px-5 cursor-pointer select-none transition-colors hover:text-slate-800" wire:click="setSort('item_name')">
+                            Nama Produk
+                            @if($sortBy === 'item_name')
+                                <span class="ml-1 text-blue-500">{{ $sortDirection === 'asc' ? '▲' : '▼' }}</span>
+                            @endif
+                        </th>
+                        <th class="py-4 px-5 cursor-pointer select-none transition-colors hover:text-slate-800" wire:click="setSort('category')">
+                            Kategori
+                            @if($sortBy === 'category')
+                                <span class="ml-1 text-blue-500">{{ $sortDirection === 'asc' ? '▲' : '▼' }}</span>
+                            @endif
+                        </th>
+                        <th class="py-4 px-5 cursor-pointer select-none transition-colors hover:text-slate-800" wire:click="setSort('type')">
+                            Tipe
+                            @if($sortBy === 'type')
+                                <span class="ml-1 text-blue-500">{{ $sortDirection === 'asc' ? '▲' : '▼' }}</span>
+                            @endif
+                        </th>
+                        <th class="py-4 px-5 text-right cursor-pointer select-none transition-colors hover:text-slate-800" wire:click="setSort('total_qty')">
+                            Qty Terjual
+                            @if($sortBy === 'total_qty')
+                                <span class="ml-1 text-blue-500">{{ $sortDirection === 'asc' ? '▲' : '▼' }}</span>
+                            @endif
+                        </th>
+                        <th class="py-4 px-5 text-right cursor-pointer select-none transition-colors hover:text-slate-800" wire:click="setSort('total_amount')">
+                            Total Omzet
+                            @if($sortBy === 'total_amount')
+                                <span class="ml-1 text-blue-500">{{ $sortDirection === 'asc' ? '▲' : '▼' }}</span>
+                            @endif
+                        </th>
+                        <th class="py-4 px-5 text-right font-bold text-slate-400">Rata-rata Harga</th>
+                        <th class="py-4 px-5 font-bold text-slate-400">Best Sales Agent</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 text-xs font-semibold">
+                    @forelse($this->productDetails as $product)
+                        <tr class="hover:bg-slate-50/50 transition-colors">
+                            <td class="py-3.5 px-5">
+                                <div class="font-black text-slate-800 max-w-[240px] truncate" title="{{ $product->item_name }}">{{ $product->item_name }}</div>
+                            </td>
+                            <td class="py-3.5 px-5">
+                                <span class="bg-slate-100 text-slate-600 px-2.5 py-0.5 rounded-md text-[9px] font-black uppercase tracking-wider border border-slate-200/40">
+                                    {{ $product->category ?: '-' }}
+                                </span>
+                            </td>
+                            <td class="py-3.5 px-5 text-slate-500">
+                                {{ $product->type ?: '-' }}
+                            </td>
+                            <td class="py-3.5 px-5 text-right font-black text-blue-600 font-mono">
+                                {{ number_format($product->total_qty, 0, ',', '.') }}
+                            </td>
+                            <td class="py-3.5 px-5 text-right font-black text-emerald-600 font-mono">
+                                Rp {{ number_format($product->total_amount, 0, ',', '.') }}
+                            </td>
+                            <td class="py-3.5 px-5 text-right text-slate-700 font-mono">
+                                Rp {{ number_format($product->total_qty > 0 ? ($product->total_amount / $product->total_qty) : 0, 0, ',', '.') }}
+                            </td>
+                            <td class="py-3.5 px-5">
+                                @if($product->best_agent_name !== '-')
+                                    <div class="flex items-center gap-1.5">
+                                        <span class="text-slate-800 font-bold">{{ $product->best_agent_name }}</span>
+                                        <span class="bg-amber-100 text-amber-800 px-1.5 py-0.2 rounded text-[8px] font-black font-mono">
+                                            {{ $product->best_agent_qty }} pcs
+                                        </span>
+                                    </div>
+                                @else
+                                    <span class="text-slate-400">-</span>
+                                @endif
+                            </td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="7" class="py-12 text-center text-slate-400 font-black italic">
+                                Tidak ada data penjualan produk yang ditemukan.
+                            </td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Custom Pagination -->
+        @if($this->productDetails->hasPages())
+            <div class="mt-6 pt-4 border-t border-slate-100">
+                {{ $this->productDetails->links(data: ['scrollTo' => false]) }}
+            </div>
+        @endif
+    </div>
+</div>
+
+@script
+<script>
+    window.addEventListener('update-productcharts', event => {
+        const payload = event.detail.dates ? event.detail : (event.detail[0] || {});
+        
+        // 1. Update Trend Chart
+        if (window.productTrendInstance && payload.sales) {
+            window.productTrendInstance.updateOptions({
+                series: [
+                    { name: 'Omzet (Rp)', type: 'area', data: payload.sales },
+                    { name: 'Qty Terjual', type: 'column', data: payload.qty }
+                ],
+                xaxis: { categories: payload.dates }
+            }, false, true);
+        }
+
+        // 2. Update Category Chart
+        if (window.productCategoryInstance && payload.series) {
+            window.productCategoryInstance.updateOptions({
+                labels: payload.labels
+            });
+            window.productCategoryInstance.updateSeries(payload.series);
+        }
+    });
+</script>
+@endscript

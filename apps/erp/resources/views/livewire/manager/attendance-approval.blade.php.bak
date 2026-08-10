@@ -1,0 +1,245 @@
+<div>
+    <div class="bg-white rounded-3xl border border-slate-100 shadow-sm shadow-slate-100/40 p-4 sm:p-6">
+        
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
+            <div>
+                <h2 class="text-xl md:text-2xl font-black text-slate-900 tracking-tight">Antrean Persetujuan Absensi (Tier 1)</h2>
+                <p class="text-xs font-semibold text-slate-400 mt-1">Daftar absensi seluruh karyawan yang menunggu persetujuan Manager / HRD.</p>
+            </div>
+            @if($isAuthorized)
+            <div class="bg-blue-50 text-blue-600 px-4 py-2 rounded-2xl text-xs font-black self-start">
+                {{ count($this->pendingAttendances) }} Menunggu
+            </div>
+            @endif
+        </div>
+
+        @if($isAuthorized)
+        <!-- Tabs Filter -->
+        <div class="flex gap-2 mb-6 border-b border-slate-100 pb-4">
+            <button wire:click="$set('filterOvertime', false)" type="button" class="px-4 py-2.5 rounded-2xl text-[11px] font-black transition-all cursor-pointer {{ !$filterOvertime ? 'bg-slate-950 text-white shadow-md' : 'bg-slate-100 text-slate-500 hover:bg-slate-200 hover:text-slate-800' }}">
+                Semua Antrean ({{ $this->allPendingCount }})
+            </button>
+            <button wire:click="$set('filterOvertime', true)" type="button" class="px-4 py-2.5 rounded-2xl text-[11px] font-black transition-all cursor-pointer {{ $filterOvertime ? 'bg-slate-950 text-white shadow-md' : 'bg-slate-100 text-slate-500 hover:bg-slate-200 hover:text-slate-800' }}">
+                ⚡ Pengajuan Lembur ({{ $this->overtimePendingCount }})
+            </button>
+        </div>
+        @endif
+
+        @if(session()->has('notify'))
+            <div class="px-5 py-3.5 rounded-2xl mb-6 font-bold text-xs border flex justify-between items-center {{ session('notify')['type'] === 'success' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-red-50 text-red-700 border-red-200' }}">
+                <span>{{ session('notify')['message'] }}</span>
+                <button onclick="this.parentElement.remove()" class="bg-transparent border-none font-black cursor-pointer px-2 text-sm">✕</button>
+            </div>
+        @endif
+
+        @if(!$isAuthorized)
+            <div class="text-center py-16 border-2 border-dashed border-red-200 rounded-3xl bg-red-50/20">
+                <div class="w-14 h-14 bg-red-50 text-red-500 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
+                </div>
+                <h3 class="text-sm font-black text-slate-800 mb-1">Akses Terbatas</h3>
+                <p class="text-xs text-slate-400 max-w-[280px] mx-auto leading-relaxed">Anda tidak memiliki izin otorisasi untuk mengelola dan menyetujui absensi karyawan. Silakan hubungi Owner untuk mengatur akses.</p>
+            </div>
+        @elseif(count($this->pendingAttendances) > 0)
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                @foreach($this->pendingAttendances as $attendance)
+                    <div class="border border-slate-200/60 rounded-3xl overflow-hidden bg-slate-50 flex flex-col relative shadow-sm">
+                        <!-- Media Section -->
+                        <div class="h-[200px] bg-slate-200 relative overflow-hidden flex">
+                            @if($attendance->status === 'present')
+                                @if($attendance->clock_out && $attendance->clock_out_photo_path)
+                                    <div class="w-1/2 h-full border-r border-slate-300 relative">
+                                        <img src="{{ asset('storage/' . $attendance->photo_path) }}" class="w-full h-full object-cover" alt="Selfie Masuk">
+                                        <div class="absolute bottom-2 left-2 bg-slate-950/65 text-white px-2 py-0.5 rounded text-[8px] font-bold">Masuk</div>
+                                    </div>
+                                    <div class="w-1/2 h-full relative">
+                                        <img src="{{ asset('storage/' . $attendance->clock_out_photo_path) }}" class="w-full h-full object-cover" alt="Selfie Pulang">
+                                        <div class="absolute bottom-2 left-2 bg-slate-950/65 text-white px-2 py-0.5 rounded text-[8px] font-bold">Pulang</div>
+                                    </div>
+                                @else
+                                    <div class="w-full h-full relative">
+                                        @if($attendance->photo_path)
+                                            <img src="{{ asset('storage/' . $attendance->photo_path) }}" class="w-full h-full object-cover" alt="Selfie Masuk">
+                                        @else
+                                            <div class="w-full h-full bg-slate-100 flex items-center justify-center text-slate-400">No Image</div>
+                                        @endif
+                                    </div>
+                                @endif
+                                <div class="absolute top-4 right-4 bg-slate-950/70 backdrop-blur-md text-white px-3 py-1 rounded-full text-[9px] font-black z-10">
+                                    👔 Hadir WFO
+                                </div>
+                            @elseif($attendance->status === 'forgot')
+                                @if($attendance->proof_img)
+                                    <div class="w-full h-full relative">
+                                        <img src="{{ asset('storage/' . $attendance->proof_img) }}" class="w-full h-full object-cover" alt="Bukti Lupa Absen">
+                                    </div>
+                                @else
+                                    <div class="w-full h-full bg-indigo-50 flex flex-col items-center justify-center text-indigo-500 p-6 space-y-2">
+                                        <div class="w-12 h-12 bg-indigo-100 rounded-full flex items-center justify-center">
+                                            <svg class="w-6 h-6 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                                        </div>
+                                        <span class="text-xs font-black text-indigo-950">Pengajuan Lupa Absen</span>
+                                        <span class="text-[9px] font-bold text-slate-400 text-center">Tanpa bukti foto (Self-Reported)</span>
+                                    </div>
+                                @endif
+                                <div class="absolute top-4 right-4 bg-slate-950/70 backdrop-blur-md text-white px-3 py-1 rounded-full text-[9px] font-black z-10">
+                                    ⚠️ Lupa Absen
+                                </div>
+                            @else
+                                <div class="w-full h-full relative bg-slate-100">
+                                     @php
+                                         $proofFiles = $attendance->proof_files;
+                                     @endphp
+                                     @if(count($proofFiles) > 0)
+                                         @if(count($proofFiles) === 1)
+                                             @php $file = $proofFiles[0]; @endphp
+                                             @if(str_ends_with(strtolower($file), '.pdf'))
+                                                 <a href="{{ asset('storage/' . $file) }}" target="_blank" class="w-full h-full flex flex-col items-center justify-center gap-2 bg-red-50 hover:bg-red-100 transition-colors p-4 text-center text-red-700 font-bold">
+                                                     <svg class="w-8 h-8 text-red-500 stroke-[1.5]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m.75 12l3 3m0 0l3-3m-3 3v-6m-1.5-9H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z"></path></svg>
+                                                     <span class="text-[10px]">Lihat PDF ↗</span>
+                                                 </a>
+                                             @else
+                                                 <a href="{{ asset('storage/' . $file) }}" target="_blank" class="w-full h-full block">
+                                                     <img src="{{ asset('storage/' . $file) }}" class="w-full h-full object-cover" alt="Bukti">
+                                                 </a>
+                                             @endif
+                                         @else
+                                             <div class="w-full h-full grid grid-cols-2 gap-1 p-1 bg-slate-200">
+                                                 @foreach(array_slice($proofFiles, 0, 4) as $file)
+                                                     <div class="relative rounded overflow-hidden bg-white flex items-center justify-center border border-slate-100">
+                                                         @if(str_ends_with(strtolower($file), '.pdf'))
+                                                             <a href="{{ asset('storage/' . $file) }}" target="_blank" class="w-full h-full flex flex-col items-center justify-center p-1 text-[9px] font-black text-red-650 bg-red-50/20 hover:bg-red-50/50">
+                                                                 <svg class="w-4 h-4 text-red-550 stroke-[1.5]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m.75 12l3 3m0 0l3-3m-3 3v-6m-1.5-9H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z"></path></svg>
+                                                                 <span>PDF ↗</span>
+                                                             </a>
+                                                         @else
+                                                             <a href="{{ asset('storage/' . $file) }}" target="_blank" class="w-full h-full block">
+                                                                 <img src="{{ asset('storage/' . $file) }}" class="w-full h-full object-cover">
+                                                             </a>
+                                                         @endif
+                                                     </div>
+                                                 @endforeach
+                                             </div>
+                                         @endif
+                                     @else
+                                         <div class="w-full h-full bg-slate-100 flex items-center justify-center text-slate-400">No Image</div>
+                                     @endif
+                                 </div>
+                                <div class="absolute top-4 right-4 bg-slate-950/70 backdrop-blur-md text-white px-3 py-1 rounded-full text-[9px] font-black z-10">
+                                    {{ $attendance->status === 'sick' ? '🤒 Sakit' : '✈️ Izin/Cuti' }}
+                                </div>
+                            @endif
+                        </div>
+                        
+                        <!-- Info Section -->
+                        <div class="p-4 sm:p-5 flex-1 flex flex-col">
+                            <div class="font-black text-slate-800 text-sm mb-0.5">{{ $attendance->employee->user->name }}</div>
+                            <div class="text-[10px] text-slate-400 font-bold mb-4">{{ $attendance->employee->position->title }} • {{ $attendance->employee->outlet->name }}</div>
+                            
+                            <div class="bg-white border border-slate-200/60 rounded-2xl p-3.5 space-y-2 mb-4 text-xs font-semibold">
+                                <div class="flex justify-between items-center">
+                                    <span class="text-slate-400">Waktu</span>
+                                    <span class="font-black text-slate-800">{{ \Carbon\Carbon::parse($attendance->created_at)->format('d M Y, H:i') }}</span>
+                                </div>
+                                @if($attendance->shift_name)
+                                    <div class="flex justify-between items-center">
+                                        <span class="text-slate-400">Shift</span>
+                                        <span class="font-black text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded text-[10px]">{{ $attendance->shift_name }}</span>
+                                    </div>
+                                @endif
+                                @if($attendance->status === 'present' || $attendance->status === 'forgot')
+                                    <div class="flex justify-between items-center pt-1 border-t border-slate-100 mt-1">
+                                        <span class="text-slate-400">Jam Masuk</span>
+                                        <span class="font-black text-slate-800 font-mono flex items-center gap-1.5">
+                                            {{ \Carbon\Carbon::parse($attendance->clock_in)->format('H:i') }}
+                                            @if(\App\Helpers\ShiftHelper::getLateMinutes($attendance->shift_name, $attendance->clock_in) > 0)
+                                                <span class="bg-red-50 text-red-600 px-1.5 py-0.5 rounded text-[8px] font-black border border-red-100 uppercase">Telat</span>
+                                            @endif
+                                        </span>
+                                    </div>
+                                    @if($attendance->clock_out)
+                                        <div class="flex justify-between items-center">
+                                            <span class="text-slate-400">Jam Pulang</span>
+                                            <span class="font-black text-slate-800 font-mono">{{ \Carbon\Carbon::parse($attendance->clock_out)->format('H:i') }}</span>
+                                        </div>
+                                        @if($attendance->overtime_hours > 0)
+                                            <div class="flex justify-between items-center">
+                                                <span class="text-slate-400">Pengajuan Lembur</span>
+                                                <span class="font-black text-emerald-600 font-mono">⚡ {{ $attendance->overtime_hours }} Jam</span>
+                                            </div>
+                                            @if($attendance->overtime_notes)
+                                                <div class="pt-2.5 border-t border-slate-200/60 mt-2 bg-amber-50/40 border border-amber-200/50 p-3 rounded-2xl">
+                                                    <div class="text-[9px] text-amber-800 font-black mb-1 uppercase tracking-wider">Aktivitas Lembur:</div>
+                                                    <div class="text-xs text-slate-700 italic leading-relaxed">
+                                                        "{{ $attendance->overtime_notes }}"
+                                                    </div>
+                                                </div>
+                                            @endif
+                                        @endif
+                                    @else
+                                        <div class="flex justify-between items-center">
+                                            <span class="text-slate-400">Jam Pulang</span>
+                                            <span class="text-amber-600 font-black">Belum Pulang</span>
+                                        </div>
+                                    @endif
+                                    @if($attendance->status === 'present')
+                                        <div class="flex justify-between items-center">
+                                            <span class="text-slate-400">Lokasi GPS</span>
+                                            @if($attendance->lat_long)
+                                                <a href="https://maps.google.com/?q={{ $attendance->lat_long }}" target="_blank" class="text-blue-600 font-black hover:underline flex items-center gap-0.5"><span>Lihat Peta</span> ↗</a>
+                                            @else
+                                                <span class="text-slate-400 italic">No GPS Data</span>
+                                            @endif
+                                        </div>
+                                    @else
+                                        <div class="pt-2 border-t border-slate-100 mt-2">
+                                            <div class="text-[10px] text-slate-400 font-bold mb-1">Alasan Lupa Absen:</div>
+                                            <div class="text-xs text-slate-700 italic bg-slate-50 border border-slate-100 p-2.5 rounded-xl leading-relaxed">
+                                                "{{ $attendance->notes }}"
+                                            </div>
+                                        </div>
+                                    @endif
+                                @else
+                                    <div class="pt-1 border-t border-slate-100 mt-1">
+                                        <div class="text-[10px] text-slate-400 font-bold mb-1">Alasan / Keterangan:</div>
+                                        <div class="text-xs text-slate-700 italic bg-slate-50 border border-slate-100 p-2.5 rounded-xl">
+                                            "{{ $attendance->notes }}"
+                                        </div>
+                                    </div>
+                                @endif
+                            </div>
+                            
+                            @if($attendance->overtime_hours > 0)
+                                <div class="flex flex-col gap-2 mt-auto w-full">
+                                    <div class="flex gap-2">
+                                        <button wire:click="reject({{ $attendance->id }})" wire:confirm="Yakin ingin menolak absensi ini? Upah harian karyawan akan dihanguskan." class="flex-1 bg-red-50 hover:bg-red-100 border border-red-100 text-red-500 py-2 rounded-xl font-black text-[10px] cursor-pointer transition-all text-center">Tolak Absen</button>
+                                        <button wire:click="rejectOvertime({{ $attendance->id }})" wire:confirm="Yakin ingin menyetujui absensi tetapi menolak jam lemburnya?" class="flex-1 bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-700 py-2 rounded-xl font-black text-[10px] cursor-pointer transition-all text-center">Tolak Lembur</button>
+                                    </div>
+                                    <button wire:click="approve({{ $attendance->id }})" class="w-full bg-emerald-500 hover:bg-emerald-600 text-white py-2.5 rounded-xl font-black text-xs cursor-pointer transition-all shadow-md shadow-emerald-500/10 text-center">Setujui Lembur (Teruskan)</button>
+                                </div>
+                            @else
+                                <div class="flex gap-3 mt-auto w-full">
+                                    <button wire:click="reject({{ $attendance->id }})" wire:confirm="Yakin ingin menolak absensi ini? Upah harian karyawan akan dihanguskan." class="flex-1 bg-red-50 hover:bg-red-100 border border-red-100 hover:border-red-200 text-red-500 py-2.5 rounded-2xl font-black text-xs cursor-pointer transition-all text-center">Tolak Absen</button>
+                                    <button wire:click="approve({{ $attendance->id }})" class="flex-1 bg-emerald-500 hover:bg-emerald-600 text-white py-2.5 rounded-2xl font-black text-xs cursor-pointer transition-all shadow-md shadow-emerald-500/10 text-center">Setujui Absen (Teruskan)</button>
+                                </div>
+                            @endif
+                        </div>
+                    </div>
+                @endforeach
+            </div>
+            
+            <div class="mt-6">
+                {{ $this->pendingAttendances->links(data: ['scrollTo' => false]) }}
+            </div>
+        @else
+            <div class="text-center py-16 border-2 border-dashed border-slate-200 rounded-3xl bg-slate-50/50">
+                <div class="w-14 h-14 bg-slate-100 text-slate-400 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                </div>
+                <h3 class="text-sm font-black text-slate-800 mb-1">Semua Bersih!</h3>
+                <p class="text-xs text-slate-400 max-w-[280px] mx-auto leading-relaxed">Tidak ada absensi yang menunggu persetujuan Anda saat ini.</p>
+            </div>
+        @endif
+        
+    </div>
+</div>

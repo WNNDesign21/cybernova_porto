@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="id" class="h-full">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Management | CyberNova Admin Console</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Plus Jakarta Sans', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        html { font-size: 14px; }
+        body { background-color: #fafbfd; color: #1e293b; font-family: 'Plus Jakarta Sans', sans-serif; }
+        
+        .colorful-light-grid {
+            background-image: 
+                radial-gradient(rgba(37, 99, 235, 0.05) 1px, transparent 0),
+                linear-gradient(to right, rgba(226, 232, 240, 0.5) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(226, 232, 240, 0.5) 1px, transparent 1px);
+            background-size: 36px 36px, 72px 72px, 72px 72px;
+        }
+
+        .ambient-glow-indigo { background: radial-gradient(circle, rgba(99, 102, 241, 0.10) 0%, rgba(255, 255, 255, 0) 70%); }
+        .ambient-glow-rose { background: radial-gradient(circle, rgba(244, 63, 94, 0.10) 0%, rgba(255, 255, 255, 0) 70%); }
+
+        .glass-card-light {
+            background: rgba(255, 255, 255, 0.88);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(226, 232, 240, 0.8);
+            box-shadow: 0 20px 40px -15px rgba(15, 23, 42, 0.05);
+        }
+
+        .hero-title-gradient {
+            background: linear-gradient(135deg, #0f172a 0%, #1e40af 40%, #4338ca 70%, #d97706 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .luxury-card-shadow {
+            box-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.04), 0 20px 25px -5px rgba(37, 99, 235, 0.03);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between overflow-x-hidden colorful-light-grid selection:bg-rose-500 selection:text-white">
+
+    <div class="fixed top-0 left-1/4 w-[700px] h-[700px] ambient-glow-indigo pointer-events-none -translate-y-1/2 -translate-x-1/2 z-0"></div>
+    <div class="fixed bottom-0 right-1/4 w-[650px] h-[650px] ambient-glow-rose pointer-events-none z-0"></div>
+
+    <!-- Admin Header Navigation (Infinite View 1700px) -->
+    <header class="sticky top-0 z-50 glass-card-light border-b border-slate-200/80">
+        <div class="w-full max-w-[1400px] mx-auto px-6 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-3.5">
+                <div class="w-11 h-11 rounded-2xl bg-gradient-to-tr from-blue-600 via-indigo-600 to-rose-500 flex items-center justify-center font-black text-xl text-white shadow-md shadow-blue-500/20">
+                    C
+                </div>
+                <div>
+                    <span class="font-extrabold text-2xl tracking-wider text-slate-900 block leading-none">CYBER<span class="text-blue-600">NOVA</span> <span class="text-xs font-extrabold text-indigo-600 bg-indigo-50 px-3 py-1 rounded-full border border-indigo-200 ml-2">Console Admin</span></span>
+                    <span class="text-[10px] font-bold text-slate-500 tracking-[0.25em] uppercase mt-1 block">Enterprise Portfolio Control System</span>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-4">
+                <a href="/" target="_blank" class="px-6 py-2.5 rounded-xl bg-white border border-slate-200 text-slate-800 font-extrabold text-xs uppercase tracking-wider hover:bg-slate-50 transition-all shadow-sm flex items-center gap-2">
+                    <span>🌐 Lihat Website Publik</span>
+                    <svg class="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M14 5l7 7m0 0l-7 7m7-7H3"></path></svg>
+                </a>
+                <button id="logout-btn" class="px-6 py-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-600 font-extrabold text-xs uppercase tracking-wider hover:bg-rose-100 transition-all shadow-sm">
+                    Keluar Admin
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Layout with Executive Sidebar Navigation -->
+    <div class="flex-grow w-full max-w-[1400px] mx-auto px-6 py-8 relative z-10">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+            
+            <!-- Sidebar Executive Navigation (4 Columns) -->
+            <aside class="lg:col-span-3 sticky top-28 bg-white/90 rounded-3xl border border-slate-200/90 p-6 luxury-card-shadow space-y-6">
+                <div class="pb-4 border-b border-slate-100">
+                    <span class="text-[11px] font-extrabold text-slate-400 uppercase tracking-[0.2em] block mb-1">NAVIGASI MODUL</span>
+                    <h3 class="text-lg font-black text-slate-900">Kelola Menu Admin</h3>
+                </div>
+
+                <nav class="space-y-2">
+                    <button onclick="switchTab('overview')" id="nav-overview" class="w-full flex items-center justify-between px-5 py-3.5 rounded-2xl text-xs font-extrabold transition-all text-white bg-blue-600 shadow-md shadow-blue-500/20">
+                        <span class="flex items-center gap-3">
+                            <span class="text-base">📊</span> Ikhtisar Ringkasan
+                        </span>
+                        <span class="w-2 h-2 rounded-full bg-white"></span>
+                    </button>
+
+                    <button onclick="switchTab('core-lead')" id="nav-core-lead" class="w-full flex items-center justify-between px-5 py-3.5 rounded-2xl text-xs font-extrabold transition-all text-slate-600 hover:text-slate-900 hover:bg-slate-50">
+                        <span class="flex items-center gap-3">
+                            <span class="text-base">👑</span> Pengembang Utama
+                        </span>
+                        <span id="badge-nav-core" class="text-[10px] font-black px-2 py-0.5 rounded-md bg-amber-100 text-amber-800">0</span>
+                    </button>
+
+                    <button onclick="switchTab('projects')" id="nav-projects" class="w-full flex items-center justify-between px-5 py-3.5 rounded-2xl text-xs font-extrabold transition-all text-slate-600 hover:text-slate-900 hover:bg-slate-50">
+                        <span class="flex items-center gap-3">
+                            <span class="text-base">💼</span> Proyek Portofolio
+                        </span>
+                        <span id="badge-nav-projects" class="text-[10px] font-black px-2 py-0.5 rounded-md bg-blue-100 text-blue-800">0</span>
+                    </button>
+
+                    <button onclick="switchTab('members')" id="nav-members" class="w-full flex items-center justify-between px-5 py-3.5 rounded-2xl text-xs font-extrabold transition-all text-slate-600 hover:text-slate-900 hover:bg-slate-50">
+                        <span class="flex items-center gap-3">
+                            <span class="text-base">👥</span> Tim Personil
+                        </span>
+                        <span id="badge-nav-members" class="text-[10px] font-black px-2 py-0.5 rounded-md bg-indigo-100 text-indigo-800">0</span>
+                    </button>
+                </nav>
+
+                <div class="pt-4 border-t border-slate-100 text-center">
+                    <span class="text-[10px] font-bold text-slate-400 uppercase tracking-widest block mb-2">Engine System</span>
+                    <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-[11px] font-extrabold">
+                        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> Golang Fiber Active
+                    </div>
+                </div>
+            </aside>
+
+            <!-- Main Content Area (9 Columns) -->
+            <main class="lg:col-span-9 space-y-8">
+                
+                <!-- TAB 1: OVERVIEW -->
+                <div id="tab-overview" class="tab-content space-y-8">
+                    <!-- Welcome Hero Banner -->
+                    <div class="p-8 rounded-3xl bg-white/90 border border-slate-200/90 luxury-card-shadow flex flex-col md:flex-row items-center justify-between gap-6">
+                        <div>
+                            <span class="text-xs font-bold text-blue-600 uppercase tracking-[0.25em] block mb-2">PUSAT KENDALI EKSEKUTIF</span>
+                            <h1 class="text-3xl font-black text-slate-900 tracking-tight">
+                                Dashboard <span class="hero-title-gradient">CyberNova Admin Console</span>
+                            </h1>
+                            <p class="text-slate-600 text-sm mt-1 font-medium">Pilih modul di sidebar sebelah kiri untuk mengelola secara spesifik dan fokus.</p>
+                        </div>
+                    </div>
+
+                    <!-- Metric Stats Cards -->
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-6">
+                        <div class="bg-white p-8 rounded-3xl border border-slate-200/90 luxury-card-shadow">
+                            <span class="text-xs font-bold text-slate-400 uppercase tracking-widest block mb-2">Total Proyek Portofolio</span>
+                            <div id="stat-projects" class="text-4xl font-black text-blue-600 font-mono">0</div>
+                        </div>
+                        <div class="bg-white p-8 rounded-3xl border border-slate-200/90 luxury-card-shadow">
+                            <span class="text-xs font-bold text-amber-600 uppercase tracking-widest block mb-2">Pengembang Utama (Core)</span>
+                            <div id="stat-core-leads" class="text-4xl font-black text-amber-500 font-mono">0</div>
+                        </div>
+                        <div class="bg-white p-8 rounded-3xl border border-slate-200/90 luxury-card-shadow">
+                            <span class="text-xs font-bold text-slate-400 uppercase tracking-widest block mb-2">Total Tim Personil</span>
+                            <div id="stat-members" class="text-4xl font-black text-indigo-600 font-mono">0</div>
+                        </div>
+                    </div>
+
+                    <!-- Quick Action Cards -->
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                        <div onclick="switchTab('core-lead')" class="bg-gradient-to-br from-amber-500 to-orange-500 p-8 rounded-3xl text-white cursor-pointer hover:scale-[1.02] transition-transform shadow-lg shadow-amber-500/20">
+                            <span class="text-2xl mb-4 block">👑</span>
+                            <h3 class="text-xl font-extrabold mb-1">Pengembang Utama</h3>
+                            <p class="text-xs text-amber-100 font-medium">Kelola arsitek sistem yang tampil di beranda utama</p>
+                        </div>
+                        <div onclick="switchTab('projects')" class="bg-gradient-to-br from-blue-600 to-indigo-600 p-8 rounded-3xl text-white cursor-pointer hover:scale-[1.02] transition-transform shadow-lg shadow-blue-500/20">
+                            <span class="text-2xl mb-4 block">💼</span>
+                            <h3 class="text-xl font-extrabold mb-1">Proyek Portofolio</h3>
+                            <p class="text-xs text-blue-100 font-medium">Tambah & perbarui showcase sistem aplikasi</p>
+                        </div>
+                        <div onclick="switchTab('members')" class="bg-gradient-to-br from-indigo-600 to-purple-600 p-8 rounded-3xl text-white cursor-pointer hover:scale-[1.02] transition-transform shadow-lg shadow-indigo-500/20">
+                            <span class="text-2xl mb-4 block">👥</span>
+                            <h3 class="text-xl font-extrabold mb-1">Tim Personil</h3>
+                            <p class="text-xs text-indigo-100 font-medium">Atur anggota tim ahli & spesialis CyberNova</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- TAB 2: CORE LEAD PERSONNEL -->
+                <div id="tab-core-lead" class="tab-content hidden space-y-6">
+                    <div class="bg-gradient-to-r from-amber-50/80 via-orange-50/50 to-white rounded-3xl border border-amber-200/90 p-8 luxury-card-shadow">
+                        <div class="flex flex-col md:flex-row md:items-center justify-between mb-8 pb-6 border-b border-amber-200/70 gap-4">
+                            <div>
+                                <span class="px-3.5 py-1.5 rounded-full bg-amber-500/15 text-amber-800 border border-amber-300 text-xs font-extrabold tracking-wider uppercase inline-block mb-2">👑 Special Core Section</span>
+                                <h2 class="text-3xl font-extrabold text-slate-900">Personil Pengembang Utama (Core Lead)</h2>
+                                <p class="text-sm text-slate-600 font-medium mt-1">Atur arsitek & pengembang utama yang mendapat posisi kehormatan di beranda depan</p>
+                            </div>
+                            <button onclick="openCoreLeadModal()" class="px-6 py-3 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-500 text-white font-extrabold text-xs uppercase tracking-wider hover:opacity-95 transition-all shadow-lg shadow-amber-500/20">
+                                + Tambah Pengembang Utama
+                            </button>
+                        </div>
+
+                        <div class="overflow-x-auto rounded-2xl border border-amber-200/60 bg-white/90">
+                            <table class="w-full text-left text-sm">
+                                <thead class="bg-amber-100/60 text-amber-950 uppercase text-xs font-black tracking-wider border-b border-amber-200">
+                                    <tr>
+                                        <th class="p-5">Foto</th>
+                                        <th class="p-5">Nama Pengembang Utama</th>
+                                        <th class="p-5">Peran Arsitektur</th>
+                                        <th class="p-5">Deskripsi Kepemimpinan</th>
+                                        <th class="p-5 text-right">Aksi & Opsi</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="core-leads-table-body" class="divide-y divide-amber-100/70">
+                                    <!-- Core leads dynamically rendered -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- TAB 3: PROJECTS -->
+                <div id="tab-projects" class="tab-content hidden space-y-6">
+                    <div class="bg-white rounded-3xl border border-slate-200/90 p-8 luxury-card-shadow">
+                        <div class="flex flex-col md:flex-row md:items-center justify-between mb-8 pb-6 border-b border-slate-100 gap-4">
+                            <div>
+                                <h2 class="text-3xl font-extrabold text-slate-900">Proyek Portofolio Sistem</h2>
+                                <p class="text-sm text-slate-500 font-medium mt-1">Tambah, edit, upload gambar, atau hapus proyek yang tampil di portofolio</p>
+                            </div>
+                            <button onclick="openProjectModal()" class="px-6 py-3 rounded-2xl bg-blue-600 text-white font-extrabold text-xs uppercase tracking-wider hover:bg-blue-700 transition-all shadow-lg shadow-blue-500/25">
+                                + Tambah Proyek Baru
+                            </button>
+                        </div>
+
+                        <div class="overflow-x-auto rounded-2xl border border-slate-200/80">
+                            <table class="w-full text-left text-sm">
+                                <thead class="bg-slate-50 text-slate-500 uppercase text-xs font-black tracking-wider border-b border-slate-200">
+                                    <tr>
+                                        <th class="p-5">Gambar</th>
+                                        <th class="p-5">Judul Proyek</th>
+                                        <th class="p-5">Tech Stack</th>
+                                        <th class="p-5">Featured</th>
+                                        <th class="p-5 text-right">Aksi & Opsi</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="projects-table-body" class="divide-y divide-slate-100">
+                                    <!-- Rows dynamically rendered -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- TAB 4: TEAM MEMBERS -->
+                <div id="tab-members" class="tab-content hidden space-y-6">
+                    <div class="bg-white rounded-3xl border border-slate-200/90 p-8 luxury-card-shadow">
+                        <div class="flex flex-col md:flex-row md:items-center justify-between mb-8 pb-6 border-b border-slate-100 gap-4">
+                            <div>
+                                <h2 class="text-3xl font-extrabold text-slate-900">Tim Personil & Spesialis</h2>
+                                <p class="text-sm text-slate-500 font-medium mt-1">Tambah, edit, upload avatar, & perbarui profil tim ahli CyberNova</p>
+                            </div>
+                            <button onclick="openMemberModal(false)" class="px-6 py-3 rounded-2xl bg-indigo-600 text-white font-extrabold text-xs uppercase tracking-wider hover:bg-indigo-700 transition-all shadow-lg shadow-indigo-500/25">
+                                + Tambah Tim Personil
+                            </button>
+                        </div>
+
+                        <div class="overflow-x-auto rounded-2xl border border-slate-200/80">
+                            <table class="w-full text-left text-sm">
+                                <thead class="bg-slate-50 text-slate-500 uppercase text-xs font-black tracking-wider border-b border-slate-200">
+                                    <tr>
+                                        <th class="p-5">Foto</th>
+                                        <th class="p-5">Nama Personil</th>
+                                        <th class="p-5">Peran / Jabatan</th>
+                                        <th class="p-5">Bio / Deskripsi</th>
+                                        <th class="p-5 text-right">Aksi & Opsi</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="members-table-body" class="divide-y divide-slate-100">
+                                    <!-- Rows dynamically rendered -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+            </main>
+        </div>
+    </div>
+
+    <!-- Modal Project Form -->
+    <div id="project-modal" class="fixed inset-0 bg-slate-950/60 backdrop-blur-md z-50 flex items-center justify-center hidden p-4">
+        <div class="bg-white w-full max-w-xl rounded-3xl p-8 sm:p-10 shadow-2xl border border-slate-200 max-h-[90vh] overflow-y-auto">
+            <h3 id="proj-modal-title" class="text-2xl font-black text-slate-900 mb-6">Tambah Proyek Portofolio</h3>
+            <form id="project-form" class="space-y-5">
+                <input type="hidden" id="proj-id">
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 uppercase mb-2">Judul Proyek</label>
+                    <input type="text" id="proj-title" required class="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 text-sm font-medium">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 uppercase mb-2">Slug URL</label>
+                    <input type="text" id="proj-slug" required class="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 text-sm font-medium" placeholder="slug-proyek-unik">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 uppercase mb-2">Deskripsi Ringkas</label>
+                    <textarea id="proj-desc" rows="3" required class="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 text-sm font-medium"></textarea>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 uppercase mb-2">Tech Stack</label>
+                    <input type="text" id="proj-stack" required class="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 text-sm font-medium" placeholder="PHP 8.2, Livewire, Go, MySQL">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 uppercase mb-2">URL Live Demo</label>
+                    <input type="url" id="proj-demo" required class="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 text-sm font-medium" value="http://localhost:8000">
+                </div>
+                
+                <div class="p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+                    <label class="block text-xs font-extrabold text-slate-800 uppercase">Gambar Preview Proyek</label>
+                    <div>
+                        <span class="text-xs font-bold text-slate-500 block mb-1.5">Opsi 1: Upload File Gambar</span>
+                        <input type="file" id="proj-file-input" accept="image/*" class="text-xs text-slate-500 file:mr-4 file:py-2.5 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-extrabold file:bg-blue-600 file:text-white hover:file:bg-blue-700 transition-all">
+                    </div>
+                    <div>
+                        <span class="text-xs font-bold text-slate-500 block mb-1.5">Opsi 2: URL Gambar Eksternal</span>
+                        <input type="url" id="proj-image" class="w-full px-4 py-2.5 rounded-xl bg-white border border-slate-200 text-sm font-medium" placeholder="https://images.unsplash.com/...">
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-2 pt-2">
+                    <input type="checkbox" id="proj-featured" checked class="w-4 h-4 text-blue-600 rounded">
+                    <label for="proj-featured" class="text-xs font-bold text-slate-700">Tampilkan Badge FEATURED</label>
+                </div>
+                <div class="flex justify-end gap-3 pt-6 border-t border-slate-100">
+                    <button type="button" onclick="closeProjectModal()" class="px-6 py-3 rounded-xl bg-slate-100 text-slate-600 font-bold text-xs">Batal</button>
+                    <button type="submit" class="px-6 py-3 rounded-xl bg-blue-600 text-white font-extrabold text-xs uppercase shadow-md shadow-blue-500/20">Simpan Data</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Member Form -->
+    <div id="member-modal" class="fixed inset-0 bg-slate-950/60 backdrop-blur-md z-50 flex items-center justify-center hidden p-4">
+        <div class="bg-white w-full max-w-xl rounded-3xl p-8 sm:p-10 shadow-2xl border border-slate-200 max-h-[90vh] overflow-y-auto">
+            <h3 id="mem-modal-title" class="text-2xl font-black text-slate-900 mb-6">Tambah Personil Tim</h3>
+            <form id="member-form" class="space-y-5">
+                <input type="hidden" id="mem-id">
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 uppercase mb-2">Nama Lengkap</label>
+                    <input type="text" id="mem-name" required class="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 text-sm font-medium">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 uppercase mb-2">Email</label>
+                    <input type="email" id="mem-email" required class="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 text-sm font-medium">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 uppercase mb-2">Peran / Jabatan</label>
+                    <input type="text" id="mem-role" required class="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 text-sm font-medium" placeholder="Lead System Architect / Senior Engineer">
+                </div>
+                
+                <div class="flex items-center gap-2 py-2 px-4 rounded-xl bg-amber-50 border border-amber-200">
+                    <input type="checkbox" id="mem-core-lead" class="w-4 h-4 text-amber-600 rounded">
+                    <label for="mem-core-lead" class="text-xs font-extrabold text-amber-950">👑 Jadikan Personil Pengembang Utama (Core Lead)</label>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 uppercase mb-2">Bio / Deskripsi Personil</label>
+                    <textarea id="mem-bio" rows="3" required class="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 text-sm font-medium"></textarea>
+                </div>
+
+                <div class="p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+                    <label class="block text-xs font-extrabold text-slate-800 uppercase">Foto Avatar Personil</label>
+                    <div>
+                        <span class="text-xs font-bold text-slate-500 block mb-1.5">Opsi 1: Upload File Foto</span>
+                        <input type="file" id="mem-file-input" accept="image/*" class="text-xs text-slate-500 file:mr-4 file:py-2.5 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-extrabold file:bg-indigo-600 file:text-white hover:file:bg-indigo-700 transition-all">
+                    </div>
+                    <div>
+                        <span class="text-xs font-bold text-slate-500 block mb-1.5">Opsi 2: URL Foto Eksternal</span>
+                        <input type="url" id="mem-avatar" class="w-full px-4 py-2.5 rounded-xl bg-white border border-slate-200 text-sm font-medium" placeholder="https://images.unsplash.com/...">
+                    </div>
+                </div>
+
+                <div class="flex justify-end gap-3 pt-6 border-t border-slate-100">
+                    <button type="button" onclick="closeMemberModal()" class="px-6 py-3 rounded-xl bg-slate-100 text-slate-600 font-bold text-xs">Batal</button>
+                    <button type="submit" class="px-6 py-3 rounded-xl bg-indigo-600 text-white font-extrabold text-xs uppercase shadow-md shadow-indigo-500/20">Simpan Personil</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal View Detail -->
+    <div id="view-modal" class="fixed inset-0 bg-slate-950/60 backdrop-blur-md z-50 flex items-center justify-center hidden p-4">
+        <div class="bg-white w-full max-w-lg rounded-3xl p-8 sm:p-10 shadow-2xl border border-slate-200">
+            <div id="view-modal-content"></div>
+            <div class="flex justify-end pt-6 border-t border-slate-100 mt-6">
+                <button onclick="closeViewModal()" class="px-6 py-3 rounded-xl bg-slate-900 text-white font-extrabold text-xs uppercase">Tutup</button>
+            </div>
+        </div>
+    </div>
+
+    <footer class="glass-card-light border-t border-slate-200 py-6 px-6 relative z-10">
+        <div class="w-full max-w-[1400px] mx-auto flex flex-col md:flex-row items-center justify-between gap-5 text-xs text-slate-500">
+            <div class="flex items-center gap-3">
+                <div class="w-8 h-8 rounded-lg bg-blue-600 text-white font-bold flex items-center justify-center">C</div>
+                <span class="text-slate-700 font-semibold">&copy; 2026 CyberNova Enterprise Digital Solutions. All Rights Reserved.</span>
+            </div>
+            <div class="flex gap-8 font-semibold text-slate-600">
+                <a href="/" class="hover:text-blue-600 transition-colors">Beranda</a>
+                <a href="/about" class="hover:text-blue-600 transition-colors">Profil Kami</a>
+                <a href="/team" class="hover:text-blue-600 transition-colors">Tim Personil</a>
+                <a href="/project" class="hover:text-blue-600 transition-colors">Portofolio Sistem</a>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        const token = localStorage.getItem('cybernova_admin_token');
+        if (!token) {
+            window.location.href = '/admin/login';
+        }
+
+        let projectsData = [];
+        let membersData = [];
+
+        document.getElementById('logout-btn').addEventListener('click', () => {
+            localStorage.removeItem('cybernova_admin_token');
+            localStorage.removeItem('cybernova_admin_user');
+            window.location.href = '/admin/login';
+        });
+
+        // Tab Switching Logic
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+            document.getElementById('tab-' + tabId).classList.remove('hidden');
+
+            const navs = ['overview', 'core-lead', 'projects', 'members'];
+            navs.forEach(n => {
+                const btn = document.getElementById('nav-' + n);
+                if (n === tabId) {
+                    btn.className = "w-full flex items-center justify-between px-5 py-3.5 rounded-2xl text-xs font-extrabold transition-all text-white bg-blue-600 shadow-md shadow-blue-500/20";
+                } else {
+                    btn.className = "w-full flex items-center justify-between px-5 py-3.5 rounded-2xl text-xs font-extrabold transition-all text-slate-600 hover:text-slate-900 hover:bg-slate-50";
+                }
+            });
+        }
+
+        async function uploadFileIfNeeded(fileInput, fallbackUrl) {
+            if (fileInput.files && fileInput.files[0]) {
+                const formData = new FormData();
+                formData.append('image', fileInput.files[0]);
+
+                const res = await fetch('/api/v1/admin/upload', {
+                    method: 'POST',
+                    headers: { 'Authorization': 'Bearer ' + token },
+                    body: formData
+                });
+                const data = await res.json();
+                if (res.ok && data.file_url) {
+                    return data.file_url;
+                }
+            }
+            return fallbackUrl;
+        }
+
+        async function loadAdminData() {
+            try {
+                // Fetch Projects
+                const resProj = await fetch('/api/v1/projects');
+                const dataProj = await resProj.json();
+                projectsData = dataProj.projects || [];
+                const projBody = document.getElementById('projects-table-body');
+                document.getElementById('stat-projects').innerText = dataProj.count || 0;
+                document.getElementById('badge-nav-projects').innerText = dataProj.count || 0;
+
+                if (projectsData.length > 0) {
+                    projBody.innerHTML = projectsData.map(p => `
+                        <tr class="hover:bg-slate-50 transition-colors">
+                            <td class="p-5"><img src="${p.image}" class="w-14 h-14 rounded-2xl object-cover border border-slate-200 shadow-sm"></td>
+                            <td class="p-5 font-extrabold text-slate-900 text-base">${p.title}</td>
+                            <td class="p-5"><span class="text-xs font-extrabold text-blue-700 bg-blue-50 px-3 py-1.5 rounded-xl border border-blue-200">${p.tech_stack}</span></td>
+                            <td class="p-5">${p.featured ? '<span class="text-xs font-black text-amber-700 bg-amber-100/90 px-3 py-1.5 rounded-xl border border-amber-200 uppercase">Featured</span>' : '-'}</td>
+                            <td class="p-5 text-right space-x-2">
+                                <a href="${p.demo_url}" target="_blank" class="px-4 py-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-bold hover:bg-emerald-100 inline-flex items-center gap-1.5 shadow-sm">
+                                    👁️ Lihat Demo
+                                </a>
+                                <button onclick="editProject(${p.id})" class="px-4 py-2.5 rounded-xl bg-blue-50 border border-blue-200 text-blue-700 text-xs font-bold hover:bg-blue-100 shadow-sm">
+                                    ✏️ Edit
+                                </button>
+                                <button onclick="deleteProject(${p.id})" class="px-4 py-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-600 text-xs font-bold hover:bg-rose-100 shadow-sm">
+                                    🗑️ Hapus
+                                </button>
+                            </td>
+                        </tr>
+                    `).join('');
+                } else {
+                    projBody.innerHTML = '<tr><td colspan="5" class="p-8 text-center text-slate-400 font-medium">Belum ada proyek</td></tr>';
+                }
+
+                // Fetch Members
+                const resMem = await fetch('/api/v1/team');
+                const dataMem = await resMem.json();
+                membersData = dataMem.members || [];
+                
+                const coreLeads = membersData.filter(m => m.is_core_lead || m.role.toLowerCase().includes('architect') || m.role.toLowerCase().includes('lead'));
+                const regularMembers = membersData.filter(m => !coreLeads.includes(m));
+
+                document.getElementById('stat-core-leads').innerText = coreLeads.length;
+                document.getElementById('badge-nav-core').innerText = coreLeads.length;
+                document.getElementById('stat-members').innerText = membersData.length;
+                document.getElementById('badge-nav-members').innerText = membersData.length;
+
+                // Render Core Leads Table
+                const coreBody = document.getElementById('core-leads-table-body');
+                if (coreLeads.length > 0) {
+                    coreBody.innerHTML = coreLeads.map(m => `
+                        <tr class="hover:bg-amber-50/60 transition-colors">
+                            <td class="p-5"><img src="${m.avatar}" class="w-14 h-14 rounded-2xl object-cover border-2 border-amber-400 shadow-md"></td>
+                            <td class="p-5 font-black text-slate-900 text-base">${m.name} <span class="text-[10px] font-black text-amber-800 bg-amber-200/90 px-2.5 py-1 rounded-lg ml-2 border border-amber-300">CORE LEAD</span></td>
+                            <td class="p-5"><span class="text-xs font-extrabold text-amber-900 bg-amber-100/90 px-3.5 py-1.5 rounded-xl border border-amber-200">${m.role}</span></td>
+                            <td class="p-5 text-xs text-slate-700 max-w-sm truncate font-medium">${m.bio}</td>
+                            <td class="p-5 text-right space-x-2">
+                                <button onclick="viewMember(${m.id})" class="px-4 py-2.5 rounded-xl bg-white border border-amber-200 text-amber-900 text-xs font-bold hover:bg-amber-100 inline-flex items-center gap-1.5 shadow-sm">
+                                    👁️ Detail
+                                </button>
+                                <button onclick="editMember(${m.id})" class="px-4 py-2.5 rounded-xl bg-amber-500 text-white text-xs font-extrabold hover:bg-amber-600 shadow-md">
+                                    ✏️ Edit Core
+                                </button>
+                                <button onclick="deleteMember(${m.id})" class="px-4 py-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-600 text-xs font-bold hover:bg-rose-100 shadow-sm">
+                                    🗑️ Hapus
+                                </button>
+                            </td>
+                        </tr>
+                    `).join('');
+                } else {
+                    coreBody.innerHTML = '<tr><td colspan="5" class="p-8 text-center text-slate-400 font-medium">Belum ada Personil Pengembang Utama yang diset. Klik "+ Tambah Pengembang Utama" di atas.</td></tr>';
+                }
+
+                // Render Regular Members Table
+                const memBody = document.getElementById('members-table-body');
+                if (membersData.length > 0) {
+                    memBody.innerHTML = membersData.map(m => `
+                        <tr class="hover:bg-slate-50 transition-colors">
+                            <td class="p-5"><img src="${m.avatar}" class="w-12 h-12 rounded-2xl object-cover border border-slate-200 shadow-sm"></td>
+                            <td class="p-5 font-extrabold text-slate-900 text-base">${m.name} ${m.is_core_lead ? '<span class="text-[10px] font-bold text-amber-600 bg-amber-50 px-2 py-0.5 rounded">Core</span>' : ''}</td>
+                            <td class="p-5"><span class="text-xs font-extrabold text-indigo-700 bg-indigo-50 px-3 py-1.5 rounded-xl border border-indigo-200">${m.role}</span></td>
+                            <td class="p-5 text-xs text-slate-600 max-w-sm truncate font-medium">${m.bio}</td>
+                            <td class="p-5 text-right space-x-2">
+                                <button onclick="viewMember(${m.id})" class="px-4 py-2.5 rounded-xl bg-slate-100 border border-slate-200 text-slate-700 text-xs font-bold hover:bg-slate-200 inline-flex items-center gap-1.5 shadow-sm">
+                                    👁️ Detail
+                                </button>
+                                <button onclick="editMember(${m.id})" class="px-4 py-2.5 rounded-xl bg-indigo-50 border border-indigo-200 text-indigo-700 text-xs font-bold hover:bg-indigo-100 shadow-sm">
+                                    ✏️ Edit
+                                </button>
+                                <button onclick="deleteMember(${m.id})" class="px-4 py-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-600 text-xs font-bold hover:bg-rose-100 shadow-sm">
+                                    🗑️ Hapus
+                                </button>
+                            </td>
+                        </tr>
+                    `).join('');
+                } else {
+                    memBody.innerHTML = '<tr><td colspan="5" class="p-8 text-center text-slate-400 font-medium">Belum ada personil</td></tr>';
+                }
+
+            } catch (err) { console.error(err); }
+        }
+
+        // Project Modals
+        function openProjectModal() { 
+            document.getElementById('proj-id').value = '';
+            document.getElementById('project-form').reset();
+            document.getElementById('proj-modal-title').innerText = 'Tambah Proyek Portofolio';
+            document.getElementById('project-modal').classList.remove('hidden'); 
+        }
+        function closeProjectModal() { document.getElementById('project-modal').classList.add('hidden'); }
+
+        function editProject(id) {
+            const p = projectsData.find(x => x.id === id);
+            if (!p) return;
+            document.getElementById('proj-id').value = p.id;
+            document.getElementById('proj-title').value = p.title;
+            document.getElementById('proj-slug').value = p.slug;
+            document.getElementById('proj-desc').value = p.description;
+            document.getElementById('proj-stack').value = p.tech_stack;
+            document.getElementById('proj-demo').value = p.demo_url;
+            document.getElementById('proj-image').value = p.image;
+            document.getElementById('proj-featured').checked = p.featured;
+
+            document.getElementById('proj-modal-title').innerText = 'Edit Proyek #' + id;
+            document.getElementById('project-modal').classList.remove('hidden');
+        }
+
+        document.getElementById('project-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const id = document.getElementById('proj-id').value;
+            const fileInput = document.getElementById('proj-file-input');
+            const fallbackUrl = document.getElementById('proj-image').value;
+
+            const finalImageUrl = await uploadFileIfNeeded(fileInput, fallbackUrl);
+
+            const payload = {
+                title: document.getElementById('proj-title').value,
+                slug: document.getElementById('proj-slug').value,
+                description: document.getElementById('proj-desc').value,
+                tech_stack: document.getElementById('proj-stack').value,
+                demo_url: document.getElementById('proj-demo').value,
+                image: finalImageUrl || 'https://images.unsplash.com/photo-1460925895917-afdab827c52f?w=800',
+                featured: document.getElementById('proj-featured').checked
+            };
+
+            const url = id ? '/api/v1/admin/projects/' + id : '/api/v1/admin/projects';
+            const method = id ? 'PUT' : 'POST';
+
+            const res = await fetch(url, {
+                method: method,
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': 'Bearer ' + token
+                },
+                body: JSON.stringify(payload)
+            });
+
+            if (res.ok) {
+                closeProjectModal();
+                loadAdminData();
+            } else { alert('Gagal menyimpan proyek'); }
+        });
+
+        // Member & Core Lead Modals
+        function openCoreLeadModal() {
+            openMemberModal(true);
+        }
+
+        function openMemberModal(isCore = false) { 
+            document.getElementById('mem-id').value = '';
+            document.getElementById('member-form').reset();
+            document.getElementById('mem-core-lead').checked = isCore;
+            document.getElementById('mem-modal-title').innerText = isCore ? '👑 Tambah Personil Pengembang Utama' : 'Tambah Personil Tim';
+            document.getElementById('member-modal').classList.remove('hidden'); 
+        }
+        function closeMemberModal() { document.getElementById('member-modal').classList.add('hidden'); }
+
+        function editMember(id) {
+            const m = membersData.find(x => x.id === id);
+            if (!m) return;
+            document.getElementById('mem-id').value = m.id;
+            document.getElementById('mem-name').value = m.name;
+            document.getElementById('mem-email').value = m.email;
+            document.getElementById('mem-role').value = m.role;
+            document.getElementById('mem-bio').value = m.bio;
+            document.getElementById('mem-avatar').value = m.avatar;
+            document.getElementById('mem-core-lead').checked = m.is_core_lead || false;
+
+            document.getElementById('mem-modal-title').innerText = 'Edit Personil #' + id;
+            document.getElementById('member-modal').classList.remove('hidden');
+        }
+
+        function viewMember(id) {
+            const m = membersData.find(x => x.id === id);
+            if (!m) return;
+            document.getElementById('view-modal-content').innerHTML = `
+                <div class="text-center">
+                    <img src="${m.avatar}" class="w-24 h-24 rounded-3xl mx-auto object-cover border-2 border-amber-500 mb-4 shadow-lg">
+                    <h3 class="text-2xl font-black text-slate-900">${m.name}</h3>
+                    <span class="text-xs font-extrabold text-amber-900 bg-amber-100 px-3.5 py-1.5 rounded-full border border-amber-300 inline-block mt-2">${m.role} ${m.is_core_lead ? '(Core Lead)' : ''}</span>
+                    <p class="text-slate-600 text-sm mt-4 text-left leading-relaxed font-medium">${m.bio}</p>
+                </div>
+            `;
+            document.getElementById('view-modal').classList.remove('hidden');
+        }
+        function closeViewModal() { document.getElementById('view-modal').classList.add('hidden'); }
+
+        document.getElementById('member-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const id = document.getElementById('mem-id').value;
+            const fileInput = document.getElementById('mem-file-input');
+            const fallbackUrl = document.getElementById('mem-avatar').value;
+
+            const finalAvatarUrl = await uploadFileIfNeeded(fileInput, fallbackUrl);
+
+            const payload = {
+                name: document.getElementById('mem-name').value,
+                email: document.getElementById('mem-email').value,
+                role: document.getElementById('mem-role').value,
+                bio: document.getElementById('mem-bio').value,
+                is_core_lead: document.getElementById('mem-core-lead').checked,
+                avatar: finalAvatarUrl || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=300'
+            };
+
+            const url = id ? '/api/v1/admin/members/' + id : '/api/v1/admin/members';
+            const method = id ? 'PUT' : 'POST';
+
+            const res = await fetch(url, {
+                method: method,
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': 'Bearer ' + token
+                },
+                body: JSON.stringify(payload)
+            });
+
+            if (res.ok) {
+                closeMemberModal();
+                loadAdminData();
+            } else { alert('Gagal menyimpan personil'); }
+        });
+
+        // Delete Functions
+        async function deleteProject(id) {
+            if (confirm('Yakin ingin menghapus proyek ini?')) {
+                await fetch('/api/v1/admin/projects/' + id, {
+                    method: 'DELETE',
+                    headers: { 'Authorization': 'Bearer ' + token }
+                });
+                loadAdminData();
+            }
+        }
+
+        async function deleteMember(id) {
+            if (confirm('Yakin ingin menghapus personil ini?')) {
+                await fetch('/api/v1/admin/members/' + id, {
+                    method: 'DELETE',
+                    headers: { 'Authorization': 'Bearer ' + token }
+                });
+                loadAdminData();
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', loadAdminData);
+    </script>
+</body>
+</html>

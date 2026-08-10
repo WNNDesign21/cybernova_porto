@@ -1,0 +1,236 @@
+[
+    [
+        "ID SALES",
+        "NAMA SALES",
+        "NAMA ITEM",
+        "JENIS",
+        "MEREK",
+        "JUMLAH",
+        "TOTAL"
+    ],
+    [
+        "MS254",
+        "RATNA SARI",
+        "V ISAT 5GB 2DAY",
+        "OPERATOR",
+        "OP INDOSAT",
+        69.00000000000001,
+        716500
+    ],
+    [
+        "MS312",
+        "RIKA RAHMA NIA",
+        "V ISAT 5GB 2DAY",
+        "OPERATOR",
+        "OP INDOSAT",
+        48.00000000000001,
+        489750
+    ],
+    [
+        "MS392",
+        "AHMAD ALIYUDIN",
+        "V ISAT 5GB 2DAY",
+        "OPERATOR",
+        "OP INDOSAT",
+        40,
+        414500
+    ],
+    [
+        "MS379",
+        "RENI NUR APRILIYANI",
+        "V ISAT 5GB 2DAY",
+        "OPERATOR",
+        "OP INDOSAT",
+        36,
+        396000
+    ],
+    [
+        "MS238",
+        "EGI BUDIMAN",
+        "V ISAT 5GB 2DAY",
+        "OPERATOR",
+        "OP INDOSAT",
+        34,
+        352350
+    ],
+    [
+        "MS367",
+        "ISYANA",
+        "V ISAT 5GB 2DAY",
+        "OPERATOR",
+        "OP INDOSAT",
+        32,
+        352000
+    ],
+    [
+        "MS230",
+        "RANIA ESYA PERMATASARI",
+        "V ISAT 5GB 2DAY",
+        "OPERATOR",
+        "OP INDOSAT",
+        31.000000000000004,
+        328250
+    ],
+    [
+        "MS223",
+        "NURYANAH",
+        "V ISAT 5GB 2DAY",
+        "OPERATOR",
+        "OP INDOSAT",
+        30.000000000000004,
+        330000
+    ],
+    [
+        "MS318",
+        "MAEMUNAH",
+        "V ISAT 5GB 2DAY",
+        "OPERATOR",
+        "OP INDOSAT",
+        26,
+        277500
+    ],
+    [
+        "MS392",
+        "AHMAD ALIYUDIN",
+        "V TEL 4GB 5DAY",
+        "OPERATOR",
+        "OP TELKOMSEL",
+        23,
+        321000
+    ],
+    [
+        "MS266",
+        "GEYA NOVITA",
+        "V ISAT 5GB 2DAY",
+        "OPERATOR",
+        "OP INDOSAT",
+        23,
+        244500
+    ],
+    [
+        "MS364",
+        "PUTRI HARDIYANTI",
+        "V ISAT 5GB 2DAY",
+        "OPERATOR",
+        "OP INDOSAT",
+        21.000000000000004,
+        218250
+    ],
+    [
+        "MS312",
+        "RIKA RAHMA NIA",
+        "V AIGO M 4GB 1 DAY",
+        "OPERATOR",
+        "OP AXIS",
+        17,
+        119500
+    ],
+    [
+        "MS392",
+        "AHMAD ALIYUDIN",
+        "V ISAT 3,5GB 5DAY",
+        "OPERATOR",
+        "OP INDOSAT",
+        15.000000000000002,
+        242500
+    ],
+    [
+        "MS266",
+        "GEYA NOVITA",
+        "V TRI 5.5GB 3 DAY",
+        "OPERATOR",
+        "OP TRI",
+        13,
+        172500
+    ],
+    [
+        "MS386",
+        "RANA ADHANIAH",
+        "V ISAT 5GB 2DAY",
+        "OPERATOR",
+        "OP INDOSAT",
+        13,
+        143000
+    ],
+    [
+        "MS292",
+        "ASEP SOPIAN",
+        "V ISAT 5GB 2DAY",
+        "OPERATOR",
+        "OP INDOSAT",
+        13,
+        143000
+    ],
+    [
+        "MS234",
+        "NURAENI",
+        "V ISAT 5GB 2DAY",
+        "OPERATOR",
+        "OP INDOSAT",
+        13,
+        143000
+    ],
+    [
+        "MS390",
+        "ARIP LESMANA",
+        "V ISAT 5GB 2DAY",
+        "OPERATOR",
+        "OP INDOSAT",
+        12.000000000000002,
+        132000
+    ],
+    [
+        "MS374",
+        "TANIA NURAENI KURNIA",
+        "V ISAT 5GB 2DAY",
+        "OPERATOR",
+        "OP INDOSAT",
+        12.000000000000002,
+        144000
+    ],
+    [
+        "MS310",
+        "TIARA ALISA",
+        "V ISAT 5GB 2DAY",
+        "OPERATOR",
+        "OP INDOSAT",
+        12.000000000000002,
+        132000
+    ],
+    [
+        "MS364",
+        "PUTRI HARDIYANTI",
+        "V AIGO M 2.5GB 3DAY",
+        "OPERATOR",
+        "OP AXIS",
+        12.000000000000002,
+        129000
+    ],
+    [
+        "MS337",
+        "AMIR FIQI",
+        "V ISAT 5GB 2DAY",
+        "OPERATOR",
+        "OP INDOSAT",
+        11.000000000000002,
+        122750
+    ],
+    [
+        "MS310",
+        "TIARA ALISA",
+        "V AIGO M 2.5GB\/3GB 5DAY",
+        "OPERATOR",
+        "OP AXIS",
+        11.000000000000002,
+        148000
+    ],
+    [
+        "MS200",
+        "RIKA MAHARANI DEWI",
+        "SP ISAT 3GB 30DAY",
+        "OPERATOR",
+        "OP INDOSAT",
+        11.000000000000002,
+        335000
+    ]
+]

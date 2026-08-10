@@ -1,0 +1,218 @@
+<?php
+
+namespace App\Livewire\Owner;
+
+use Livewire\Component;
+use App\Models\Attendance;
+use Illuminate\Support\Facades\Auth;
+
+class AttendanceApproval extends Component
+{
+    // Tab: 'tier2'=menunggu persetujuan Owner | 'pending'=belum disetujui manager | 'approved'=sudah disetujui final
+    public string $activeTab = 'tier2';
+
+    // Search and Filters
+    public string $searchTerm = '';
+    public $filterMonth;
+    public $filterYear;
+
+    // Modal detail
+    public bool $showDetailModal = false;
+    public ?int $selectedAttendanceId = null;
+
+    public function mount()
+    {
+        $this->filterMonth = now()->month;
+        $this->filterYear  = now()->year;
+    }
+
+    // Reset page or search
+    public function updatedSearchTerm()
+    {
+        // No pagination reset needed since we're using simple collections, but nice to have.
+    }
+
+    // ─── Stats Computed Properties ────────────────────────────────────────
+
+    public function getPendingOwnerCountProperty()
+    {
+        return Attendance::where('pending_approver_role', 'owner')->count();
+    }
+
+    public function getPendingManagerCountProperty()
+    {
+        return Attendance::whereIn('pending_approver_role', ['manager', 'hrd'])->count();
+    }
+
+    public function getApprovedFinalCountProperty()
+    {
+        return Attendance::where('approval_status', 'tier2_approved')
+            ->where(function ($q) {
+                $q->whereMonth('clock_in', (int) $this->filterMonth)
+                  ->whereYear('clock_in', (int) $this->filterYear);
+            })->count();
+    }
+
+    public function getLateCountProperty()
+    {
+        return Attendance::where('status', 'present')
+            ->where(function ($q) {
+                $q->whereMonth('clock_in', (int) $this->filterMonth)
+                  ->whereYear('clock_in', (int) $this->filterYear);
+            })
+            ->join('shifts', 'attendances.shift_name', '=', 'shifts.shift_name')
+            ->whereRaw('TIME(attendances.clock_in) > TIME(CONCAT(shifts.schedule_in, ":00"))')
+            ->count();
+    }
+
+    // ─── Computed: antrean menunggu persetujuan Owner (tier2) ─────────────
+    public function getPendingAttendancesProperty()
+    {
+        $query = Attendance::where('pending_approver_role', 'owner')
+            ->with([
+                'employee.user',
+                'employee.outlet',
+                'employee.position',
+                'outlet',
+                'approvedByTier1',
+                'approvedByTier2',
+            ]);
+
+        if (!empty($this->searchTerm)) {
+            $query->whereHas('employee.user', function ($q) {
+                $q->where('name', 'like', '%' . $this->searchTerm . '%');
+            });
+        }
+
+        return $query->orderBy('created_at', 'desc')->get();
+    }
+
+    // ─── Computed: absensi pending (belum disetujui manager / hrd) ──────────────
+    public function getPendingManagerAttendancesProperty()
+    {
+        $query = Attendance::whereIn('pending_approver_role', ['manager', 'hrd'])
+            ->with([
+                'employee.user',
+                'employee.outlet',
+                'employee.position',
+                'outlet',
+                'approvedByTier1',
+                'approvedByTier2',
+            ]);
+
+        if (!empty($this->searchTerm)) {
+            $query->whereHas('employee.user', function ($q) {
+                $q->where('name', 'like', '%' . $this->searchTerm . '%');
+            });
+        }
+
+        return $query->orderBy('created_at', 'desc')->get();
+    }
+
+    // ─── Computed: absensi sudah disetujui final (tier2) dengan filter ────
+    public function getApprovedAttendancesProperty()
+    {
+        $query = Attendance::where('approval_status', 'tier2_approved')
+            ->with([
+                'employee.user',
+                'employee.outlet',
+                'employee.position',
+                'outlet',
+                'approvedByTier1',
+                'approvedByTier2',
+            ])
+            ->where(function ($q) {
+                $q->whereMonth('clock_in', (int) $this->filterMonth)
+                  ->whereYear('clock_in', (int) $this->filterYear);
+            });
+
+        if (!empty($this->searchTerm)) {
+            $query->whereHas('employee.user', function ($q) {
+                $q->where('name', 'like', '%' . $this->searchTerm . '%');
+            });
+        }
+
+        return $query->orderBy('tier2_approved_at', 'desc')->get();
+    }
+
+    // ─── Computed: absensi yang sedang dibuka di modal ────────────────────
+    public function getSelectedAttendanceProperty()
+    {
+        if (! $this->selectedAttendanceId) return null;
+
+        return Attendance::with([
+            'employee.user',
+            'employee.outlet',
+            'employee.position',
+            'outlet',
+            'approvedByTier1',
+            'approvedByTier2',
+        ])->find($this->selectedAttendanceId);
+    }
+
+    // ─── Actions ──────────────────────────────────────────────────────────
+
+    public function openDetail(int $id): void
+    {
+        $this->selectedAttendanceId = $id;
+        $this->showDetailModal = true;
+    }
+
+    public function closeDetail(): void
+    {
+        $this->showDetailModal = false;
+        $this->selectedAttendanceId = null;
+    }
+
+    public function approve(int $id): void
+    {
+        $attendance = Attendance::findOrFail($id);
+
+        if ($attendance->pending_approver_role === 'owner') {
+            $attendance->proceedToNextWorkflowStep(Auth::user());
+            session()->flash('notify', [
+                'message' => 'Absensi disetujui final. Upah harian dihitung.',
+                'type'    => 'success',
+            ]);
+            $this->closeDetail();
+        }
+    }
+
+    public function reject(int $id): void
+    {
+        $attendance = Attendance::findOrFail($id);
+
+        if ($attendance->pending_approver_role === 'owner') {
+            $attendance->rejectWorkflow(Auth::user());
+            session()->flash('notify', [
+                'message' => 'Absensi ditolak. Upah harian hangus.',
+                'type'    => 'error',
+            ]);
+            $this->closeDetail();
+        }
+    }
+
+    public function cancelApproval(int $id): void
+    {
+        $attendance = Attendance::findOrFail($id);
+
+        if (in_array($attendance->approval_status, ['tier2_approved', 'rejected'])) {
+            $attendance->update([
+                'approval_status'   => 'tier1_approved',
+                'pending_approver_role' => 'owner',
+                'tier2_approved_by' => null,
+                'tier2_approved_at' => null,
+            ]);
+            session()->flash('notify', [
+                'message' => 'Persetujuan dibatalkan dan dikembalikan ke antrean pending.',
+                'type'    => 'success',
+            ]);
+            $this->closeDetail();
+        }
+    }
+
+    public function render()
+    {
+        return view('livewire.owner.attendance-approval');
+    }
+}

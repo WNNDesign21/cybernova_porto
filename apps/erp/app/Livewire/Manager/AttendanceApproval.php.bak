@@ -1,0 +1,202 @@
+<?php
+
+namespace App\Livewire\Manager;
+
+use Livewire\Component;
+use Livewire\WithPagination;
+use App\Models\Attendance;
+use Illuminate\Support\Facades\Auth;
+
+class AttendanceApproval extends Component
+{
+    use WithPagination;
+
+    public function paginationView()
+    {
+        return 'vendor.pagination.premium';
+    }
+
+    public $isAuthorized = false;
+    public $isSalesManager = false;
+    public $isHRD = false;
+    public $filterOvertime = false;
+
+    public function mount()
+    {
+        $user = Auth::user();
+        $employee = $user->employee;
+        if (!$employee) {
+            return redirect()->route('login');
+        }
+        
+        $this->isAuthorized = $user->hasAccess('approvals_attendance');
+        $this->isSalesManager = ($user->role === 'DEP SALES MANAGER AREA');
+        $this->isHRD = ($user->role === 'DEP HRD');
+    }
+
+    public function updatingFilterOvertime()
+    {
+        $this->resetPage();
+    }
+
+    public function getPendingAttendancesProperty()
+    {
+        if (!$this->isAuthorized) {
+            return collect([]);
+        }
+
+        $roles = [];
+        if ($this->isSalesManager) {
+            $roles[] = 'manager';
+        }
+        if ($this->isHRD) {
+            $roles[] = 'hrd';
+        }
+        if (empty($roles)) {
+            $roles = ['manager', 'hrd'];
+        }
+
+        $query = Attendance::whereIn('pending_approver_role', $roles)
+            ->with(['employee.user', 'employee.position', 'employee.outlet']);
+
+        if ($this->filterOvertime) {
+            $query->where('overtime_hours', '>', 0);
+        }
+
+        return $query->orderBy('created_at', 'desc')->paginate(9);
+    }
+
+    public function getAllPendingCountProperty()
+    {
+        if (!$this->isAuthorized) {
+            return 0;
+        }
+        $roles = [];
+        if ($this->isSalesManager) {
+            $roles[] = 'manager';
+        }
+        if ($this->isHRD) {
+            $roles[] = 'hrd';
+        }
+        if (empty($roles)) {
+            $roles = ['manager', 'hrd'];
+        }
+        return Attendance::whereIn('pending_approver_role', $roles)->count();
+    }
+
+    public function getOvertimePendingCountProperty()
+    {
+        if (!$this->isAuthorized) {
+            return 0;
+        }
+        $roles = [];
+        if ($this->isSalesManager) {
+            $roles[] = 'manager';
+        }
+        if ($this->isHRD) {
+            $roles[] = 'hrd';
+        }
+        if (empty($roles)) {
+            $roles = ['manager', 'hrd'];
+        }
+        return Attendance::whereIn('pending_approver_role', $roles)->where('overtime_hours', '>', 0)->count();
+    }
+
+    public function approve($id)
+    {
+        $user = Auth::user();
+        if (!$user->hasAccess('approvals_attendance')) {
+            session()->flash('notify', ['message' => 'Anda tidak memiliki hak akses untuk menyetujui absensi.', 'type' => 'error']);
+            return;
+        }
+
+        $attendance = Attendance::findOrFail($id);
+        
+        $isHRD = ($user->role === 'DEP HRD');
+        $isSalesManager = ($user->role === 'DEP SALES MANAGER AREA');
+        
+        $canApprove = false;
+        if ($attendance->pending_approver_role === 'manager' && ($isSalesManager || (!$isSalesManager && !$isHRD))) {
+            $canApprove = true;
+        }
+        if ($attendance->pending_approver_role === 'hrd' && ($isHRD || (!$isSalesManager && !$isHRD))) {
+            $canApprove = true;
+        }
+
+        if ($canApprove) {
+            $attendance->proceedToNextWorkflowStep($user);
+            session()->flash('notify', ['message' => 'Absensi disetujui.', 'type' => 'success']);
+        } else {
+            session()->flash('notify', ['message' => 'Anda tidak berwenang memproses persetujuan tingkat ini.', 'type' => 'error']);
+        }
+    }
+
+    public function reject($id)
+    {
+        $user = Auth::user();
+        if (!$user->hasAccess('approvals_attendance')) {
+            session()->flash('notify', ['message' => 'Anda tidak memiliki hak akses untuk menolak absensi.', 'type' => 'error']);
+            return;
+        }
+
+        $attendance = Attendance::findOrFail($id);
+        
+        $isHRD = ($user->role === 'DEP HRD');
+        $isSalesManager = ($user->role === 'DEP SALES MANAGER AREA');
+        
+        $canReject = false;
+        if ($attendance->pending_approver_role === 'manager' && ($isSalesManager || (!$isSalesManager && !$isHRD))) {
+            $canReject = true;
+        }
+        if ($attendance->pending_approver_role === 'hrd' && ($isHRD || (!$isSalesManager && !$isHRD))) {
+            $canReject = true;
+        }
+
+        if ($canReject) {
+            $attendance->rejectWorkflow($user);
+            session()->flash('notify', ['message' => 'Absensi ditolak. Upah harian karyawan akan dihanguskan.', 'type' => 'error']);
+        } else {
+            session()->flash('notify', ['message' => 'Anda tidak berwenang memproses persetujuan tingkat ini.', 'type' => 'error']);
+        }
+    }
+
+    public function rejectOvertime($id)
+    {
+        $user = Auth::user();
+        if (!$user->hasAccess('approvals_attendance')) {
+            session()->flash('notify', ['message' => 'Anda tidak memiliki hak akses untuk menolak lembur.', 'type' => 'error']);
+            return;
+        }
+
+        $attendance = Attendance::findOrFail($id);
+        
+        $isHRD = ($user->role === 'DEP HRD');
+        $isSalesManager = ($user->role === 'DEP SALES MANAGER AREA');
+        
+        $canRejectOvertime = false;
+        if ($attendance->pending_approver_role === 'manager' && ($isSalesManager || (!$isSalesManager && !$isHRD))) {
+            $canRejectOvertime = true;
+        }
+        if ($attendance->pending_approver_role === 'hrd' && ($isHRD || (!$isSalesManager && !$isHRD))) {
+            $canRejectOvertime = true;
+        }
+
+        if ($canRejectOvertime) {
+            $originalNotes = $attendance->overtime_notes;
+            $originalHours = $attendance->overtime_hours;
+            $attendance->update([
+                'overtime_hours' => 0.0,
+                'overtime_notes' => '[Lembur Ditolak] (Asal: ' . $originalHours . ' Jam, Catatan: ' . $originalNotes . ')',
+            ]);
+            $attendance->proceedToNextWorkflowStep($user);
+            session()->flash('notify', ['message' => 'Absensi disetujui, tetapi pengajuan lembur ditolak.', 'type' => 'success']);
+        } else {
+            session()->flash('notify', ['message' => 'Anda tidak berwenang memproses persetujuan tingkat ini.', 'type' => 'error']);
+        }
+    }
+
+    public function render()
+    {
+        return view('livewire.manager.attendance-approval');
+    }
+}

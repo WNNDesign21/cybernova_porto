@@ -1,0 +1,143 @@
+================================================================================
+          CETAK BIRU (BLUEPRINT): PERBAIKAN BESAR ARSITEKTUR MSBCORE
+================================================================================
+Dokumen ini memuat rencana kerja lengkap untuk melakukan restrukturisasi total 
+dan pembersihan arsitektur sistem PT Mitra Subur Berkah Core. Penataan ini 
+menggunakan pendekatan Domain-Driven Design (DDD) atau Berbasis Fitur Bisnis 
+agar sistem sangat rapi, modular, aman, dan mudah dikembangkan.
+
+--------------------------------------------------------------------------------
+1. PEMBERSIHAN JAVASCRIPT & ASET (VITE PIPELINE)
+--------------------------------------------------------------------------------
+Memindahkan seluruh tag <script> inline dari file Blade HTML ke file JS eksternal 
+agar performa lebih cepat, kode rapi, dan bisa dimanfaatkan dengan caching Vite.
+
+Lokasi Folder Baru: resources/js/pages/
+*   resources/js/pages/financial-analysis.js (ApexCharts & tab finansial)
+*   resources/js/pages/daily-report-upload.js (Progress bar & antrean unggah POS)
+*   resources/js/pages/attendance-gps.js (Geolocation & geofencing radius absensi)
+*   resources/js/pages/payroll.js (Kalkulator slip gaji interaktif)
+
+Cara Pemanggilan di Blade:
+Menggunakan direktif @vite('resources/js/pages/[nama-file].js') di bagian bawah Blade.
+
+--------------------------------------------------------------------------------
+2. STRUKTUR FOLDER LIVEWIRE BARU (BERBASIS FITUR BISNIS / DOMAIN)
+--------------------------------------------------------------------------------
+Mengatur ulang letak Controller (app/Livewire/) dan View (resources/views/livewire/) 
+ke dalam folder fungsi bisnis (domain), bukan lagi dikelompokkan berdasarkan 
+aktor/role (Owner/Employee).
+
+A. Domain: Finance (Keuangan & Integrator POS)
+   *   Controller: app/Livewire/Finance/
+       - FinancialAnalysis.php (Laba Rugi & Buku Besar)
+       - DailyReportUpload.php (Unggah POS Otomax & IPOS)
+       - OtherIncomeUpload.php (Unggah Laba Tambahan)
+   *   View: resources/views/livewire/finance/
+       - financial-analysis.blade.php
+       - daily-report-upload.blade.php
+       - other-income-upload.blade.php
+
+B. Domain: Payroll (Penggajian & Slip)
+   *   Controller: app/Livewire/Payroll/
+       - PayrollSystem.php (Manajemen Gaji Bulanan)
+       - PayslipArchive.php (Arsip Slip Karyawan)
+   *   View: resources/views/livewire/payroll/
+       - payroll-system.blade.php
+       - payslip-archive.blade.php
+
+C. Domain: Attendance (Kehadiran & Shift)
+   *   Controller: app/Livewire/Attendance/
+       - AttendanceApproval.php (Persetujuan Absen oleh Manager/Owner)
+       - AttendanceRecap.php (Rekapitulasi Absensi)
+       - AttendanceForm.php (Form Absen Masuk/Keluar Karyawan)
+       - LeaveRequestForm.php (Form Cuti/Sakit Karyawan)
+       - ShiftManagement.php (Manajemen Jam Kerja/Shift)
+   *   View: resources/views/livewire/attendance/
+
+D. Domain: HumanResource (Organisasi Karyawan)
+   *   Controller: app/Livewire/HumanResource/
+       - EmployeeManagement.php (Manajemen Data Karyawan)
+       - EmployeeMutation.php (Mutasi & Promosi Jabatan)
+       - DepartmentManagement.php
+   *   View: resources/views/livewire/human-resource/
+
+E. Domain: Operational (Operasional Toko & Biaya)
+   *   Controller: app/Livewire/Operational/
+       - StockOpnameForm.php (Laporan Opname Kas Harian Toko)
+       - ExpenseApproval.php (Persetujuan Pengeluaran Biaya)
+       - ExpenseLimitManager.php (Batas Anggaran Toko)
+   *   View: resources/views/livewire/operational/
+
+F. Domain: Support (Pengaduan & Feedback)
+   *   Controller: app/Livewire/Support/
+       - ComplaintManagement.php (Inbox aduan karyawan)
+   *   View: resources/views/livewire/support/
+
+G. Domain: System (Konfigurasi Core & Hak Akses)
+   *   Controller: app/Livewire/System/
+       - SystemAccess.php (Pengaturan Otorisasi & Akses Halaman)
+       - UserManagement.php (Akun Pengguna)
+   *   View: resources/views/livewire/system/
+
+--------------------------------------------------------------------------------
+3. OPTIMASI LAYER KODE & EKSTRAKSI SERVICE (KODE DI ATAS 500 BARIS)
+--------------------------------------------------------------------------------
+Memisahkan logika perhitungan matematika rumit dan pembaca dokumen Excel keluar 
+dari Livewire Controller ke file Service khusus di app/Services/.
+
+A. Service Perhitungan Gaji & Keuangan
+   *   app/Services/PayrollCalculationService.php: Memindahkan seluruh rumus matematika 
+       gaji pokok, lembur jam, lembur libnas, denda keterlambatan, dan kasbon.
+   *   app/Services/FinancialReportService.php: Mengoptimalkan hitungan ringkasan 
+       Laba Kotor, HPP, Laba Bersih, dan Arus Kas.
+
+B. Service Parser Excel (Mengisolasi PhpSpreadsheet)
+   Folder Baru: app/Services/Excel/
+   *   app/Services/Excel/OtomaxImportService.php: Logika impor excel POS Otomax.
+   *   app/Services/Excel/IposImportService.php: Logika impor excel POS IPOS.
+   *   app/Services/Excel/OtherIncomeImportService.php: Logika impor excel Laba Lain.
+
+--------------------------------------------------------------------------------
+4. MEMECAH HELPER RAKSASA (app/Helpers/ShiftHelper.php)
+--------------------------------------------------------------------------------
+Membagi file ShiftHelper.php (1.100+ baris) menjadi 4 berkas helper terpisah 
+sesuai fungsinya (Single Responsibility):
+*   app/Helpers/OvertimeHelper.php (Lembur hari biasa)
+*   app/Helpers/HolidayHelper.php (Lembur hari libur nasional & tarif jam)
+*   app/Helpers/LatePenaltyHelper.php (Kalkulasi denda keterlambatan menit)
+*   app/Helpers/GpsHelper.php (Pencocokan radius koordinat GPS absensi)
+
+--------------------------------------------------------------------------------
+5. PERAPIAN DATABASE (MIGRATIONS & SEEDERS)
+--------------------------------------------------------------------------------
+*   Melakukan konsolidasi riwayat migrasi database lama yang salah ketik 
+    menjadi satu skema migrasi awal yang bersih di database/migrations/.
+*   Memecah file DatabaseSeeder.php agar data awal dimasukkan secara modular:
+    - RolePermissionSeeder.php (Hak Akses Awal)
+    - OutletSeeder.php (Data Toko/Cabang)
+    - ShiftSeeder.php (Jadwal Jam Kerja Awal)
+    - EmployeeSeeder.php (Data Karyawan Awal)
+
+--------------------------------------------------------------------------------
+6. INTEGRASI UNIT TESTING (tests/)
+--------------------------------------------------------------------------------
+Menyusun folder Feature Test dan Unit Test agar selaras dengan modul domain:
+*   tests/Feature/Finance/
+*   tests/Feature/Payroll/
+*   tests/Feature/Attendance/
+*   tests/Unit/Services/ (Menguji matematika perhitungan gaji & HPP agar aman)
+
+--------------------------------------------------------------------------------
+7. PEMISAHAN DEFINISI HARI MINGGU & LIBUR NASIONAL (PENTING BAGI PERUSAHAAN)
+--------------------------------------------------------------------------------
+Untuk mencegah kerugian finansial akibat pembayaran upah lembur ganda/spesial 
+di hari Minggu biasa, sistem wajib memisahkan hari Minggu dengan Libur Nasional:
+*   **Hari Minggu**: Diperlakukan sebagai hari kerja biasa / upah reguler (kecuali 
+    memang jatuh di tanggal merah hari libur nasional resmi).
+*   **Libur Nasional Resmi (SKB 3 Menteri)**: Hanya tanggal-tanggal ini yang berhak 
+    memicu upah lembur libur nasional dan menampilkan opsi shift "NAS".
+*   **Penyelarasan Kode**: Seluruh pengecekan `isRedDay` yang digunakan untuk 
+    perhitungan gaji, pencarian shift, dan filter dropdown diubah agar HANYA 
+    merujuk ke `isNationalHoliday($date)` dan mengabaikan `isWeekend($date)`.
+================================================================================

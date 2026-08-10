@@ -1,0 +1,78 @@
+# SPESIFIKASI DAN IMPLEMENTASI TEKNIS: TARGET OUTLET & ANALISIS KPI BULANAN
+
+Dokumen ini adalah patokan teknis bagi tim pengembang untuk mengimplementasikan fitur pengaturan target cabang dan kalkulasi pencapaian KPI bulanan/harian di aplikasi Mitra Subur.
+
+---
+
+## 1. STRUKTUR DATABASE BARU
+
+Kita akan membuat tabel baru bernama `outlet_targets` untuk menyimpan target bulanan yang diinput oleh tim Office.
+
+### Skema Tabel: `outlet_targets`
+| Nama Kolom | Tipe Data | Deskripsi |
+| :--- | :--- | :--- |
+| `id` | BigInt (PK) | Auto increment ID. |
+| `outlet_id` | Foreign Key | Relasi ke tabel `outlets.id` (on delete cascade). |
+| `target_month` | Date | Ditulis dalam tanggal pertama setiap bulan (Contoh: `2026-04-01`). |
+| `target_otomax` | Decimal (15,2) | Baseline nominal target Otomax bulanan. |
+| `growth_otomax` | Decimal (5,2) | Persentase rencana kenaikan target Otomax (Contoh: `15.00` untuk 15%). |
+| `target_ipos` | Decimal (15,2) | Baseline nominal target IPOS bulanan. |
+| `growth_ipos` | Decimal (5,2) | Persentase rencana kenaikan target IPOS (Contoh: `18.00` untuk 18%). |
+| `target_tarik_tunai`| Decimal (15,2) | Baseline nominal target Tarik Tunai bulanan. |
+| `growth_tarik_tunai`| Decimal (5,2) | Persentase rencana kenaikan target Tarik Tunai (Contoh: `14.00` untuk 14%). |
+| `employee_count` | Integer | Jumlah karyawan aktif di outlet pada bulan tersebut untuk pembagian target KPI. |
+| `created_at` | Timestamp | Waktu pembuatan record. |
+| `updated_at` | Timestamp | Waktu pembaruan record. |
+
+*Unique Key Constraint:* `outlet_id` + `target_month` (Mencegah duplikasi target pada outlet yang sama di bulan yang sama).
+
+---
+
+## 2. LOGIKA PERHITUNGAN SISTEM (PHP / LARAVEL)
+
+### A. Rata-rata Penjualan Q-1 (3 Bulan Sebelumnya)
+Untuk mempermudah manajemen saat mengisi target baru, sistem akan merekomendasikan baseline dasar otomatis dengan mencari rata-rata data riil penjualan 3 bulan ke belakang dari tanggal yang dipilih:
+```php
+$targetMonth = Carbon::parse($selectedDate);
+$threeMonthsAgo = $targetMonth->copy()->subMonths(3);
+
+// Contoh query menghitung rata-rata riil omset outlet per bulan untuk 3 bulan ke belakang
+$averageOtomax = \DB::table('daily_reports')
+    ->where('outlet_id', $outletId)
+    ->whereBetween('report_date', [$threeMonthsAgo->startOfMonth()->toDateString(), $targetMonth->copy()->subMonth()->endOfMonth()->toDateString()])
+    ->sum('otomax_revenue') / 3;
+```
+
+### B. Rumus Target Harian Efektif per Jenis Penjualan
+Nominal harian dihitung berdasarkan jumlah hari kalender berjalan (`daysInMonth`):
+$$Target\_Harian\_Efektif\_Otomax = \frac{target\_otomax \times (1 + \frac{growth\_otomax}{100})}{DaysInMonth}$$
+
+*Contoh Kasus (April - 30 hari):*
+* target_otomax = 5.000.000, growth_otomax = 15%
+* Target Bulanan Efektif = $5.000.000 \times 1.15 = 5.750.000$
+* Target Harian Efektif = $5.750.000 / 30 = 191.666,67$ per hari.
+
+*Contoh Kasus (Mei - 31 hari):*
+* Target Harian Efektif = $5.750.000 / 31 = 185.483,87$ per hari.
+
+---
+
+## 3. ANTARMUKA (USER INTERFACE) MENUS
+
+### A. Menu Pengaturan Target Cabang (CRUD)
+* **Lokasi Router**: `/owner/outlet-targets` (Menggunakan Livewire Component: `App\Livewire\Owner\OutletTargetManagement`).
+* **Fitur**:
+  * Pilihan Filter Bulan & Tahun.
+  * Form input data baru untuk setiap cabang yang ada.
+  * Auto-fill target baseline dasar (menggunakan tombol "Rekomendasikan Baseline" yang mengambil rata-rata 3 bulan ke belakang).
+  * Validasi input: Kolom persen kenaikan tidak boleh bernilai negatif; nominal target wajib numerik positif.
+
+### B. Integrasi Dashboard Analisis KPI
+* Menyajikan grafik perbandingan harian antara **Pencapaian Omset Riil** dengan **Target Harian Efektif**.
+* **Kalkulasi KPI Karyawan Toko**:
+  $$Target\_Individu\_Per\_Karyawan = \frac{Total\_Target\_Harian\_Efektif}{employee\_count}$$
+  Sistem akan menampilkan tabel performa karyawan yang memuat:
+  * Nama Karyawan
+  * Target Individu
+  * Pencapaian Riil (Rata-rata omset toko dibagi jumlah staff aktif hari itu)
+  * Persentase Pencapaian (KPI %)

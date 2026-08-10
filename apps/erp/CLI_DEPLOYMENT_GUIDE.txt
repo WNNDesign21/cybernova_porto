@@ -1,0 +1,37 @@
+================================================================================
+PANDUAN EKSEKUSI IMPORT DATA POS (IPOS, OTOMAX, TARIK TUNAI) VIA CLI & GIT RUNNER
+================================================================================
+
+Ketika Anda ingin mengimpor data transaksi POS (IPOS, OtomaX, atau Tarik Tunai)
+menggunakan CLI dan otomatis berjalan di server melalui Git Runner, kirimkan
+instruksi dengan format berikut agar saya langsung paham alurnya tanpa berbelit-belit:
+
+--------------------------------------------------------------------------------
+FORMAT INSTRUKSI:
+"Import file [Jenis Laporan] periode [Bulan Tahun] melalui CLI & Git Runner. 
+File excel berada di: [Path File Excel di Workspace]
+Gunakan skema Delete-and-Recreate."
+--------------------------------------------------------------------------------
+
+CONTOH INSTRUKSI YANG SANGAT JELAS:
+"Import file OtomaX periode Januari 2026 melalui CLI & Git Runner.
+File excel berada di: Kelengkapan Data\OtomaX\01. DATA PENJUALAN TRX JANUARI 2026.xlsx
+Gunakan skema Delete-and-Recreate."
+
+================================================================================
+APA YANG AKAN SAYA (AI) LAKUKAN KETIKA MENERIMA PERINTAH TERSEBUT:
+================================================================================
+1. MEMVERIFIKASI FILE EXCEL:
+   - Memastikan file excel tersebut terlacak oleh Git (tidak ter-gitignore).
+   
+2. MEMBUAT/MENYESUAIKAN SKRIP CLI (di folder `scratch/`):
+   - Menulis skrip PHP mandiri/Command Artisan dengan setelan memori yang aman (`ini_set('memory_limit', '2048M')`).
+   - Menghapus data lama terlebih dahulu (`delete()`) untuk seluruh tanggal transaksi di file tersebut agar tidak duplikat dan memperbarui timestamp `created_at`.
+   - Mengimpor data transaksi baru & membangun kembali `SalesSummary` (rekap target/cabang) dengan logic historis penugasan outlet karyawan yang aktif saat tanggal transaksi (`getOutletIdForDate($date)`).
+
+3. DAFTARKAN KE GIT RUNNER workflow (`.github/workflows/deploy.yml`):
+   - Menambahkan step di pipeline deployment untuk mengeksekusi skrip CLI tersebut di server Windows target.
+   - Menggunakan error handling Powershell (`if ($lastexitcode -ne 0) { throw "..." }`) agar runner mendeteksi kegagalan eksekusi skrip.
+
+4. PUSH KE REPOSITORI:
+   - Melakukan `git add`, `git commit`, dan `git push` untuk file excel, skrip CLI, dan perubahan workflow `deploy.yml` secara bersamaan untuk memicu runner server produksi mengeksekusi migrasi otomatis.

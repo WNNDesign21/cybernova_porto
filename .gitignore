@@ -1,0 +1,64 @@
+# Go binaries
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+cybernova-app
+cybernova-app.exe
+
+# Go test binaries
+*.test
+
+# Go build cache
+/tmp/
+
+# Environment files (sensitive!)
+.env
+*.env.local
+*.env.production
+
+# Go module download cache
+vendor/
+
+# IDE & Editor configs
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# Log files
+*.log
+logs/
+
+# Uploads (user-generated content)
+public/uploads/*
+!public/uploads/.gitkeep
+
+# Scratch / temporary dev files
+scratch/*.php
+scratch/*.sql
+scratch/*.json
+!scratch/.gitkeep
+
+# Laravel / PHP (apps/erp)
+apps/erp/vendor/
+apps/erp/.env
+apps/erp/storage/logs/
+apps/erp/storage/framework/cache/
+apps/erp/storage/framework/sessions/
+apps/erp/storage/framework/views/
+apps/erp/bootstrap/cache/
+apps/erp/node_modules/
+apps/erp/public/hot
+apps/erp/public/storage
+
+# Node modules (if any)
+node_modules/
+
+# Gemini / AI agent internal files
+.gemini/
+.agents/

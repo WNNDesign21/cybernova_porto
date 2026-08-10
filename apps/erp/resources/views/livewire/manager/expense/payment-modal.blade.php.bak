@@ -1,0 +1,63 @@
+    <!-- Payment Upload & Text Modal -->
+    @if($showPaymentModal)
+    <div class="fixed inset-0 z-[60] overflow-y-auto flex items-start sm:items-center justify-center p-4" x-data>
+        <!-- Backdrop -->
+        <div class="fixed inset-0 bg-slate-950/45 backdrop-blur-sm transition-opacity animate-in fade-in duration-200" wire:click="$set('showPaymentModal', false)"></div>
+
+        <!-- Modal Wrapper -->
+        <div class="relative bg-white rounded-3xl shadow-2xl border border-slate-100 w-full max-w-md my-auto overflow-hidden flex flex-col transform transition-all animate-in fade-in zoom-in-95 duration-200">
+            <!-- Header -->
+            <div class="px-6 py-5 border-b border-slate-100 flex items-center justify-between">
+                <div>
+                    <h3 class="text-base font-black text-slate-800 tracking-tight">Kirim Bukti & Simpan</h3>
+                    <p class="text-xs font-bold text-slate-400 mt-0.5">Unggah foto bukti transfer atau masukkan keterangan teks.</p>
+                </div>
+                <button type="button" wire:click="$set('showPaymentModal', false)" class="text-slate-400 hover:text-slate-600 bg-slate-50 hover:bg-slate-100 p-2 rounded-xl transition-all cursor-pointer">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+            </div>
+
+            <!-- Body -->
+            <div class="p-6 space-y-4">
+                <!-- Option 1: File Upload -->
+                <div class="space-y-1.5">
+                    <label class="block text-[10px] font-black text-slate-400 uppercase tracking-widest">Opsi A: Unggah Gambar Bukti Transfer</label>
+                    <input type="file" wire:model="paymentProof" class="block w-full text-xs text-slate-500">
+                    <div wire:loading wire:target="paymentProof" class="text-xs font-bold text-blue-600 mt-1">
+                        Mengunggah berkas...
+                    </div>
+                </div>
+
+                <!-- Divider -->
+                <div class="relative flex py-2 items-center">
+                    <div class="flex-grow border-t border-slate-100"></div>
+                    <span class="flex-shrink mx-4 text-[9px] font-black text-slate-300 uppercase tracking-widest">ATAU</span>
+                    <div class="flex-grow border-t border-slate-100"></div>
+                </div>
+
+                <!-- Option 2: Text Description -->
+                <div class="space-y-1.5">
+                    <label class="block text-[10px] font-black text-slate-400 uppercase tracking-widest">Opsi B: Tulis Keterangan Bukti Transfer</label>
+                    <textarea wire:model="paymentText" placeholder="Contoh: Transfer via BCA ke Mandiri Karyawan Sukses..." rows="3"
+                              class="w-full bg-slate-50 border border-slate-200 focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-500/10 p-3 rounded-xl text-xs font-semibold outline-none transition-all text-slate-800 placeholder-slate-400"></textarea>
+                </div>
+
+                @error('paymentProof') 
+                    <span class="text-xs text-red-500 font-bold block mt-1">{{ $message }}</span> 
+                @enderror
+            </div>
+
+            <!-- Footer -->
+            <div class="px-6 py-4 border-t border-slate-100 bg-slate-50 flex items-center justify-end gap-2">
+                <button type="button" wire:click="$set('showPaymentModal', false)"
+                        class="px-4 py-2 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 rounded-xl text-xs font-bold transition-all cursor-pointer">
+                    Batal
+                </button>
+                <button type="button" wire:click="paySingle({{ $selectedExpenseId }})" wire:loading.attr="disabled"
+                        class="px-5 py-2 bg-emerald-500 hover:bg-emerald-600 text-white rounded-xl text-xs font-black transition-all cursor-pointer shadow-md shadow-emerald-500/10">
+                    Kirim & Simpan
+                </button>
+            </div>
+        </div>
+    </div>
+    @endif

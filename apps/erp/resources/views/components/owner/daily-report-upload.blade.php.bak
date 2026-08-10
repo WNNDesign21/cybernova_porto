@@ -1,0 +1,582 @@
+<?php
+
+namespace App\Livewire\Owner;
+
+use Livewire\Component;
+use Livewire\WithFileUploads;
+use Maatwebsite\Excel\Facades\Excel;
+use App\Models\DailySalesReport;
+use App\Models\DailySalesItem;
+use Illuminate\Support\Facades\DB;
+use Carbon\Carbon;
+use Livewire\Attributes\Computed;
+
+new class extends Component {
+    use WithFileUploads;
+
+    public $reportFile;
+    public $reportDate;
+    public $previewData = [];
+    public $totalAmount = 0;
+    public $totalQty = 0;
+    public $isProcessing = false;
+
+    public function mount()
+    {
+        $this->reportDate = now()->format('Y-m-d');
+    }
+
+    public function updatedReportFile()
+    {
+        $this->validate([
+            'reportFile' => 'required|file|mimes:xls,xlsx,csv|max:10240',
+        ]);
+
+        $this->parsePreview();
+    }
+
+    public function parsePreview()
+    {
+        $this->isProcessing = true;
+        
+        $filename = $this->reportFile->getClientOriginalName();
+        
+        // Cek apakah file dengan nama yang sama sudah pernah diupload
+        $existingFile = DailySalesReport::where('filename', $filename)->first();
+        if ($existingFile) {
+            session()->flash('error', "File '{$filename}' sudah pernah berhasil di-upload sebelumnya untuk Laporan Tanggal " . \Carbon\Carbon::parse($existingFile->date)->format('d F Y') . ".");
+            $this->reset(['previewData', 'totalAmount', 'totalQty', 'reportFile']);
+            $this->isProcessing = false;
+            return;
+        }
+        
+        try {
+            $array = Excel::toArray(new class implements \Maatwebsite\Excel\Concerns\ToArray {
+                public function array(array $array) { return $array; }
+            }, $this->reportFile->getRealPath());
+            
+            $rows = $array[0] ?? [];
+            $header = $rows[0] ?? [];
+            
+            // Detect format
+            $isTrxx = false;
+            $inboxColIndex = -1;
+            $ketColIndex = -1;
+            $priceColIndex = -1;
+            $produkColIndex = -1;
+            $dateColIndex = -1;
+            
+            foreach ($header as $idx => $colName) {
+                $colClean = strtolower(trim($colName));
+                if ($colClean === 'pesan inbox') {
+                    $isTrxx = true;
+                    $inboxColIndex = $idx;
+                } elseif ($colClean === 'keterangan') {
+                    $ketColIndex = $idx;
+                } elseif ($colClean === 'hrg. jual') {
+                    $priceColIndex = $idx;
+                } elseif ($colClean === 'produk') {
+                    $produkColIndex = $idx;
+                } elseif ($colClean === 'tgl. entri') {
+                    $dateColIndex = $idx;
+                }
+            }
+            
+            $dataRows = array_slice($rows, 1);
+            
+            $this->totalQty = 0;
+            $this->totalAmount = 0;
+            $this->previewData = [];
+            
+            $inferredDate = null;
+            if ($isTrxx && $dateColIndex !== -1 && isset($dataRows[0][$dateColIndex])) {
+                try {
+                    $inferredDate = Carbon::parse($dataRows[0][$dateColIndex])->format('Y-m-d');
+                } catch (\Exception $e) {}
+            }
+            
+            // Try filename pattern
+            if (preg_match('/TGL (\d{2}-\d{2}-\d{4})/i', $filename, $matches)) {
+                $this->reportDate = Carbon::createFromFormat('d-m-Y', $matches[1])->format('Y-m-d');
+            } elseif (preg_match('/TRXX\s+(\d{1,2})\s+([a-zA-Z]+)/i', $filename, $matches)) {
+                try {
+                    $day = $matches[1];
+                    $monthStr = $matches[2];
+                    $inferredDate = Carbon::parse("$day $monthStr")->format('Y-m-d');
+                } catch (\Exception $e) {}
+            }
+            
+            if ($inferredDate) {
+                $this->reportDate = $inferredDate;
+            }
+            
+            $previewCount = 0;
+            foreach ($dataRows as $row) {
+                if ($isTrxx) {
+                    $inboxText = $inboxColIndex !== -1 ? ($row[$inboxColIndex] ?? '') : '';
+                    $ketText = $ketColIndex !== -1 ? ($row[$ketColIndex] ?? '') : '';
+                    $price = $priceColIndex !== -1 ? (float)($row[$priceColIndex] ?? 0) : 0;
+                    
+                    $empCode = null;
+                    if (preg_match('/(?:ms|mst|mz)(\d+)/i', $inboxText, $m)) {
+                        $empCode = 'MS' . str_pad($m[1], 3, '0', STR_PAD_LEFT);
+                    } elseif (preg_match('/(?:ms|mst|mz)(\d+)/i', $ketText, $m)) {
+                        $empCode = 'MS' . str_pad($m[1], 3, '0', STR_PAD_LEFT);
+                    }
+                    
+                    if ($empCode) {
+                        $this->totalQty += 1;
+                        $this->totalAmount += $price;
+                        
+                        if ($previewCount < 50) {
+                            $this->previewData[] = [
+                                0 => $empCode,
+                                1 => 'Karyawan ' . $empCode,
+                                2 => $row[$produkColIndex] ?? '-',
+                                3 => 'TRXX',
+                                4 => 'TRXX',
+                                5 => 1,
+                                6 => $price,
+                            ];
+                            $previewCount++;
+                        }
+                    }
+                } else {
+                    if (count($row) >= 7 && !empty($row[0])) {
+                        $this->totalQty += (int) $row[5];
+                        $this->totalAmount += (float) $row[6];
+                        
+                        if ($previewCount < 50) {
+                            $this->previewData[] = $row;
+                            $previewCount++;
+                        }
+                    }
+                }
+            }
+            
+        } catch (\Exception $e) {
+            session()->flash('error', 'Gagal membaca file Excel. Pastikan format sesuai: ' . $e->getMessage());
+            $this->reset(['previewData', 'totalAmount', 'totalQty', 'reportFile']);
+        }
+        
+        $this->isProcessing = false;
+    }
+
+    public function saveReport()
+    {
+        $this->validate([
+            'reportDate' => 'required|date',
+            'reportFile' => 'required|file',
+        ]);
+
+        // Check if report with the same filename already exists
+        $existing = DailySalesReport::where('filename', $this->reportFile->getClientOriginalName())->first();
+        if ($existing) {
+            session()->flash('error', 'Laporan dengan nama file ini sudah diupload!');
+            return;
+        }
+
+        DB::beginTransaction();
+        try {
+            $array = Excel::toArray(new class implements \Maatwebsite\Excel\Concerns\ToArray {
+                public function array(array $array) { return $array; }
+            }, $this->reportFile->getRealPath());
+            
+            $rows = $array[0] ?? [];
+            $header = $rows[0] ?? [];
+            
+            // Detect format
+            $isTrxx = false;
+            $inboxColIndex = -1;
+            $ketColIndex = -1;
+            $priceColIndex = -1;
+            $produkColIndex = -1;
+            
+            foreach ($header as $idx => $colName) {
+                $colClean = strtolower(trim($colName));
+                if ($colClean === 'pesan inbox') {
+                    $isTrxx = true;
+                    $inboxColIndex = $idx;
+                } elseif ($colClean === 'keterangan') {
+                    $ketColIndex = $idx;
+                } elseif ($colClean === 'hrg. jual') {
+                    $priceColIndex = $idx;
+                } elseif ($colClean === 'produk') {
+                    $produkColIndex = $idx;
+                }
+            }
+            
+            $dataRows = array_slice($rows, 1);
+            
+            $report = DailySalesReport::create([
+                'date' => $this->reportDate,
+                'filename' => $this->reportFile->getClientOriginalName(),
+                'total_qty' => $this->totalQty,
+                'total_amount' => $this->totalAmount,
+                'status' => 'uploaded',
+            ]);
+            
+            $items = [];
+            $employees = \App\Models\Employee::with('user')->get()->keyBy('employee_code');
+            
+            foreach ($dataRows as $row) {
+                if ($isTrxx) {
+                    $inboxText = $inboxColIndex !== -1 ? ($row[$inboxColIndex] ?? '') : '';
+                    $ketText = $ketColIndex !== -1 ? ($row[$ketColIndex] ?? '') : '';
+                    $price = $priceColIndex !== -1 ? (float)($row[$priceColIndex] ?? 0) : 0;
+                    
+                    $empCode = null;
+                    if (preg_match('/(?:ms|mst|mz)(\d+)/i', $inboxText, $m)) {
+                        $empCode = 'MS' . str_pad($m[1], 3, '0', STR_PAD_LEFT);
+                    } elseif (preg_match('/(?:ms|mst|mz)(\d+)/i', $ketText, $m)) {
+                        $empCode = 'MS' . str_pad($m[1], 3, '0', STR_PAD_LEFT);
+                    }
+                    
+                    if ($empCode) {
+                        $emp = $employees->get($empCode);
+                        $salesName = $emp && $emp->user ? $emp->user->name : 'Karyawan ' . $empCode;
+                        
+                        $items[] = [
+                            'daily_sales_report_id' => $report->id,
+                            'sales_code' => $empCode,
+                            'sales_name' => $salesName,
+                            'item_name' => $row[$produkColIndex] ?? '-',
+                            'type' => 'TRXX',
+                            'category' => 'TRXX',
+                            'quantity' => 1,
+                            'amount' => $price,
+                            'created_at' => now(),
+                            'updated_at' => now(),
+                        ];
+                    }
+                } else {
+                    if (count($row) >= 7 && !empty($row[0])) {
+                        $items[] = [
+                            'daily_sales_report_id' => $report->id,
+                            'sales_code' => $row[0],
+                            'sales_name' => $row[1],
+                            'item_name' => $row[2],
+                            'type' => $row[3],
+                            'category' => $row[4],
+                            'quantity' => (int) $row[5],
+                            'amount' => (float) $row[6],
+                            'created_at' => now(),
+                            'updated_at' => now(),
+                        ];
+                    }
+                }
+            }
+            
+            // Chunk inserts for large data
+            foreach (array_chunk($items, 500) as $chunk) {
+                DailySalesItem::insert($chunk);
+            }
+            
+            // Recalculate and update SalesSummary for all affected employees on this date
+            $affectedCodes = array_unique(array_column($items, 'sales_code'));
+            
+            $recalculated = DailySalesItem::whereIn('sales_code', $affectedCodes)
+                ->whereHas('report', function($q) {
+                    $q->whereDate('date', $this->reportDate);
+                })
+                ->select('sales_code', DB::raw('SUM(quantity) as total_qty'), DB::raw('SUM(amount) as total_amount'))
+                ->groupBy('sales_code')
+                ->get();
+                
+            $employeesList = \App\Models\Employee::whereIn('employee_code', $affectedCodes)->get()->keyBy('employee_code');
+            $summaryInserts = [];
+            
+            $formattedDate = Carbon::parse($this->reportDate)->format('Y-m-d');
+            foreach ($recalculated as $rowRec) {
+                $emp = $employeesList->get($rowRec->sales_code);
+                if ($emp) {
+                    $summaryInserts[] = [
+                        'date' => $formattedDate,
+                        'employee_id' => $emp->id,
+                        'outlet_id' => $emp->outlet_id,
+                        'total_qty' => (int) $rowRec->total_qty,
+                        'total_amount' => (float) $rowRec->total_amount,
+                        'created_at' => now(),
+                        'updated_at' => now(),
+                    ];
+                }
+            }
+            
+            if (!empty($summaryInserts)) {
+                \App\Models\SalesSummary::upsert(
+                    $summaryInserts,
+                    ['date', 'employee_id'],
+                    ['total_qty', 'total_amount', 'updated_at']
+                );
+            }
+            
+            DB::commit();
+            session()->flash('success', 'Laporan berhasil disimpan! ('.count($items).' baris data tersimpan, '.count($summaryInserts).' ringkasan diperbarui)');
+            $this->reset(['reportFile', 'previewData', 'totalAmount', 'totalQty']);
+            $this->reportDate = now()->format('Y-m-d');
+            
+        } catch (\Exception $e) {
+            DB::rollBack();
+            session()->flash('error', 'Terjadi kesalahan saat menyimpan: ' . $e->getMessage());
+        }
+    }
+
+    public function deleteReport($id)
+    {
+        $report = DailySalesReport::find($id);
+        if (!$report) return;
+
+        DB::beginTransaction();
+        try {
+            $reportDate = Carbon::parse($report->date)->format('Y-m-d');
+
+            // Hapus detail items untuk report ini
+            DailySalesItem::where('daily_sales_report_id', $report->id)->delete();
+            
+            // Hapus report utama
+            $report->delete();
+
+            // Hitung ulang semua ringkasan penjualan untuk tanggal tersebut
+            $recalculated = DailySalesItem::whereHas('report', function($q) use ($reportDate) {
+                    $q->whereDate('date', $reportDate);
+                })
+                ->select('sales_code', DB::raw('SUM(quantity) as total_qty'), DB::raw('SUM(amount) as total_amount'))
+                ->groupBy('sales_code')
+                ->get();
+                
+            // Hapus summary lama untuk tanggal tersebut
+            \App\Models\SalesSummary::whereDate('date', $reportDate)->delete();
+
+            if ($recalculated->isNotEmpty()) {
+                $affectedCodes = $recalculated->pluck('sales_code')->toArray();
+                $employeesList = \App\Models\Employee::whereIn('employee_code', $affectedCodes)->get()->keyBy('employee_code');
+                
+                $summaryInserts = [];
+                foreach ($recalculated as $rowRec) {
+                    $emp = $employeesList->get($rowRec->sales_code);
+                    if ($emp) {
+                        $summaryInserts[] = [
+                            'date' => $reportDate,
+                            'employee_id' => $emp->id,
+                            'outlet_id' => $emp->outlet_id,
+                            'total_qty' => (int) $rowRec->total_qty,
+                            'total_amount' => (float) $rowRec->total_amount,
+                            'created_at' => now(),
+                            'updated_at' => now(),
+                        ];
+                    }
+                }
+                
+                if (!empty($summaryInserts)) {
+                    \App\Models\SalesSummary::upsert(
+                        $summaryInserts,
+                        ['date', 'employee_id'],
+                        ['total_qty', 'total_amount', 'updated_at']
+                    );
+                }
+            }
+
+            DB::commit();
+            session()->flash('success', 'Riwayat Laporan tanggal ' . \Carbon\Carbon::parse($reportDate)->format('d F Y') . ' berhasil di-rollback dan data dihapus bersih.');
+        } catch (\Exception $e) {
+            DB::rollBack();
+            session()->flash('error', 'Gagal melakukan rollback: ' . $e->getMessage());
+        }
+    }
+
+    #[Computed]
+    public function uploadHistory()
+    {
+        return DailySalesReport::orderBy('date', 'desc')->get();
+    }
+};
+?>
+
+<div style="font-family: 'Instrument Sans', sans-serif; color: #1e293b;">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+        <div>
+            <h2 style="font-size: 1.5rem; font-weight: 800; margin: 0; color: #0f172a;">Upload Daily Sales Report</h2>
+            <p style="color: #64748b; font-size: 0.9rem; margin-top: 0.25rem;">Unggah file Excel laporan penjualan harian dari mesin POS.</p>
+        </div>
+    </div>
+
+    @if (session()->has('success'))
+        <div style="background: #ecfdf5; color: #065f46; padding: 1rem; border-radius: 12px; margin-bottom: 1.5rem; font-weight: 600; font-size: 0.85rem; border: 1px solid #10b981; display: flex; align-items: center; gap: 0.5rem;">
+            <svg style="width: 1.25rem; height: 1.25rem;" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+            {{ session('success') }}
+        </div>
+    @endif
+
+    @if (session()->has('error'))
+        <div style="background: #fef2f2; color: #991b1b; padding: 1rem; border-radius: 12px; margin-bottom: 1.5rem; font-weight: 600; font-size: 0.85rem; border: 1px solid #ef4444; display: flex; align-items: center; gap: 0.5rem;">
+            <svg style="width: 1.25rem; height: 1.25rem;" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+            {{ session('error') }}
+        </div>
+    @endif
+
+    <div style="display: grid; grid-template-columns: 1fr 300px; gap: 2rem;">
+        <!-- Left Column: Upload Zone & Preview -->
+        <div>
+            <!-- Upload Box -->
+            <div x-data="{ isDropping: false }" 
+                 @dragover.prevent="isDropping = true" 
+                 @dragleave.prevent="isDropping = false" 
+                 @drop.prevent="isDropping = false"
+                 style="position: relative; border: 2px dashed #cbd5e1; border-radius: 16px; padding: 3rem 2rem; text-align: center; transition: all 0.3s; margin-bottom: 2rem;"
+                 :style="{ backgroundColor: isDropping ? '#eff6ff' : 'white', borderColor: isDropping ? '#3b82f6' : '#cbd5e1' }">
+                
+                <input type="file" wire:model="reportFile" id="reportFile" style="position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; z-index: 20;">
+                
+                <div style="display: flex; flex-direction: column; align-items: center; gap: 1rem; pointer-events: none;">
+                    <div style="padding: 1rem; border-radius: 50%; color: #3b82f6;" :style="{ backgroundColor: isDropping ? '#dbeafe' : '#f1f5f9' }">
+                        <svg style="width: 2rem; height: 2rem;" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path></svg>
+                    </div>
+                    <div>
+                        <h3 style="font-size: 1.1rem; font-weight: 700; margin: 0; color: #0f172a;">Drag & Drop File Excel</h3>
+                        <p style="color: #64748b; font-size: 0.85rem; margin-top: 0.25rem;">atau klik untuk memilih file dari komputer Anda (Maks: 10MB)</p>
+                    </div>
+                </div>
+
+                <div wire:loading.flex wire:target="reportFile" style="position: absolute; inset: 0; background: rgba(255,255,255,0.9); border-radius: 14px; flex-direction: column; align-items: center; justify-content: center; z-index: 10;">
+                    <svg class="animate-spin" style="width: 2rem; height: 2rem; color: #3b82f6; margin-bottom: 0.5rem;" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
+                    <span style="font-weight: 700; color: #3b82f6; font-size: 0.85rem;">Memproses File...</span>
+                </div>
+            </div>
+
+            <!-- Preview Table -->
+            @if(count($previewData) > 0)
+            <div style="background: white; border-radius: 16px; border: 1px solid #e2e8f0; overflow: hidden;">
+                <div style="padding: 1rem 1.5rem; border-bottom: 1px solid #e2e8f0; background: #f8fafc;">
+                    <h3 style="margin: 0; font-size: 1rem; font-weight: 700; color: #0f172a;">Data Preview (Top 50 Rows)</h3>
+                </div>
+                <div style="overflow-x: auto;">
+                    <table style="width: 100%; border-collapse: collapse; text-align: left; font-size: 0.8rem;">
+                        <thead>
+                            <tr style="background: #f8fafc; border-bottom: 1px solid #e2e8f0; color: #64748b;">
+                                <th style="padding: 0.75rem 1.5rem; font-weight: 700;">Sales</th>
+                                <th style="padding: 0.75rem 1.5rem; font-weight: 700;">Item</th>
+                                <th style="padding: 0.75rem 1.5rem; font-weight: 700;">Kategori</th>
+                                <th style="padding: 0.75rem 1.5rem; font-weight: 700; text-align: right;">Qty</th>
+                                <th style="padding: 0.75rem 1.5rem; font-weight: 700; text-align: right;">Nilai (Rp)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach($previewData as $row)
+                                @if(count($row) >= 7 && !empty($row[0]))
+                                <tr style="border-bottom: 1px solid #f1f5f9;">
+                                    <td style="padding: 0.75rem 1.5rem;">
+                                        <div style="font-weight: 700; color: #1e293b;">{{ $row[1] ?? '-' }}</div>
+                                        <div style="font-size: 0.7rem; color: #94a3b8;">{{ $row[0] ?? '-' }}</div>
+                                    </td>
+                                    <td style="padding: 0.75rem 1.5rem; font-weight: 500; color: #475569;">{{ $row[2] ?? '-' }}</td>
+                                    <td style="padding: 0.75rem 1.5rem; color: #64748b;">{{ $row[4] ?? '-' }}</td>
+                                    <td style="padding: 0.75rem 1.5rem; text-align: right; font-weight: 700;">{{ $row[5] ?? 0 }}</td>
+                                    <td style="padding: 0.75rem 1.5rem; text-align: right; font-weight: 700; color: #0f172a;">{{ number_format((float)($row[6] ?? 0), 0, ',', '.') }}</td>
+                                </tr>
+                                @endif
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            @endif
+        </div>
+
+        <!-- Right Column: Verification & Action -->
+        <div>
+            <div style="background: white; padding: 1.5rem; border-radius: 16px; border: 1px solid #e2e8f0; position: sticky; top: 5.5rem;">
+                <h3 style="margin: 0 0 1.5rem 0; font-size: 1rem; font-weight: 800; color: #0f172a; display: flex; align-items: center; gap: 0.5rem;">
+                    <svg style="width: 1.2rem; height: 1.2rem; color: #3b82f6;" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                    Verifikasi Data
+                </h3>
+
+                <div style="display: flex; flex-direction: column; gap: 1rem; margin-bottom: 1.5rem;">
+                    <div>
+                        <label style="display: block; font-size: 0.75rem; font-weight: 700; color: #64748b; margin-bottom: 0.5rem; text-transform: uppercase;">Tanggal Laporan</label>
+                        <input type="date" wire:model="reportDate" style="width: 100%; padding: 0.6rem 1rem; border-radius: 8px; border: 1px solid #cbd5e1; font-family: inherit; font-size: 0.9rem; font-weight: 600; outline: none;">
+                    </div>
+                    
+                    <div style="background: #f8fafc; padding: 1rem; border-radius: 8px; border: 1px solid #e2e8f0;">
+                        <div style="font-size: 0.7rem; font-weight: 700; color: #64748b; text-transform: uppercase;">Total Transaksi / Qty</div>
+                        <div style="font-size: 1.5rem; font-weight: 900; color: #0f172a;">{{ number_format($totalQty, 0, ',', '.') }} <span style="font-size: 0.9rem; color: #94a3b8; font-weight: 600;">Items</span></div>
+                    </div>
+
+                    <div style="background: linear-gradient(135deg, #10b981 0%, #059669 100%); padding: 1rem; border-radius: 8px; color: white;">
+                        <div style="font-size: 0.7rem; font-weight: 700; opacity: 0.8; text-transform: uppercase;">Total Revenue (Rp)</div>
+                        <div style="font-size: 1.5rem; font-weight: 900;">{{ number_format($totalAmount, 0, ',', '.') }}</div>
+                    </div>
+                </div>
+
+                @if($reportFile && count($previewData) > 0)
+                    <button wire:click="saveReport" wire:loading.attr="disabled" style="width: 100%; background: #0f172a; color: white; border: none; padding: 1rem; border-radius: 12px; font-weight: 800; font-size: 0.95rem; cursor: pointer; transition: all 0.2s; display: flex; justify-content: center; align-items: center; gap: 0.5rem;" onmouseover="this.style.background='#1e293b'" onmouseout="this.style.background='#0f172a'">
+                        <span wire:loading.remove wire:target="saveReport">Simpan Laporan Sekarang</span>
+                        <span wire:loading wire:target="saveReport">Menyimpan...</span>
+                    </button>
+                @else
+                    <button disabled style="width: 100%; background: #f1f5f9; color: #94a3b8; border: none; padding: 1rem; border-radius: 12px; font-weight: 800; font-size: 0.95rem; cursor: not-allowed;">
+                        Pilih File Terlebih Dahulu
+                    </button>
+                @endif
+            </div>
+        </div>
+    </div>
+
+    <!-- Upload History Table -->
+    <div style="margin-top: 3rem; background: white; border-radius: 16px; border: 1px solid #e2e8f0; overflow: hidden; padding: 1.5rem;">
+        <h3 style="margin: 0 0 1rem 0; font-size: 1.25rem; font-weight: 800; color: #0f172a; display: flex; align-items: center; gap: 0.5rem;">
+            <svg style="width: 1.5rem; height: 1.5rem; color: #3b82f6;" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+            Riwayat Upload
+        </h3>
+        
+        <div style="overflow-x: auto;">
+            <table style="width: 100%; border-collapse: collapse; text-align: left; font-size: 0.85rem;">
+                <thead>
+                    <tr style="background: #f8fafc; border-bottom: 1px solid #e2e8f0; color: #64748b;">
+                        <th style="padding: 0.75rem 1rem; font-weight: 800;">Tanggal Laporan</th>
+                        <th style="padding: 0.75rem 1rem; font-weight: 800;">File Excel</th>
+                        <th style="padding: 0.75rem 1rem; font-weight: 800; text-align: right;">Total Qty</th>
+                        <th style="padding: 0.75rem 1rem; font-weight: 800; text-align: right;">Total Omzet</th>
+                        <th style="padding: 0.75rem 1rem; font-weight: 800;">Waktu Upload</th>
+                        <th style="padding: 0.75rem 1rem; font-weight: 800; text-align: center;">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @forelse($this->uploadHistory as $history)
+                        <tr style="border-bottom: 1px solid #f1f5f9;">
+                            <td style="padding: 0.75rem 1rem; font-weight: 800; color: #1e293b;">
+                                {{ \Carbon\Carbon::parse($history->date)->format('d F Y') }}
+                            </td>
+                            <td style="padding: 0.75rem 1rem; color: #64748b; font-family: monospace;">
+                                {{ $history->filename }}
+                            </td>
+                            <td style="padding: 0.75rem 1rem; text-align: right; font-weight: 800; color: #3b82f6;">
+                                {{ number_format($history->total_qty, 0, ',', '.') }}
+                            </td>
+                            <td style="padding: 0.75rem 1rem; text-align: right; font-weight: 800; color: #10b981;">
+                                {{ number_format($history->total_amount, 0, ',', '.') }}
+                            </td>
+                            <td style="padding: 0.75rem 1rem; color: #64748b; font-size: 0.75rem; font-weight: 600;">
+                                {{ $history->created_at->format('d/m/Y H:i') }}
+                            </td>
+                            <td style="padding: 0.75rem 1rem; text-align: center;">
+                                <button wire:click="deleteReport({{ $history->id }})" 
+                                        wire:confirm="AWAS: Anda yakin ingin membatalkan (rollback) laporan POS tanggal {{ \Carbon\Carbon::parse($history->date)->format('d F Y') }}?\n\nSemua data rincian sales dan grafik akumulasi untuk tanggal tersebut akan dihapus secara permanen!" 
+                                        style="background: #fee2e2; color: #ef4444; border: 1px solid #fca5a5; padding: 0.35rem 0.75rem; border-radius: 6px; font-weight: 800; font-size: 0.75rem; cursor: pointer; transition: all 0.2s;" 
+                                        onmouseover="this.style.background='#fecaca'; this.style.borderColor='#f87171'" 
+                                        onmouseout="this.style.background='#fee2e2'; this.style.borderColor='#fca5a5'">
+                                    Rollback
+                                </button>
+                            </td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="6" style="padding: 2.5rem; text-align: center; color: #94a3b8; font-style: italic; font-weight: 600;">
+                                Belum ada riwayat upload laporan dari POS.
+                            </td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
