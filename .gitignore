@@ -6,6 +6,7 @@
 *.dylib
 cybernova-app
 cybernova-app.exe
+cybernova-server-linux
 
 # Go test binaries
 *.test

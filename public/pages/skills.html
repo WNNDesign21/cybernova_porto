@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Tech Stack &amp; Keahlian Arsitektur Sistem | CyberNova</title>
+    
+    <!-- Google Fonts: Plus Jakarta Sans -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['"Plus Jakarta Sans"', 'sans-serif'] },
+                    colors: { cyber: { blue: '#2563eb', indigo: '#4f46e5', rose: '#f43f5e', dark: '#0f172a' } }
+                }
+            }
+        }
+    </script>
+    <!-- Modular Skills Stylesheet -->
+    <link rel="stylesheet" href="/static/css/skills.css">
+</head>
+<body class="min-h-screen flex flex-col justify-between overflow-x-hidden colorful-light-grid selection:bg-rose-500 selection:text-white">
+
+    <!-- Global Fullscreen Cosmic Space Background Canvas -->
+    <canvas id="global-space-canvas" class="fixed inset-0 w-screen h-screen pointer-events-none z-0"></canvas>
+
+    <!-- True Fullscreen Infinite Dynamic 3D Orbit Canvas -->
+    <canvas id="orbit-canvas" class="fixed inset-0 w-screen h-screen block cursor-crosshair z-0"></canvas>
+
+    <!-- Ambient Mesh Glow (Floating Background Orbs) -->
+    <div class="fixed top-0 left-1/4 w-[600px] h-[600px] ambient-glow-indigo pointer-events-none -translate-y-1/2 -translate-x-1/2 z-0"></div>
+    <div class="fixed bottom-0 right-1/4 w-[550px] h-[550px] ambient-glow-rose pointer-events-none z-0"></div>
+
+    <!-- Floating Island Pill Header Navigation -->
+    <header class="sticky top-4 z-50 px-4 transition-all duration-300">
+        <div class="max-w-[1100px] mx-auto header-luxury-glass rounded-full px-5 py-2.5 flex items-center justify-between">
+            <a href="/" class="flex items-center gap-3 group pl-1">
+                <div class="w-8 h-8 rounded-full bg-gradient-to-tr from-blue-600 via-indigo-600 to-rose-500 flex items-center justify-center font-black text-xs text-white shadow-md shadow-blue-500/25 group-hover:scale-105 group-hover:rotate-6 transition-transform duration-300">
+                    C
+                </div>
+                <div>
+                    <span class="font-extrabold text-base tracking-wider text-slate-900 block leading-none">CYBER<span class="text-blue-600">NOVA</span></span>
+                    <span class="text-[8px] font-bold text-slate-400 tracking-[0.25em] uppercase block">Digital Systems</span>
+                </div>
+            </a>
+
+            <!-- Desktop Navigation -->
+            <nav class="hidden md:flex items-center gap-1 header-nav-glass p-1 rounded-full text-xs font-semibold">
+                <a href="/" class="px-4 py-1.5 rounded-full text-slate-600 hover:text-slate-900 hover:bg-white/80 transition-all">Beranda</a>
+                <a href="/about" class="px-4 py-1.5 rounded-full text-slate-600 hover:text-slate-900 hover:bg-white/80 transition-all">Profil Kami</a>
+                <a href="/team" class="px-4 py-1.5 rounded-full text-slate-600 hover:text-slate-900 hover:bg-white/80 transition-all">Tim Personil</a>
+                <a href="/skills" class="px-4 py-1.5 rounded-full text-white bg-blue-600 shadow-md shadow-blue-500/20 transition-all">Tech Stack &amp; Tools</a>
+                <a href="/project" class="px-4 py-1.5 rounded-full text-slate-600 hover:text-slate-900 hover:bg-white/80 transition-all">Portofolio Sistem</a>
+                <a href="/activity" class="px-4 py-1.5 rounded-full text-slate-600 hover:text-slate-900 hover:bg-white/80 transition-all">Aktivitas Dev</a>
+            </nav>
+
+            <!-- Right Controls: Ready Status & Mobile Menu Toggle Button -->
+            <div class="flex items-center gap-2 pr-1">
+                <div class="hidden sm:inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/40 backdrop-blur-md border border-white/60 text-[11px] font-bold text-slate-600 shadow-sm">
+                    <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                    <span>Ready to Deploy</span>
+                </div>
+
+                <button id="mobile-menu-btn" aria-label="Buka Menu" class="md:hidden w-9 h-9 rounded-full bg-white/60 hover:bg-white/90 active:scale-95 border border-white/80 backdrop-blur-md flex flex-col items-center justify-center gap-1.5 transition-all shadow-sm">
+                    <span class="w-4 h-[2px] bg-slate-800 rounded-full transition-all duration-300 transform" id="hamburger-line-1"></span>
+                    <span class="w-4 h-[2px] bg-slate-800 rounded-full transition-all duration-300" id="hamburger-line-2"></span>
+                    <span class="w-4 h-[2px] bg-slate-800 rounded-full transition-all duration-300 transform" id="hamburger-line-3"></span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Mobile Dropdown Menu -->
+        <div id="mobile-menu-dropdown" class="md:hidden max-w-[1100px] mx-auto mt-2 px-2 transition-all duration-300 overflow-hidden max-h-0 opacity-0 pointer-events-none">
+            <div class="header-luxury-glass rounded-2xl p-3 shadow-2xl flex flex-col gap-1.5 border border-white/90">
+                <a href="/" class="px-4 py-2.5 rounded-xl text-xs font-bold text-slate-700 hover:text-blue-600 hover:bg-white/80 flex items-center gap-3 transition-all">
+                    <span class="text-base">🏠</span><span>Beranda Utama</span>
+                </a>
+                <a href="/about" class="px-4 py-2.5 rounded-xl text-xs font-bold text-slate-700 hover:text-blue-600 hover:bg-white/80 flex items-center gap-3 transition-all">
+                    <span class="text-base">🏢</span><span>Profil Kami</span>
+                </a>
+                <a href="/team" class="px-4 py-2.5 rounded-xl text-xs font-bold text-slate-700 hover:text-blue-600 hover:bg-white/80 flex items-center gap-3 transition-all">
+                    <span class="text-base">👥</span><span>Tim Personil</span>
+                </a>
+                <a href="/skills" class="px-4 py-3 rounded-xl text-xs font-bold text-white bg-blue-600 shadow-md shadow-blue-500/25 flex items-center justify-between transition-all">
+                    <div class="flex items-center gap-3">
+                        <span class="text-base">⚡</span><span>Tech Stack &amp; Tools</span>
+                    </div>
+                    <span class="text-[10px] bg-white/20 px-2 py-0.5 rounded-full font-extrabold uppercase">Aktif</span>
+                </a>
+                <a href="/project" class="px-4 py-2.5 rounded-xl text-xs font-bold text-slate-700 hover:text-blue-600 hover:bg-white/80 flex items-center gap-3 transition-all">
+                    <span class="text-base">💼</span><span>Portofolio Sistem</span>
+                </a>
+                <a href="/activity" class="px-4 py-2.5 rounded-xl text-xs font-bold text-slate-700 hover:text-blue-600 hover:bg-white/80 flex items-center justify-between transition-all border-t border-slate-100/80 pt-3">
+                    <div class="flex items-center gap-3">
+                        <span class="text-base">📊</span><span>Aktivitas Dev &amp; GitHub</span>
+                    </div>
+                    <span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span>
+                </a>
+        </div>
+    </header>
+
+    <!-- Main Content Container -->
+    <main class="w-full max-w-[1300px] mx-auto px-4 sm:px-6 py-6 relative z-10 flex-1 flex flex-col justify-center">
+        <!-- Header Banner & Mode Switcher -->
+        <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-6">
+            <div id="hero-title-section">
+                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-50 border border-blue-200/60 text-blue-700 text-xs font-bold font-mono tracking-wider uppercase mb-3 shadow-sm">
+                    <span class="w-2 h-2 rounded-full bg-blue-600 animate-ping"></span>
+                    Interactive Tech Matrix // Multi-Mode
+                </div>
+                <h1 class="text-3xl sm:text-4xl lg:text-5xl font-black text-slate-900 tracking-tight leading-tight hero-title-gradient">
+                    Tech Stack &amp; System Architecture
+                </h1>
+                <p class="text-slate-500 text-sm max-w-2xl mt-2 font-medium">
+                    Pilih modul teknologi untuk menginspeksi metrik performa, arsitektur, dan repositori produksi.
+                </p>
+            </div>
+
+            <!-- View Switcher Controls (Higher Z-Index & Pointer Events Active) -->
+            <div id="mode-switcher-container" class="inline-flex p-1.5 rounded-2xl bg-white/80 backdrop-blur-xl border border-slate-200 shadow-sm self-start lg:self-auto transition-all duration-300 relative z-40">
+                <button id="mode-hero-btn" class="px-5 py-2.5 rounded-xl text-xs font-extrabold transition-all flex items-center gap-2 bg-blue-600 text-white shadow-sm">
+                    <span>🎮</span><span>Hero Selection</span>
+                </button>
+                <button id="mode-orbit-btn" class="px-5 py-2.5 rounded-xl text-xs font-extrabold transition-all flex items-center gap-2 text-slate-600 hover:text-slate-900">
+                    <span>🪐</span><span>3D Orbit Mode</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- ========================================== -->
+        <!-- VIEW MODE 1: HERO SELECTION MATRIX (DEFAULT)-->
+        <!-- ========================================== -->
+        <div id="view-hero-selection" class="transition-all duration-500">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                <!-- Left Inspector Card (5 Columns) -->
+                <div class="lg:col-span-5 hologram-hud-frame rounded-3xl p-6 relative overflow-hidden shadow-xl sticky top-24">
+                    <div class="flex items-center justify-between mb-4 border-b border-slate-200/80 pb-3">
+                        <span id="inspector-category-badge" class="text-[10px] font-mono font-black uppercase tracking-widest text-blue-600 bg-blue-50 px-2.5 py-1 rounded-full border border-blue-200/60">
+                            BACKEND CORE ENGINE
+                        </span>
+                        <span class="text-[9px] font-mono text-emerald-600 font-bold bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-200/60 flex items-center gap-1.5">
+                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                            ACTIVE TELEMETRY
+                        </span>
+                    </div>
+
+                    <!-- Tech Header Avatar & Identity -->
+                    <div class="flex items-center gap-4 mb-6">
+                        <div id="inspector-icon-container" class="w-16 h-16 rounded-2xl bg-white border border-blue-100 shadow-md flex items-center justify-center p-3 flex-shrink-0">
+                        </div>
+                        <div>
+                            <h3 id="inspector-name" class="text-2xl font-black text-slate-900 leading-tight">Go (Golang)</h3>
+                            <p id="inspector-role" class="text-xs font-mono font-bold text-slate-500 mt-0.5">Lead System Architect // Microservices</p>
+                        </div>
+                    </div>
+
+                    <!-- Proficiency Progress Gauge -->
+                    <div class="mb-6 p-4 rounded-2xl bg-white/70 border border-slate-200/80">
+                        <div class="flex items-center justify-between text-xs font-bold mb-2">
+                            <span class="text-slate-600">Level Penguasaan &amp; Efisiensi</span>
+                            <span id="inspector-proficiency-text" class="text-blue-600 font-mono font-extrabold text-sm">95%</span>
+                        </div>
+                        <div class="w-full bg-slate-100 h-2.5 rounded-full overflow-hidden">
+                            <div id="inspector-progress-bar" class="h-full bg-gradient-to-r from-blue-600 via-indigo-600 to-cyan-500 rounded-full transition-all duration-700" style="width: 95%;"></div>
+                        </div>
+                    </div>
+
+                    <!-- 3 Attribute Mini Stats Boxes -->
+                    <div class="grid grid-cols-3 gap-2.5 mb-6 text-center">
+                        <div class="p-3 rounded-xl bg-white/80 border border-slate-200/80">
+                            <span class="text-[10px] font-bold text-slate-400 block uppercase tracking-wider">Stability</span>
+                            <span id="inspector-stat-1" class="text-base font-black text-slate-900 font-mono">99.9%</span>
+                        </div>
+                        <div class="p-3 rounded-xl bg-white/80 border border-slate-200/80">
+                            <span class="text-[10px] font-bold text-slate-400 block uppercase tracking-wider">Throughput</span>
+                            <span id="inspector-stat-2" class="text-base font-black text-blue-600 font-mono">Ultra</span>
+                        </div>
+                        <div class="p-3 rounded-xl bg-white/80 border border-slate-200/80">
+                            <span class="text-[10px] font-bold text-slate-400 block uppercase tracking-wider">Concurrency</span>
+                            <span id="inspector-stat-3" class="text-base font-black text-indigo-600 font-mono">Async</span>
+                        </div>
+                    </div>
+
+                    <!-- Technical Overview -->
+                    <div class="mb-6">
+                        <h4 class="text-xs font-extrabold text-slate-900 uppercase tracking-wider mb-2 flex items-center gap-1.5">
+                            <span>📝</span> <span>Deskripsi Peran Sistem:</span>
+                        </h4>
+                        <p id="inspector-desc" class="text-xs text-slate-600 leading-relaxed bg-white/60 p-3.5 rounded-xl border border-slate-200/70">
+                            Arsitektur microservices performa tinggi, konkurensi goroutines, Go Fiber web framework, REST API throughput tinggi &amp; low-latency streaming.
+                        </p>
+                    </div>
+
+                    <!-- Production Repositories Linked -->
+                    <div class="p-3.5 rounded-xl bg-slate-900 text-white shadow-md">
+                        <div class="flex items-center justify-between mb-1">
+                            <span class="text-[10px] font-mono text-cyan-400 font-bold uppercase tracking-wider">PRODUKSI / REPO TERKAIT</span>
+                            <span class="text-[10px] bg-cyan-500/20 text-cyan-300 px-2 py-0.5 rounded font-mono font-bold">VERIFIED</span>
+                        </div>
+                        <p id="inspector-repo" class="text-xs font-mono font-bold text-slate-100 truncate">📦 WNNDesign21/cybernova_porto</p>
+                    </div>
+                </div>
+
+                <!-- Right Selection Grid (7 Columns) -->
+                <div class="lg:col-span-7">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                        <div class="flex flex-wrap gap-1.5">
+                            <button class="hero-filter-btn active px-3 py-1.5 rounded-xl text-xs font-extrabold bg-blue-600 text-white shadow-sm transition-all" data-category="all">Semua (All)</button>
+                            <button class="hero-filter-btn px-3 py-1.5 rounded-xl text-xs font-bold text-slate-600 bg-white border border-slate-200 hover:bg-slate-50 transition-all" data-category="languages">Languages</button>
+                            <button class="hero-filter-btn px-3 py-1.5 rounded-xl text-xs font-bold text-slate-600 bg-white border border-slate-200 hover:bg-slate-50 transition-all" data-category="frameworks">Frameworks</button>
+                            <button class="hero-filter-btn px-3 py-1.5 rounded-xl text-xs font-bold text-slate-600 bg-white border border-slate-200 hover:bg-slate-50 transition-all" data-category="tools">Tools</button>
+                            <button class="hero-filter-btn px-3 py-1.5 rounded-xl text-xs font-bold text-slate-600 bg-white border border-slate-200 hover:bg-slate-50 transition-all" data-category="databases">Databases</button>
+                        </div>
+                        <span class="text-xs font-bold text-slate-400 font-mono">22 Modul Siap Tempur</span>
+                    </div>
+
+                    <div id="hero-roster-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3.5">
+                        <!-- Dynamic Hero Slot Cards Injected via JS -->
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ============================================================== -->
+        <!-- VIEW MODE 2: TRUE INFINITE 3D ORBITAL UNIVERSE (FULL CANVAS)  -->
+        <!-- ============================================================== -->
+        <div id="view-orbital-mode" class="transition-all duration-500 hidden relative w-full" style="min-height: 80vh;">
+            <!-- Floating Non-Intrusive HUD & Controls Overlay (Z-10) -->
+            <div class="relative z-10 p-4 sm:p-6 flex flex-col justify-between pointer-events-none" style="min-height: 680px;">
+                <!-- Top Floating Filter Capsule -->
+                <div id="orbit-top-controls" class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pointer-events-auto">
+                    <div class="inline-flex items-center gap-2.5 px-4 py-2 rounded-full bg-slate-900/60 backdrop-blur-xl border border-slate-800/80 shadow-lg self-start sm:self-auto">
+                        <span class="w-2.5 h-2.5 rounded-full bg-cyan-400 animate-ping"></span>
+                        <span class="font-mono text-xs font-black text-slate-100 tracking-wider">🪐 3D HOLOGRAPHIC ORBIT MATRIX</span>
+                    </div>
+
+                    <!-- Orbit Category Switcher Pills -->
+                    <div id="orbit-filter-pills" class="flex items-center gap-1.5 p-1.5 bg-slate-900/60 rounded-2xl border border-slate-800/80 overflow-x-auto max-w-full backdrop-blur-xl shadow-lg">
+                        <button class="orbit-filter-btn px-3 py-1.5 rounded-xl text-xs font-extrabold text-white bg-blue-600 shadow-sm transition-all" data-category="all">Semua (22)</button>
+                        <button class="orbit-filter-btn px-3 py-1.5 rounded-xl text-xs font-bold text-slate-300 hover:bg-slate-800/80 transition-all" data-category="languages">Languages</button>
+                        <button class="orbit-filter-btn px-3 py-1.5 rounded-xl text-xs font-bold text-slate-300 hover:bg-slate-800/80 transition-all" data-category="frameworks">Frameworks</button>
+                        <button class="orbit-filter-btn px-3 py-1.5 rounded-xl text-xs font-bold text-slate-300 hover:bg-slate-800/80 transition-all" data-category="tools">Tools</button>
+                        <button class="orbit-filter-btn px-3 py-1.5 rounded-xl text-xs font-bold text-slate-300 hover:bg-slate-800/80 transition-all" data-category="databases">Databases</button>
+                    </div>
+                </div>
+
+                <!-- Left-Bottom Floating Zoom Controls Capsule (Desktop & Mobile) -->
+                <div class="fixed left-4 lg:left-8 bottom-6 z-30 pointer-events-auto">
+                    <div class="flex items-center gap-1 p-1 bg-slate-900/80 backdrop-blur-xl border border-slate-800/80 rounded-2xl shadow-2xl text-white">
+                        <button id="orbit-zoom-out-btn" aria-label="Zoom Out" class="w-8 h-8 rounded-xl bg-white/5 hover:bg-white/20 active:scale-95 flex items-center justify-center font-mono font-black text-sm transition-all text-slate-200">
+                            &minus;
+                        </button>
+                        <button id="orbit-zoom-reset-btn" aria-label="Reset Zoom" class="px-2.5 h-8 rounded-xl bg-white/5 hover:bg-white/20 active:scale-95 flex items-center justify-center font-mono font-bold text-[10px] tracking-wider transition-all text-cyan-400">
+                            <span id="orbit-zoom-level-text">100%</span>
+                        </button>
+                        <button id="orbit-zoom-in-btn" aria-label="Zoom In" class="w-8 h-8 rounded-xl bg-white/5 hover:bg-white/20 active:scale-95 flex items-center justify-center font-mono font-black text-sm transition-all text-slate-200">
+                            &#43;
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Right-Bottom Floating Satellite HUD Card (Fixed at Viewport Bottom Right) -->
+                <div id="orbit-hud-fixed-container" class="fixed right-4 lg:right-8 bottom-6 z-30 pointer-events-none">
+                    <div id="orbit-hud-card" class="w-[320px] sm:w-[350px] pointer-events-auto rounded-3xl p-5 relative flex flex-col justify-between shadow-2xl backdrop-blur-sm bg-slate-950/20 border border-slate-800/80 text-white">
+                        <div class="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-blue-500 via-cyan-400 to-indigo-500 rounded-t-3xl"></div>
+
+                        <div>
+                            <div class="flex items-center justify-between mb-3.5 border-b border-white/10 pb-2.5 mt-0.5">
+                                <span class="text-[10px] font-mono text-cyan-400 font-black uppercase tracking-widest flex items-center gap-1.5">
+                                    <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                                    SATELLITE HUD
+                                </span>
+                                <span class="text-[9px] font-mono text-slate-400 font-bold bg-white/5 px-2.5 py-0.5 rounded-full border border-white/10">REALTIME</span>
+                            </div>
+
+                            <!-- Active Tech Info -->
+                            <div id="orbit-hud-content">
+                                <div class="flex items-center gap-3 mb-3.5">
+                                    <div id="orbit-hud-icon" class="w-12 h-12 rounded-2xl bg-white/10 border border-white/15 shadow-md flex items-center justify-center p-2 flex-shrink-0 backdrop-blur-md"></div>
+                                    <div class="min-w-0 flex-1">
+                                        <h3 id="orbit-hud-name" class="text-base font-black text-white leading-tight truncate">Go (Golang)</h3>
+                                        <span id="orbit-hud-category" class="text-[10px] font-mono text-cyan-400 font-bold tracking-tight block truncate mt-0.5">BACKEND CORE ENGINE</span>
+                                    </div>
+                                </div>
+
+                                <div class="space-y-2.5 text-xs mb-3.5">
+                                    <div class="p-3 rounded-2xl bg-white/5 border border-white/10">
+                                        <span class="text-slate-400 block text-[9px] font-mono font-bold uppercase tracking-wider mb-1">Deskripsi Arsitektur:</span>
+                                        <p id="orbit-hud-desc" class="text-slate-200 text-xs font-medium leading-relaxed">
+                                            Arsitektur microservices performa tinggi, konkurensi goroutine, Fiber framework, GORM, high-throughput REST API.
+                                        </p>
+                                    </div>
+
+                                    <div class="grid grid-cols-2 gap-2">
+                                        <div class="p-2.5 rounded-2xl bg-white/5 border border-white/10 flex flex-col">
+                                            <span class="text-slate-400 text-[9px] font-mono uppercase font-bold">Mastery</span>
+                                            <span id="orbit-hud-mastery" class="text-cyan-400 font-mono font-extrabold text-base mt-0.5">95%</span>
+                                        </div>
+                                        <div class="p-2.5 rounded-2xl bg-white/5 border border-white/10 flex flex-col">
+                                            <span class="text-slate-400 text-[9px] font-mono uppercase font-bold">Stability</span>
+                                            <span id="orbit-hud-stability" class="text-emerald-400 font-mono font-extrabold text-base mt-0.5">99.9%</span>
+                                        </div>
+                                    </div>
+
+                                    <div id="orbit-hud-repo-box" class="p-2.5 rounded-2xl bg-blue-950/80 text-white font-mono shadow-md border border-blue-800/60">
+                                        <span class="text-cyan-400 block text-[9px] font-bold uppercase tracking-wider mb-0.5">PRODUKSI AKTIF:</span>
+                                        <span id="orbit-hud-repo" class="text-xs font-bold text-slate-200 truncate block">WNNDesign21/cybernova_porto</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <button id="orbit-inspect-deep-btn" class="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-black text-xs uppercase tracking-wider transition-all shadow-lg shadow-blue-500/20 flex items-center justify-center gap-2">
+                            <span>Buka di Hero Inspector</span><span>&rarr;</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ============================================================== -->
+        <!-- SECTION 5: SPESIALISASI ARSITEKTUR & TEKNOLOGI SISTEM         -->
+        <!-- ============================================================== -->
+        <div id="section-competencies" class="mt-14 pt-10 border-t border-slate-200/80">
+            <div class="flex flex-col md:flex-row md:items-end justify-between mb-8 gap-3">
+                <div>
+                    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-50 border border-blue-200/60 text-blue-700 text-xs font-bold font-mono tracking-wider uppercase mb-2">
+                        <span class="w-2 h-2 rounded-full bg-blue-600"></span>
+                        Category 05 // Core Competencies
+                    </div>
+                    <h2 class="text-2xl lg:text-3xl font-black text-slate-900 tracking-tight">
+                        Spesialisasi Arsitektur &amp; Rekayasa Sistem
+                    </h2>
+                </div>
+                <p class="text-slate-500 text-sm max-w-md">
+                    Penerapan prinsip arsitektur tingkat lanjut untuk skalabilitas enterprise, integritas data tinggi, dan otomasi cerdas.
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
+                <div class="hero-slot-card p-6 rounded-3xl bg-white border border-slate-200/80 shadow-sm flex flex-col justify-between hover:border-blue-300 transition-all">
+                    <div>
+                        <div class="w-12 h-12 rounded-2xl bg-blue-50 border border-blue-100 flex items-center justify-center text-blue-600 mb-4 shadow-sm">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"></path></svg>
+                        </div>
+                        <span class="text-[10px] font-mono font-extrabold text-blue-600 tracking-widest uppercase">ENTERPRISE SCALE</span>
+                        <h3 class="text-base font-black text-slate-900 mt-1 mb-2">Enterprise ERP &amp; HRIS Architecture</h3>
+                        <p class="text-xs text-slate-600 leading-relaxed">
+                            Multi-outlet branch rules, dynamic managerial approval hierarchy, GPS geofencing attendance, dynamic shifting &amp; overtime calculation engine.
+                        </p>
+                    </div>
+                    <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-[11px] font-mono text-slate-500">
+                        <span>Production:</span><span class="font-bold text-slate-800">MitraSuburCore</span>
+                    </div>
+                </div>
+
+                <div class="hero-slot-card p-6 rounded-3xl bg-white border border-slate-200/80 shadow-sm flex flex-col justify-between hover:border-blue-300 transition-all">
+                    <div>
+                        <div class="w-12 h-12 rounded-2xl bg-cyan-50 border border-cyan-100 flex items-center justify-center text-cyan-600 mb-4 shadow-sm">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 9l3 3-3 3m5 0h3M5 20h14a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+                        </div>
+                        <span class="text-[10px] font-mono font-extrabold text-cyan-600 tracking-widest uppercase">HIGH THROUGHPUT</span>
+                        <h3 class="text-base font-black text-slate-900 mt-1 mb-2">RESTful API &amp; Microservices</h3>
+                        <p class="text-xs text-slate-600 leading-relaxed">
+                            Stateless authentication (JWT), role-based access control (RBAC), standardized JSON response envelop, low-latency concurrent endpoints.
+                        </p>
+                    </div>
+                    <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-[11px] font-mono text-slate-500">
+                        <span>Framework:</span><span class="font-bold text-slate-800">Go Fiber &amp; Laravel</span>
+                    </div>
+                </div>
+
+                <div class="hero-slot-card p-6 rounded-3xl bg-white border border-slate-200/80 shadow-sm flex flex-col justify-between hover:border-blue-300 transition-all">
+                    <div>
+                        <div class="w-12 h-12 rounded-2xl bg-amber-50 border border-amber-100 flex items-center justify-center text-amber-600 mb-4 shadow-sm">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+                        </div>
+                        <span class="text-[10px] font-mono font-extrabold text-amber-600 tracking-widest uppercase">REALTIME IOT</span>
+                        <h3 class="text-base font-black text-slate-900 mt-1 mb-2">IoT &amp; Telemetry Automation</h3>
+                        <p class="text-xs text-slate-600 leading-relaxed">
+                            Real-time sensor stream monitoring, websocket integration, automated alert triggers, failover notification system &amp; microcontrollers.
+                        </p>
+                    </div>
+                    <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-[11px] font-mono text-slate-500">
+                        <span>Telemetry:</span><span class="font-bold text-slate-800">ApexCharts / WSS</span>
+                    </div>
+                </div>
+
+                <div class="hero-slot-card p-6 rounded-3xl bg-white border border-slate-200/80 shadow-sm flex flex-col justify-between hover:border-blue-300 transition-all">
+                    <div>
+                        <div class="w-12 h-12 rounded-2xl bg-purple-50 border border-purple-100 flex items-center justify-center text-purple-600 mb-4 shadow-sm">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zm0 0h12a2 2 0 002-2v-4a2 2 0 00-2-2h-2.343M11 7.343l1.657-1.657a2 2 0 012.828 0l2.829 2.829a2 2 0 010 2.828l-8.486 8.485M7 17h.01"></path></svg>
+                        </div>
+                        <span class="text-[10px] font-mono font-extrabold text-purple-600 tracking-widest uppercase">LUXURY HUD</span>
+                        <h3 class="text-base font-black text-slate-900 mt-1 mb-2">UI/UX Design Engineering</h3>
+                        <p class="text-xs text-slate-600 leading-relaxed">
+                            Dark/Light glassmorphism, luxury aesthetics, high-conversion typography, micro-interactions, generative canvas particles &amp; HUD dashboards.
+                        </p>
+                    </div>
+                    <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-[11px] font-mono text-slate-500">
+                        <span>Design Engine:</span><span class="font-bold text-slate-800">Tailwind + Canvas</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer id="site-footer" class="header-luxury-glass border-t border-slate-200/80 py-6 px-6 relative z-10">
+        <div class="w-full max-w-[1300px] mx-auto flex flex-col md:flex-row items-center justify-between gap-5 text-sm text-slate-500">
+            <div class="flex items-center gap-3">
+                <div class="w-7 h-7 rounded-lg bg-blue-600 text-white font-bold flex items-center justify-center text-xs">C</div>
+                <span class="text-slate-700 font-semibold text-xs">&copy; 2026 CyberNova Enterprise Digital Systems. All Rights Reserved.</span>
+            </div>
+            <div class="flex flex-wrap gap-6 font-semibold text-slate-600 text-xs">
+                <a href="/" class="hover:text-blue-600 transition-colors">Beranda</a>
+                <a href="/about" class="hover:text-blue-600 transition-colors">Profil Kami</a>
+                <a href="/team" class="hover:text-blue-600 transition-colors">Tim Personil</a>
+                <a href="/skills" class="text-blue-600 font-bold">Tech Stack &amp; Tools</a>
+                <a href="/project" class="hover:text-blue-600 transition-colors">Portofolio Sistem</a>
+                <a href="/activity" class="hover:text-blue-600 transition-colors">Aktivitas Dev</a>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Modular Interactive Scripts -->
+    <script src="/static/js/global-space.js"></script>
+    <script src="/static/js/skills-orbit.js"></script>
+    <script src="/static/js/skills-controller.js"></script>
+    <script src="/static/js/page-transitions.js"></script>
+</body>
+</html>

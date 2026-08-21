@@ -25,18 +25,27 @@ func SetupRoutes(app *fiber.App) {
 	app.Get("/project", func(c *fiber.Ctx) error {
 		return c.SendFile("./public/pages/project.html")
 	})
+	app.Get("/activity", func(c *fiber.Ctx) error {
+		return c.SendFile("./public/pages/activity.html")
+	})
+	app.Get("/skills", func(c *fiber.Ctx) error {
+		return c.SendFile("./public/pages/skills.html")
+	})
+	app.Get("/tech-stack", func(c *fiber.Ctx) error {
+		return c.SendFile("./public/pages/skills.html")
+	})
 	app.Get("/status", func(c *fiber.Ctx) error {
 		return c.SendFile("./public/pages/status.html")
 	})
 
-	// Admin Panel HTML Web Page Routes
-	app.Get("/admin/login", func(c *fiber.Ctx) error {
+	// Admin Panel HTML Web Page Routes (Protected by Server-Side Guards)
+	app.Get("/admin/login", middleware.GuestOnlyGuard(), func(c *fiber.Ctx) error {
 		return c.SendFile("./public/pages/admin/login.html")
 	})
-	app.Get("/admin", func(c *fiber.Ctx) error {
+	app.Get("/admin", middleware.AdminPageGuard(), func(c *fiber.Ctx) error {
 		return c.SendFile("./public/pages/admin/dashboard.html")
 	})
-	app.Get("/admin/dashboard", func(c *fiber.Ctx) error {
+	app.Get("/admin/dashboard", middleware.AdminPageGuard(), func(c *fiber.Ctx) error {
 		return c.SendFile("./public/pages/admin/dashboard.html")
 	})
 
@@ -48,11 +57,14 @@ func SetupRoutes(app *fiber.App) {
 
 	// Auth
 	api.Post("/auth/login", handlers.Login)
+	api.Post("/auth/logout", handlers.Logout)
 
-	// Public Resources
+	// Public Resources & GitHub Developer Telemetry
 	api.Get("/team", handlers.GetTeam)
 	api.Get("/projects", handlers.GetProjects)
 	api.Get("/projects/:slug", handlers.GetProjectBySlug)
+	api.Get("/skills", handlers.GetTechItems)
+	api.Get("/github-activity", handlers.GetGithubActivity)
 
 	// Protected Admin Routes (Requires Bearer Token)
 	protected := api.Group("/admin", middleware.Protected())
@@ -61,6 +73,12 @@ func SetupRoutes(app *fiber.App) {
 
 	// Upload Endpoint
 	protected.Post("/upload", handlers.UploadFile)
+
+	// User Management (Kelola Pengguna Sistem)
+	protected.Get("/users", handlers.GetUsers)
+	protected.Post("/users", handlers.CreateUser)
+	protected.Put("/users/:id", handlers.UpdateUser)
+	protected.Delete("/users/:id", handlers.DeleteUser)
 
 	// Member Management
 	protected.Post("/members", handlers.CreateMember)
@@ -71,4 +89,9 @@ func SetupRoutes(app *fiber.App) {
 	protected.Post("/projects", handlers.CreateProject)
 	protected.Put("/projects/:id", handlers.UpdateProject)
 	protected.Delete("/projects/:id", handlers.DeleteProject)
+
+	// Tech Stack / Skills Management
+	protected.Post("/skills", handlers.CreateTechItem)
+	protected.Put("/skills/:id", handlers.UpdateTechItem)
+	protected.Delete("/skills/:id", handlers.DeleteTechItem)
 }

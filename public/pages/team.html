@@ -43,6 +43,22 @@
             box-shadow: 0 20px 40px -15px rgba(15, 23, 42, 0.05);
         }
 
+        /* Pure Glassmorphism & Frosted Blur Header Style */
+        .header-luxury-glass {
+            background: rgba(255, 255, 255, 0.45);
+            backdrop-filter: blur(28px) saturate(190%);
+            -webkit-backdrop-filter: blur(28px) saturate(190%);
+            border: 1px solid rgba(255, 255, 255, 0.85);
+            box-shadow: 0 16px 36px -10px rgba(15, 23, 42, 0.07), 0 0 0 1px rgba(226, 232, 240, 0.5), inset 0 1px 2px rgba(255, 255, 255, 0.9);
+        }
+
+        .header-nav-glass {
+            background: rgba(241, 245, 249, 0.5);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.7);
+        }
+
         .hero-title-gradient {
             background: linear-gradient(135deg, #0f172a 0%, #1e40af 40%, #4338ca 70%, #d97706 100%);
             -webkit-background-clip: text;
@@ -67,37 +83,88 @@
     <div class="fixed top-0 left-1/4 w-[600px] h-[600px] ambient-glow-indigo pointer-events-none -translate-y-1/2 -translate-x-1/2 z-0"></div>
     <div class="fixed bottom-0 right-1/4 w-[550px] h-[550px] ambient-glow-rose pointer-events-none z-0"></div>
 
-    <!-- Header -->
-    <header class="sticky top-0 z-50 glass-card-light border-b border-slate-200/80">
-        <div class="w-full max-w-[1400px] mx-auto px-6 h-16 flex items-center justify-between">
-            <a href="/" class="flex items-center gap-3 group">
-                <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-blue-600 via-indigo-600 to-rose-500 flex items-center justify-center font-black text-base text-white shadow-md shadow-blue-500/20 group-hover:scale-105 transition-transform duration-300">
+    <!-- Floating Island Pill Header Navigation with Pure Frosted Glass & Blur -->
+    <header class="sticky top-4 z-50 px-4 transition-all duration-300">
+        <div class="max-w-[1100px] mx-auto header-luxury-glass rounded-full px-5 py-2.5 flex items-center justify-between">
+            <a href="/" class="flex items-center gap-3 group pl-1">
+                <div class="w-8 h-8 rounded-full bg-gradient-to-tr from-blue-600 via-indigo-600 to-rose-500 flex items-center justify-center font-black text-xs text-white shadow-md shadow-blue-500/25 group-hover:scale-105 group-hover:rotate-6 transition-transform duration-300">
                     C
                 </div>
                 <div>
-                    <span class="font-extrabold text-xl tracking-wider text-slate-900 block leading-none">CYBER<span class="text-blue-600">NOVA</span></span>
-                    <span class="text-[9px] font-bold text-slate-500 tracking-[0.25em] uppercase mt-0.5 block">Enterprise Technology Partner</span>
+                    <span class="font-extrabold text-base tracking-wider text-slate-900 block leading-none">CYBER<span class="text-blue-600">NOVA</span></span>
+                    <span class="text-[8px] font-bold text-slate-400 tracking-[0.25em] uppercase block">Digital Systems</span>
                 </div>
             </a>
 
-            <nav class="hidden md:flex items-center gap-1.5 bg-slate-100/80 p-1.5 rounded-xl border border-slate-200 text-xs font-semibold">
-                <a href="/" class="px-4 py-2 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-white transition-all">
+            <nav class="hidden md:flex items-center gap-1 header-nav-glass p-1 rounded-full text-xs font-semibold">
+                <a href="/" class="px-4 py-1.5 rounded-full text-slate-600 hover:text-slate-900 hover:bg-white/80 transition-all">
                     Beranda
                 </a>
-                <a href="/about" class="px-4 py-2 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-white transition-all">
+                <a href="/about" class="px-4 py-1.5 rounded-full text-slate-600 hover:text-slate-900 hover:bg-white/80 transition-all">
                     Profil Kami
                 </a>
-                <a href="/team" class="px-4 py-2 rounded-lg text-white bg-blue-600 shadow-md shadow-blue-500/20">
+                <a href="/team" class="px-4 py-1.5 rounded-full text-white bg-blue-600 shadow-md shadow-blue-500/20 transition-all">
                     Tim Personil
                 </a>
-                <a href="/project" class="px-4 py-2 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-white transition-all">
+                <a href="/skills" class="px-4 py-1.5 rounded-full text-slate-600 hover:text-slate-900 hover:bg-white/80 transition-all">
+                    Tech Stack &amp; Tools
+                </a>
+                <a href="/project" class="px-4 py-1.5 rounded-full text-slate-600 hover:text-slate-900 hover:bg-white/80 transition-all">
                     Portofolio Sistem
+                </a>
+                <a href="/activity" class="px-4 py-1.5 rounded-full text-slate-600 hover:text-slate-900 hover:bg-white/80 transition-all">
+                    Aktivitas Dev
                 </a>
             </nav>
 
-            <div class="flex items-center gap-3">
-                <a href="/project" class="px-5 py-2 rounded-lg bg-gradient-to-r from-blue-600 via-indigo-600 to-rose-500 font-extrabold text-xs text-white uppercase tracking-wider hover:opacity-95 transition-all shadow-md shadow-indigo-500/20 hidden sm:inline-flex items-center gap-2">
-                    <span>🚀 Launch ERP</span>
+            <!-- Right Controls: Ready Status & Mobile Menu Toggle Button -->
+            <div class="flex items-center gap-2 pr-1">
+                <div class="hidden sm:inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/40 backdrop-blur-md border border-white/60 text-[11px] font-bold text-slate-600 shadow-sm">
+                    <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                    <span>Ready to Deploy</span>
+                </div>
+
+                <!-- Minimalist & Luxury Mobile Hamburger Button -->
+                <button id="mobile-menu-btn" aria-label="Buka Menu" class="md:hidden w-9 h-9 rounded-full bg-white/60 hover:bg-white/90 active:scale-95 border border-white/80 backdrop-blur-md flex flex-col items-center justify-center gap-1.5 transition-all shadow-sm">
+                    <span class="w-4 h-[2px] bg-slate-800 rounded-full transition-all duration-300 transform" id="hamburger-line-1"></span>
+                    <span class="w-4 h-[2px] bg-slate-800 rounded-full transition-all duration-300" id="hamburger-line-2"></span>
+                    <span class="w-4 h-[2px] bg-slate-800 rounded-full transition-all duration-300 transform" id="hamburger-line-3"></span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Luxury Glassmorphism Mobile Dropdown Menu (Hidden by default) -->
+        <div id="mobile-menu-dropdown" class="md:hidden max-w-[1100px] mx-auto mt-2 px-2 transition-all duration-300 overflow-hidden max-h-0 opacity-0 pointer-events-none">
+            <div class="header-luxury-glass rounded-2xl p-3 shadow-2xl flex flex-col gap-1.5 border border-white/90">
+                <a href="/" class="px-4 py-2.5 rounded-xl text-xs font-bold text-slate-700 hover:text-blue-600 hover:bg-white/80 flex items-center gap-3 transition-all">
+                    <span class="text-base">🏠</span>
+                    <span>Beranda Utama</span>
+                </a>
+                <a href="/about" class="px-4 py-2.5 rounded-xl text-xs font-bold text-slate-700 hover:text-blue-600 hover:bg-white/80 flex items-center gap-3 transition-all">
+                    <span class="text-base">🏢</span>
+                    <span>Profil Kami</span>
+                </a>
+                <a href="/team" class="px-4 py-3 rounded-xl text-xs font-bold text-white bg-blue-600 shadow-md shadow-blue-500/25 flex items-center justify-between transition-all">
+                    <div class="flex items-center gap-3">
+                        <span class="text-base">👥</span>
+                        <span>Tim Personil</span>
+                    </div>
+                    <span class="text-[10px] bg-white/20 px-2 py-0.5 rounded-full font-extrabold uppercase">Aktif</span>
+                </a>
+                <a href="/skills" class="px-4 py-2.5 rounded-xl text-xs font-bold text-slate-700 hover:text-blue-600 hover:bg-white/80 flex items-center gap-3 transition-all">
+                    <span class="text-base">⚡</span>
+                    <span>Tech Stack &amp; Tools</span>
+                </a>
+                <a href="/project" class="px-4 py-2.5 rounded-xl text-xs font-bold text-slate-700 hover:text-blue-600 hover:bg-white/80 flex items-center gap-3 transition-all">
+                    <span class="text-base">💼</span>
+                    <span>Portofolio Sistem</span>
+                </a>
+                <a href="/activity" class="px-4 py-2.5 rounded-xl text-xs font-bold text-slate-700 hover:text-blue-600 hover:bg-white/80 flex items-center justify-between transition-all border-t border-slate-100/80 pt-3">
+                    <div class="flex items-center gap-3">
+                        <span class="text-base">📊</span>
+                        <span>Aktivitas Dev &amp; GitHub</span>
+                    </div>
+                    <span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span>
                 </a>
             </div>
         </div>
@@ -182,7 +249,10 @@
                 }
             } catch(e) { console.error(e); }
         }
+        fetchTeam();
         document.addEventListener('DOMContentLoaded', fetchTeam);
     </script>
+    <!-- Seamless Luxury Page Transitions Engine -->
+    <script src="/static/js/page-transitions.js"></script>
 </body>
 </html>
