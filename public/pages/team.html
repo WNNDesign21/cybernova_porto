@@ -49,9 +49,19 @@
         ══════════════════════════════ */
         #gallery-scene {
             display: flex; align-items: flex-end; justify-content: center;
-            gap: 24px; padding: 20px 0 40px; width: 100%;
+            padding: 20px 0 40px; width: 100%;
             position: relative;
         }
+
+        /* Overlap: negative margin agar tumpang tindih ~15% */
+        .member-card:not(:first-child) { margin-left: -28px; }
+        /* Side cards behind founder */
+        .member-card:nth-child(1) { z-index: 2; }
+        .member-card:nth-child(2) { z-index: 4; } /* founder center = highest */
+        .member-card:nth-child(3) { z-index: 2; }
+        /* On hover, bring hovered card to front */
+        .member-card:hover { z-index: 10 !important; }
+        .member-card.is-selected { z-index: 10 !important; }
 
         /* ── Float breathing per card ── */
         @keyframes floatA { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-14px)} }
