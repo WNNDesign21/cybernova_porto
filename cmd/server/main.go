@@ -5,6 +5,7 @@ import (
 	"os"
 
 	"cybernova-portfolio/internal/database"
+	"cybernova-portfolio/internal/middleware"
 	"cybernova-portfolio/internal/routes"
 
 	"github.com/gofiber/fiber/v2"
@@ -39,6 +40,7 @@ func main() {
 		AllowHeaders: "Origin, Content-Type, Accept, Authorization",
 		AllowMethods: "GET, POST, HEAD, PUT, DELETE, PATCH, OPTIONS",
 	}))
+	app.Use(middleware.SentinelTracker())
 
 	// Setup Routes
 	routes.SetupRoutes(app)
