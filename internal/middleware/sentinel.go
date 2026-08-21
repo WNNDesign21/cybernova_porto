@@ -62,8 +62,8 @@ func SentinelTracker() fiber.Handler {
 		start := time.Now()
 		path := c.Path()
 
-		// Skip telemetry polling itself to avoid recursion loop
-		if path == "/api/v1/admin/sentinel-telemetry" {
+		// Skip telemetry polling & heartbeat ping from raw middleware log (handled inside SentinelPing)
+		if path == "/api/v1/admin/sentinel-telemetry" || path == "/api/v1/sentinel-ping" || path == "/sentinel-ping" {
 			return c.Next()
 		}
 

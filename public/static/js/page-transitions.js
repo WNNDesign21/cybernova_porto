@@ -169,9 +169,14 @@
         window.addEventListener('DOMContentLoaded', initGlobalMobileNav);
     }
 
-    // Real-Time Sentinel Visitor Heartbeat & Telemetry Beacon
+    // Real-Time Sentinel Visitor Heartbeat & Telemetry Beacon (Only for Public Visitor Pages)
     function sendSentinelPing() {
         try {
+            // Jangan kirim ping jika sedang di halaman admin panel
+            if (window.location.pathname.startsWith('/admin')) {
+                return;
+            }
+
             const beaconData = {
                 path: window.location.pathname,
                 referrer: document.referrer || '',
@@ -197,8 +202,8 @@
     // Trigger on immediate page load
     sendSentinelPing();
 
-    // Trigger heartbeat periodic ping while user is on page
-    setInterval(sendSentinelPing, 10000);
+    // Trigger heartbeat periodic ping while visitor stays on page (every 20s)
+    setInterval(sendSentinelPing, 20000);
 
     // Handle browser Back/Forward cache (bfcache)
     window.addEventListener('pageshow', (event) => {
