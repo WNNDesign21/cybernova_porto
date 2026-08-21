@@ -28,19 +28,18 @@ class SessionSandboxDatabaseMiddleware
 
         // Master template database
         $masterDb = database_path('sandbox_template.sqlite');
-        if (!File::exists($masterDb)) {
+        if (!File::exists($masterDb) || File::size($masterDb) === 0) {
             $masterDb = database_path('database.sqlite');
         }
 
         // Jalur database khusus session ini
         $userDbPath = $sandboxDir . DIRECTORY_SEPARATOR . 'sandbox_' . md5($sessionId) . '.sqlite';
 
-        // Jika session ini belum memiliki database terisolasi, clone dari master template
-        if (!File::exists($userDbPath)) {
-            if (File::exists($masterDb)) {
-                File::copy($masterDb, $userDbPath);
-            } else {
-                File::put($userDbPath, '');
+        // Jika session ini belum memiliki database terisolasi atau file masih 0 byte, clone dari master template
+        if (!File::exists($userDbPath) || File::size($userDbPath) === 0) {
+            if (File::exists($masterDb) && File::size($masterDb) > 0) {
+                @copy($masterDb, $userDbPath);
+                @chmod($userDbPath, 0777);
             }
         }
 
