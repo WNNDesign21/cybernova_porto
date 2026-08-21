@@ -48,6 +48,8 @@ Route::middleware(['auth', 'system.access'])->group(function () {
     Route::get('/owner/finance/brand-expense-limits', fn() => view('owner.finance_brand_expense_limits'))->name('owner.finance.brand-expense-limits');
     Route::get('/owner/kpi', fn() => view('owner.kpi'))->name('owner.kpi');
     Route::get('/owner/approvals', fn() => view('owner.approvals'))->name('owner.approvals');
+    Route::get('/manager/approvals', fn() => view('manager.approvals'))->name('manager.approvals');
+    Route::get('/approvals/expense', fn() => view('shared.approvals-expense'))->name('approvals.expense');
     Route::get('/owner/attendance-approvals', fn() => view('owner.attendance-approvals'))->name('owner.attendance-approvals');
     Route::get('/owner/attendance-recap', fn() => view('owner.attendance-recap'))->name('owner.attendance-recap');
     Route::get('/owner/payroll', fn() => view('owner.payroll'))->name('owner.payroll');
@@ -106,6 +108,15 @@ Route::middleware(['auth', 'system.access'])->group(function () {
     // Stock Opname Harian
     Route::get('/employee/stock-opname', fn() => view('employee.stock-opname'))->name('employee.stock-opname');
     Route::get('/owner/stock-opname', fn() => view('owner.stock-opname'))->name('owner.stock-opname');
+    Route::get('/approvals/stock-opname', fn() => view('shared.approvals-stock-opname'))->name('approvals.stock-opname');
+
+    // Universal Approval Engine Routes
+    Route::get('/owner/approval-flows', fn() => view('owner.approval-flows'))->name('owner.approval-flows');
+    Route::get('/employee/purchase-requests', fn() => view('employee.purchase-requests'))->name('employee.purchase-requests');
+    Route::get('/approvals/purchase', fn() => view('employee.purchase-approval-inbox'))->name('approvals.purchase');
+    Route::get('/employee/recruitment-requests', fn() => view('employee.recruitment-requests'))->name('employee.recruitment-requests');
+    Route::get('/approvals/recruitment-request', fn() => view('employee.recruitment-requests'))->name('approvals.recruitment-request');
+    Route::get('/approvals/recruitment', fn() => view('employee.recruitment-approval-inbox'))->name('approvals.recruitment');
 
     // Keluh Kesah
     Route::get('/employee/complaints', fn() => view('employee.complaints'))->name('employee.complaints');
@@ -114,8 +125,36 @@ Route::middleware(['auth', 'system.access'])->group(function () {
 
     // Kunjungan Sales Area
     Route::get('/employee/sales-visit', fn() => view('employee.sales_visit'))->name('employee.sales-visit');
-    Route::get('/cs/sales-visit', fn() => view('shared.sales_visit_cs'))->name('cs.sales-visit');
+    Route::get('/cs/sales-visit', function() {
+        return view('shared.sales_visit_cs');
+    })->name('cs.sales-visit');
+
     Route::get('/owner/sales-visit', fn() => view('owner.sales_visit_approval'))->name('owner.sales-visit');
+
+    Route::get('/approvals/sales-visit', function() {
+        $user = Auth::user();
+        if ($user) {
+            $posId = $user->employee?->position_id;
+            $flow = \App\Models\ApprovalFlow::where('module', 'sales_visit')->where('is_active', true)->first();
+
+            $isCS = $user->role === 'cs' || ($user->employee && str_contains(strtolower($user->employee->position?->title ?? ''), 'customer service'));
+            $isCsDelegate = false;
+
+            if ($flow) {
+                if ($flow->cs_delegate_user_id && $flow->cs_delegate_user_id == $user->id) {
+                    $isCsDelegate = true;
+                }
+                if ($flow->cs_delegate_position_id && $posId && $flow->cs_delegate_position_id == $posId) {
+                    $isCsDelegate = true;
+                }
+            }
+
+            if ($isCS || $isCsDelegate) {
+                abort(403, 'Akses Ditolak. Customer Service dan Delegasinya hanya berhak mengakses Inbox Validasi CS di /cs/sales-visit.');
+            }
+        }
+        return view('shared.approvals-sales-visit');
+    })->name('approvals.sales-visit');
 
     // Secure Database Downloader via Web (Direct Export to SQL)
     Route::get('/owner/db/backup-export-sql', function () {
@@ -233,6 +272,15 @@ Route::middleware(['auth', 'system.access'])->group(function () {
 });
 
 Route::get('/logout', function () {
+    // Bersihkan file database sandbox untuk sesi ini jika ada
+    $sessionId = request()->session()->getId();
+    if ($sessionId) {
+        $userDbPath = storage_path('sandbox_db' . DIRECTORY_SEPARATOR . 'sandbox_' . md5($sessionId) . '.sqlite');
+        if (\Illuminate\Support\Facades\File::exists($userDbPath)) {
+            @unlink($userDbPath);
+        }
+    }
+
     Auth::logout();
     request()->session()->invalidate();
     request()->session()->regenerateToken();
