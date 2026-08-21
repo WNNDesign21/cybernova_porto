@@ -1850,17 +1850,18 @@
                 else if (status >= 500 || isThreat) badgeClass = 'bg-rose-100 text-rose-800 border-rose-200';
 
                 const dt = l.datetime ? new Date(l.datetime).toLocaleTimeString('id-ID') : new Date().toLocaleTimeString('id-ID');
-                const domBadge = (l.domain === 'erp.cybernovadev.my.id') ? 'bg-indigo-50 text-indigo-700' : 'bg-cyan-50 text-cyan-700';
+                const isERP = (l.domain === 'erp.cybernovadev.my.id');
+                const domBadge = isERP ? 'bg-indigo-600 text-white font-black' : 'bg-cyan-600 text-white font-black';
 
                 return `
                     <tr class="hover:bg-slate-50 transition-colors ${isThreat ? 'bg-rose-50/50' : ''}">
                         <td class="py-3 font-mono text-[11px] text-slate-500">${dt}</td>
                         <td class="py-3">
-                            <span class="px-2 py-0.5 rounded text-[9px] font-black uppercase ${domBadge}">
+                            <span class="px-2.5 py-1 rounded-md text-[9px] uppercase shadow-sm tracking-wider ${domBadge}">
                                 ${l.domain || 'cybernovadev.my.id'}
                             </span>
                             <div class="font-mono text-slate-800 font-bold mt-1 text-[11px]">
-                                <span class="text-[9px] px-1 py-0.2 rounded font-extrabold bg-slate-100 text-slate-600">${l.method || 'GET'}</span>
+                                <span class="text-[9px] px-1.5 py-0.5 rounded font-extrabold bg-slate-100 text-slate-700">${l.method || 'GET'}</span>
                                 <span>${l.path || '/'}</span>
                             </div>
                         </td>
