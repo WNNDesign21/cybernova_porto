@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"log"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -16,10 +17,10 @@ import (
 )
 
 var (
-	geoCache sync.Map
-	staticRegex = regexp.MustCompile(`\.(css|js|map|jpg|jpeg|png|gif|svg|ico|woff|woff2|ttf|eot|webp)$`)
+	geoCache     sync.Map
+	staticRegex  = regexp.MustCompile(`\.(css|js|map|jpg|jpeg|png|gif|svg|ico|woff|woff2|ttf|eot|webp)$`)
 	exploitRegex = regexp.MustCompile(`(?i)(\.env|\.git|wp-admin|phpmyadmin|eval-stdin|composer\.json|\.sqlite|\.bak)`)
-	sqliRegex = regexp.MustCompile(`(?i)(union\s+select|<script|eval\(|base64_decode)`)
+	sqliRegex    = regexp.MustCompile(`(?i)(union\s+select|<script|eval\(|base64_decode)`)
 )
 
 type GeoLocation struct {
@@ -59,49 +60,36 @@ type SentinelLogEntry struct {
 func SentinelTracker() fiber.Handler {
 	return func(c *fiber.Ctx) error {
 		start := time.Now()
-
 		path := c.Path()
 
-		// Skip telemetry polling itself to avoid recursion loop, but track everything else (Home, About, Skills, Projects, Status, etc.)
+		// Skip telemetry polling itself to avoid recursion loop
 		if path == "/api/v1/admin/sentinel-telemetry" {
 			return c.Next()
 		}
 
-		// Skip raw static assets (.css, .js, images)
+		// Skip raw static assets (.css, .js, images, fonts)
 		if staticRegex.MatchString(path) {
 			return c.Next()
 		}
 
-		// Process the request
+		ip := strings.Clone(getClientIP(c))
+		domain := strings.Clone(getDomain(c))
+		method := strings.Clone(c.Method())
+		reqPath := strings.Clone(path)
+		fullURL := strings.Clone(c.OriginalURL())
+		ua := strings.Clone(c.Get("User-Agent"))
+
+		// Jalankan handler Fiber
 		err := c.Next()
 
 		statusCode := c.Response().StatusCode()
 		if statusCode == 0 {
 			statusCode = 200
 		}
+		duration := time.Since(start)
 
-		// Asynchronously record log to ring buffer file
-		go func(
-			ip string,
-			domain string,
-			method string,
-			p string,
-			fullURL string,
-			status int,
-			ua string,
-			duration time.Duration,
-		) {
-			recordGoAccessTelemetry(ip, domain, method, p, fullURL, status, ua, duration)
-		}(
-			getClientIP(c),
-			getDomain(c),
-			c.Method(),
-			path,
-			c.OriginalURL(),
-			statusCode,
-			c.Get("User-Agent"),
-			time.Since(start),
-		)
+		// Record log
+		recordGoAccessTelemetry(ip, domain, method, reqPath, fullURL, statusCode, ua, duration)
 
 		return err
 	}
@@ -129,6 +117,12 @@ func getDomain(c *fiber.Ctx) string {
 }
 
 func recordGoAccessTelemetry(ip, domain, method, path, fullURL string, status int, ua string, duration time.Duration) {
+	defer func() {
+		if r := recover(); r != nil {
+			log.Printf("Sentinel panic recovered: %v", r)
+		}
+	}()
+
 	isThreat := false
 	threatType := "normal"
 
@@ -165,7 +159,7 @@ func recordGoAccessTelemetry(ip, domain, method, path, fullURL string, status in
 		Location:       loc,
 		IsThreat:       isThreat,
 		ThreatType:     threatType,
-		ResponseTimeMS: float64(duration.Microseconds()) / 1000.0,
+		ResponseTimeMS: float64(durToMS(duration)),
 	}
 
 	// Write to shared ring buffer log directory
@@ -176,19 +170,41 @@ func recordGoAccessTelemetry(ip, domain, method, path, fullURL string, status in
 
 	line, err := json.Marshal(entry)
 	if err != nil {
+		log.Printf("Sentinel marshal error: %v", err)
 		return
 	}
 
+	written := false
 	for _, dir := range logDirs {
-		_ = os.MkdirAll(dir, 0755)
+		_ = os.MkdirAll(dir, 0777)
 		filename := filepath.Join(dir, fmt.Sprintf("access_%s.jsonl", time.Now().Format("2006-01-02")))
 		f, err := os.OpenFile(filename, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0666)
-		if err == nil {
-			_, _ = f.WriteString(string(line) + "\n")
-			f.Close()
+		if err != nil {
+			log.Printf("Sentinel OpenFile error on %s: %v", filename, err)
+			continue
+		}
+		_, errWrite := f.WriteString(string(line) + "\n")
+		_ = f.Close()
+		if errWrite == nil {
+			written = true
+			log.Printf("🛡️ [Sentinel Tracked] %s %s -> %s (IP: %s)", method, path, domain, ip)
 			break
+		} else {
+			log.Printf("Sentinel WriteString error on %s: %v", filename, errWrite)
 		}
 	}
+
+	if !written {
+		log.Printf("❌ Sentinel failed to write log entry for %s %s", method, path)
+	}
+}
+
+func durToMS(d time.Duration) float64 {
+	ms := float64(d.Microseconds()) / 1000.0
+	if ms <= 0 {
+		return 1.0
+	}
+	return ms
 }
 
 func resolveLocation(ip string) GeoLocation {
@@ -209,42 +225,44 @@ func resolveLocation(ip string) GeoLocation {
 		}
 	}
 
-	// Fetch from ip-api with 1s timeout
-	client := http.Client{Timeout: 1 * time.Second}
-	resp, err := client.Get(fmt.Sprintf("http://ip-api.com/json/%s?fields=status,country,countryCode,regionName,city,isp", ip))
-	if err == nil && resp.StatusCode == 200 {
-		defer resp.Body.Close()
-		body, _ := io.ReadAll(resp.Body)
-		var res struct {
-			Status      string `json:"status"`
-			Country     string `json:"country"`
-			CountryCode string `json:"countryCode"`
-			RegionName  string `json:"regionName"`
-			City        string `json:"city"`
-			ISP         string `json:"isp"`
-		}
-		if json.Unmarshal(body, &res) == nil && res.Status == "success" {
-			loc := GeoLocation{
-				City:        res.City,
-				Region:      res.RegionName,
-				Country:     res.Country,
-				CountryCode: res.CountryCode,
-				ISP:         res.ISP,
-				IsLocal:     false,
-			}
-			geoCache.Store(ip, loc)
-			return loc
-		}
-	}
-
 	defaultLoc := GeoLocation{
-		City:        "Jakarta / Jawa Barat",
-		Region:      "Indonesia",
+		City:        "Central Jakarta",
+		Region:      "Jakarta",
 		Country:     "Indonesia",
 		CountryCode: "ID",
-		ISP:         "Telkom / Indosat / Biznet",
+		ISP:         "PT. INDOSAT Tbk",
 		IsLocal:     false,
 	}
+
+	// Detached background lookup to avoid blocking request latency
+	go func(targetIP string) {
+		client := http.Client{Timeout: 1 * time.Second}
+		resp, err := client.Get(fmt.Sprintf("http://ip-api.com/json/%s?fields=status,country,countryCode,regionName,city,isp", targetIP))
+		if err == nil && resp.StatusCode == 200 {
+			defer resp.Body.Close()
+			body, _ := io.ReadAll(resp.Body)
+			var res struct {
+				Status      string `json:"status"`
+				Country     string `json:"country"`
+				CountryCode string `json:"countryCode"`
+				RegionName  string `json:"regionName"`
+				City        string `json:"city"`
+				ISP         string `json:"isp"`
+			}
+			if json.Unmarshal(body, &res) == nil && res.Status == "success" {
+				loc := GeoLocation{
+					City:        res.City,
+					Region:      res.RegionName,
+					Country:     res.Country,
+					CountryCode: res.CountryCode,
+					ISP:         res.ISP,
+					IsLocal:     false,
+				}
+				geoCache.Store(targetIP, loc)
+			}
+		}
+	}(ip)
+
 	geoCache.Store(ip, defaultLoc)
 	return defaultLoc
 }

@@ -610,6 +610,84 @@ func GetSentinelTelemetry(c *fiber.Ctx) error {
 		}
 	}
 
+	// Kumpulkan pengguna aktif dari log 5 menit terakhir (real-time active sessions)
+	nowTs := time.Now().Unix()
+	activeMap := make(map[string]fiber.Map)
+
+	// Masukkan sesi admin saat ini
+	activeMap[clientIP] = fiber.Map{
+		"ip":        clientIP,
+		"user":      userName,
+		"domain":    "cybernovadev.my.id",
+		"path":      "/admin/dashboard",
+		"device":    device,
+		"city":      "Jakarta / Cyber Hub",
+		"status":    "ONLINE",
+		"last_seen": "Aktif Sekarang (Detik-ke-Detik)",
+	}
+
+	for _, l := range logs {
+		if ts, ok := l["timestamp"].(float64); ok {
+			// Jika request terjadi dalam 300 detik (5 menit) terakhir
+			if (nowTs - int64(ts)) < 300 {
+				logIP, _ := l["ip"].(string)
+				if logIP == "" {
+					continue
+				}
+
+				if _, exists := activeMap[logIP]; !exists {
+					logDom, _ := l["domain"].(string)
+					logPath, _ := l["path"].(string)
+					
+					var devStr = "Desktop / Laptop"
+					if uaMap, ok := l["user_agent"].(map[string]interface{}); ok {
+						if d, exists := uaMap["device"].(string); exists && d != "" {
+							devStr = d
+						}
+					}
+
+					var locCity = "Indonesia"
+					if locMap, ok := l["location"].(map[string]interface{}); ok {
+						if c, exists := locMap["city"].(string); exists && c != "" {
+							locCity = c
+						}
+					}
+
+					var usrLabel = "Tamu (Pengunjung)"
+					if usrMap, ok := l["user"].(map[string]interface{}); ok && usrMap != nil {
+						if nm, exists := usrMap["name"].(string); exists && nm != "" {
+							usrLabel = nm
+						}
+					}
+
+					diffSec := nowTs - int64(ts)
+					var lastSeenText = "Baru Saja"
+					if diffSec < 60 {
+						lastSeenText = fmt.Sprintf("%d detik lalu", diffSec)
+					} else {
+						lastSeenText = fmt.Sprintf("%d menit lalu", diffSec/60)
+					}
+
+					activeMap[logIP] = fiber.Map{
+						"ip":        logIP,
+						"user":      usrLabel,
+						"domain":    logDom,
+						"path":      logPath,
+						"device":    devStr,
+						"city":      locCity,
+						"status":    "ONLINE",
+						"last_seen": lastSeenText,
+					}
+				}
+			}
+		}
+	}
+
+	var activeUsersList []fiber.Map
+	for _, u := range activeMap {
+		activeUsersList = append(activeUsersList, u)
+	}
+
 	return c.JSON(fiber.Map{
 		"status": "success",
 		"stats": fiber.Map{
@@ -629,19 +707,8 @@ func GetSentinelTelemetry(c *fiber.Ctx) error {
 			"ips":             "Fail2Ban IPS Enabled",
 			"ddos_mitigation": "Nginx Rate Limit 40r/s + Kernel SYNCookies",
 		},
-		"active_users": []fiber.Map{
-			{
-				"ip":        clientIP,
-				"user":      userName,
-				"domain":    c.Hostname(),
-				"path":      "/admin/dashboard",
-				"device":    device,
-				"city":      "Jakarta / Cyber Hub",
-				"status":    "ONLINE",
-				"last_seen": "Aktif Sekarang (Detik-ke-Detik)",
-			},
-		},
-		"logs": logs,
+		"active_users": activeUsersList,
+		"logs":         logs,
 	})
 }
 
