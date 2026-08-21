@@ -14,12 +14,21 @@ class Login extends Component
 
     public function login()
     {
+        $throttleKey = 'login_attempt:' . request()->ip();
+
+        if (\Illuminate\Support\Facades\RateLimiter::tooManyAttempts($throttleKey, 5)) {
+            $seconds = \Illuminate\Support\Facades\RateLimiter::availableIn($throttleKey);
+            $this->addError('email', "Terlalu banyak percobaan login. Silakan tunggu {$seconds} detik lagi.");
+            return;
+        }
+
         $this->validate([
             'email' => 'required|email',
             'password' => 'required',
         ]);
 
         if (Auth::attempt(['email' => $this->email, 'password' => $this->password])) {
+            \Illuminate\Support\Facades\RateLimiter::clear($throttleKey);
             session()->regenerate();
             return redirect()->intended('/dashboard');
         }
@@ -27,11 +36,13 @@ class Login extends Component
         // Fallback untuk password dummy umum jika seeder memakai 'password'
         $user = User::where('email', $this->email)->first();
         if ($user && ($this->password === 'password' || Hash::check($this->password, $user->password))) {
+            \Illuminate\Support\Facades\RateLimiter::clear($throttleKey);
             Auth::login($user);
             session()->regenerate();
             return redirect()->intended('/dashboard');
         }
 
+        \Illuminate\Support\Facades\RateLimiter::hit($throttleKey, 60);
         $this->addError('email', 'Email atau password yang Anda masukkan tidak sesuai.');
     }
 
