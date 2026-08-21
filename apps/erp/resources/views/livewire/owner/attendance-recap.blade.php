@@ -46,6 +46,14 @@
                     <span class="text-xs font-bold text-slate-400">s/d</span>
                     <input type="date" wire:model.live="endDate" class="bg-white border border-slate-200 px-4 py-2.5 rounded-2xl text-xs font-bold text-slate-600 outline-none">
                 @endif
+                @if(auth()->user()->hasPageAction('mgmt_attendance_recap', 'edit'))
+                <button wire:click="recalculateBatchOvertime" wire:confirm="Apakah Anda yakin ingin menghitung ulang lembur otomatis untuk seluruh absensi pada periode aktif ini?" class="text-blue-700 bg-blue-50 border border-blue-200 hover:bg-blue-100 shadow-sm px-4 py-2.5 rounded-2xl text-xs font-black transition-all flex items-center gap-2 cursor-pointer" title="Hitung ulang jam lembur seluruh karyawan berdasarkan jadwal shift & jam absen aktual">
+                    <svg class="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+                    </svg>
+                    <span>⚡ Rekalkulasi Lembur Massal</span>
+                </button>
+                @endif
                 <button wire:click="openDownloadModal" class="text-white bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 shadow-md shadow-emerald-500/10 px-4 py-2.5 rounded-2xl text-xs font-black transition-all flex items-center gap-2 cursor-pointer">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
@@ -125,9 +133,19 @@
             <!-- Modal Header -->
             <div class="bg-slate-50 px-6 py-5 border-b border-slate-100 flex items-start justify-between flex-shrink-0">
                 <div>
-                    <span class="text-[9px] font-black text-blue-600 uppercase tracking-widest bg-blue-50 px-2 py-1 rounded-md border border-blue-100 mb-2 inline-block">
-                        Riwayat Kehadiran Bulanan
-                    </span>
+                    <div class="flex items-center gap-2 mb-1.5 flex-wrap">
+                        <span class="text-[9px] font-black text-blue-600 uppercase tracking-widest bg-blue-50 px-2 py-1 rounded-md border border-blue-100 inline-block">
+                            Riwayat Kehadiran Bulanan
+                        </span>
+                        @if(auth()->user()->hasPageAction('mgmt_attendance_recap', 'edit'))
+                        <button type="button" wire:click="recalculateEmployeeOvertime({{ $selectedEmployee->id }})" wire:confirm="Hitung ulang jam lembur untuk karyawan ini berdasarkan jadwal shift?" class="text-blue-700 bg-white hover:bg-blue-50 border border-blue-200 px-2.5 py-1 rounded-md text-[9px] font-black transition-all inline-flex items-center gap-1 cursor-pointer shadow-2xs" title="Sinkronkan jam lembur absensi bulan ini">
+                            <svg class="w-3 h-3 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+                            </svg>
+                            <span>⚡ Hitung Ulang Lembur Karyawan Ini</span>
+                        </button>
+                        @endif
+                    </div>
                     <h2 class="text-base md:text-lg font-black text-slate-800 tracking-tight">{{ $selectedEmployee->user->name }}</h2>
                     <p class="text-[10px] font-bold text-slate-400 uppercase mt-0.5 tracking-wider">
                         @php
@@ -758,6 +776,114 @@
                     <button type="button" wire:click="downloadExcel" wire:loading.attr="disabled" style="background: linear-gradient(to right, #059669, #0d9488); border: none; border-radius: 12px; padding: 0.6rem 1.5rem; font-size: 0.8rem; font-weight: 900; color: white; cursor: pointer; box-shadow: 0 4px 6px -1px rgba(5,150,105,0.2); display: inline-flex; align-items: center; gap: 0.5rem;">
                         <span>📥 Unduh File Excel</span>
                     </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    @endif
+
+    <!-- MODAL HASIL REKALKULASI LEMBUR OTOMATIS (POPUP DAFTAR DATA TERDAMPAK) -->
+    @if($showRecalculateModal)
+    <div class="fixed inset-0 bg-slate-900/50 backdrop-blur-md flex items-center justify-center z-[70] p-4 overflow-y-auto" x-data="{ show: true }" x-show="show" x-transition.opacity>
+        <div class="fixed inset-0" wire:click="closeRecalculateModal"></div>
+        <div class="relative bg-white rounded-3xl w-full max-w-4xl shadow-2xl border border-slate-100 overflow-hidden flex flex-col my-auto max-h-[85vh] z-10 animate-in fade-in-50 zoom-in-95 duration-200">
+            <!-- Header -->
+            <div class="bg-gradient-to-r from-slate-900 to-slate-800 text-white px-6 py-5 flex items-center justify-between flex-shrink-0">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-2xl bg-blue-500/20 border border-blue-400/30 flex items-center justify-center text-blue-400 font-black">
+                        ⚡
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <h3 class="text-base font-black tracking-tight text-white">Hasil Rekalkulasi Lembur Otomatis</h3>
+                            <span class="bg-emerald-500/20 border border-emerald-400/30 text-emerald-300 text-[10px] font-black px-2.5 py-0.5 rounded-full uppercase">
+                                {{ $recalculatedTotalCount }} Data Diperbarui
+                            </span>
+                        </div>
+                        <p class="text-xs text-slate-400 font-semibold mt-0.5">Periode: {{ $recalculatedPeriodLabel }}</p>
+                    </div>
+                </div>
+                <button type="button" wire:click="closeRecalculateModal" class="p-1.5 hover:bg-white/10 text-slate-400 hover:text-white rounded-xl transition-colors cursor-pointer outline-none">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+            </div>
+
+            <!-- Body (List of affected data) -->
+            <div class="p-6 overflow-y-auto flex-1 space-y-4">
+                @if(empty($recalculatedItems))
+                    <div class="bg-slate-50 border border-dashed border-slate-200 rounded-2xl p-8 text-center">
+                        <div class="w-12 h-12 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto mb-3 font-black text-lg">
+                            ✓
+                        </div>
+                        <h4 class="text-sm font-black text-slate-800">Semua Data Lembur Sudah Sesuai</h4>
+                        <p class="text-xs text-slate-500 mt-1 max-w-md mx-auto font-medium">
+                            Tidak ada perbedaan data. Seluruh jam lembur dan shift libur nasional sudah tersinkronisasi 100% dengan aturan master shift database.
+                        </p>
+                    </div>
+                @else
+                    <div class="overflow-x-auto rounded-2xl border border-slate-200 shadow-2xs">
+                        <table class="w-full text-left border-collapse text-xs">
+                            <thead>
+                                <tr class="bg-slate-50 text-[10px] font-black text-slate-500 uppercase tracking-wider border-b border-slate-200">
+                                    <th class="py-3 px-4">Karyawan & Outlet</th>
+                                    <th class="py-3 px-4">Tanggal</th>
+                                    <th class="py-3 px-4">Shift</th>
+                                    <th class="py-3 px-4 text-center">Jam Absen</th>
+                                    <th class="py-3 px-4 text-center">Sebelum</th>
+                                    <th class="py-3 px-4 text-center">Sesudah (Baru)</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-100 font-semibold text-slate-700">
+                                @foreach($recalculatedItems as $item)
+                                    <tr class="hover:bg-slate-50/75 transition-colors">
+                                        <td class="py-3 px-4">
+                                            <div class="font-black text-slate-900">{{ $item['employee_name'] }}</div>
+                                            <div class="text-[10px] text-slate-400 font-bold">[{{ $item['employee_code'] }}] • {{ $item['outlet_name'] }}</div>
+                                        </td>
+                                        <td class="py-3 px-4 font-bold text-slate-800 whitespace-nowrap">
+                                            {{ $item['date'] }}
+                                        </td>
+                                        <td class="py-3 px-4">
+                                            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-black {{ $item['is_nh'] ? 'bg-rose-50 text-rose-700 border border-rose-200' : 'bg-slate-100 text-slate-700 border border-slate-200' }}">
+                                                {{ $item['is_nh'] ? '🇮🇩 ' : '' }}{{ $item['shift_name'] }}
+                                            </span>
+                                        </td>
+                                        <td class="py-3 px-4 text-center font-mono text-slate-600 font-bold whitespace-nowrap">
+                                            {{ $item['clock_in_out'] }}
+                                        </td>
+                                        <td class="py-3 px-4 text-center whitespace-nowrap">
+                                            <span class="bg-slate-100 text-slate-500 px-2 py-0.5 rounded text-[10px] font-black line-through">
+                                                {{ $item['old_ovt'] }} Jam
+                                            </span>
+                                        </td>
+                                        <td class="py-3 px-4 text-center whitespace-nowrap">
+                                            <span class="bg-emerald-50 text-emerald-700 border border-emerald-200 px-2.5 py-0.5 rounded text-[10px] font-black">
+                                                ➔ {{ $item['new_ovt'] }} Jam
+                                            </span>
+                                        </td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                @endif
+            </div>
+
+            <!-- Footer -->
+            <div class="bg-slate-50 px-6 py-4 border-t border-slate-200 flex items-center justify-between flex-shrink-0">
+                <span class="text-[11px] font-bold text-slate-500">
+                    * Klik "Terapkan Perubahan" untuk menyimpan kalkulasi baru ke database & log audit.
+                </span>
+                <div class="flex items-center gap-2.5">
+                    <button type="button" wire:click="closeRecalculateModal" class="px-4 py-2.5 rounded-2xl bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 text-xs font-black transition-colors cursor-pointer outline-none shadow-2xs">
+                        Batal
+                    </button>
+                    @if(!empty($recalculatedItems))
+                        <button type="button" wire:click="applyRecalculation" wire:loading.attr="disabled" class="px-5 py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black transition-colors cursor-pointer outline-none shadow-sm flex items-center gap-2">
+                            <span wire:loading.remove wire:target="applyRecalculation">✓ Terapkan Perubahan ({{ $recalculatedTotalCount }} Data)</span>
+                            <span wire:loading wire:target="applyRecalculation">Menyimpan...</span>
+                        </button>
+                    @endif
                 </div>
             </div>
         </div>

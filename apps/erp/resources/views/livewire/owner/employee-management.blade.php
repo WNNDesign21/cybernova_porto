@@ -6,28 +6,51 @@
         </div>
     @endif
 
-    {{-- Header --}}
-    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
+    {{-- Header & Navigation Tabs --}}
+    <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-6">
         <div>
             <h2 class="text-xl md:text-2xl font-black text-slate-900 tracking-tight">Daftar Karyawan</h2>
             <p class="text-xs font-semibold text-slate-400 mt-1">Total: {{ $employees->total() }} karyawan terdaftar</p>
         </div>
-        <div class="flex items-center gap-3 self-start">
-            <button wire:click="$toggle('showHidden')" 
-                    class="px-5 py-3 rounded-2xl text-xs font-extrabold transition-all border cursor-pointer flex items-center gap-1.5 justify-center {{ $showHidden ? 'bg-slate-800 text-white border-slate-800 shadow-md shadow-slate-900/10' : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50' }}">
-                <span>{{ $showHidden ? '👁️ Lihat Karyawan Normal' : '👁️‍🗨️ Lihat Karyawan Hidden' }}</span>
-            </button>
+
+        <div class="flex items-center gap-3 self-start md:self-auto">
             @if(auth()->user()->hasAccess('mgmt_employees', 'edit'))
             <button wire:click="exportExcel" class="bg-emerald-600 hover:bg-emerald-700 text-white px-5 py-3 rounded-2xl text-xs font-extrabold transition-all shadow-md shadow-emerald-500/10 cursor-pointer flex items-center gap-1.5 justify-center">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
                 <span>Ekspor Excel</span>
             </button>
+            @if(auth()->user()->isOwner() || auth()->user()->role === 'DEP DIREKTUR')
             <button wire:click="openModal" class="bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white px-5 py-3 rounded-2xl text-xs font-extrabold transition-all shadow-md shadow-blue-500/10 cursor-pointer flex items-center gap-1.5 justify-center">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"></path></svg>
-                <span>Tambah Karyawan</span>
+                <span>Tambah Karyawan (Owner)</span>
             </button>
             @endif
+            @endif
         </div>
+    </div>
+
+    {{-- Tabs --}}
+    <div class="flex items-center gap-2 p-1.5 bg-slate-100/80 backdrop-blur-md rounded-2xl border border-slate-200/60 overflow-x-auto mb-6">
+        <button wire:click="setTab('active')" 
+                class="px-4 py-2.5 rounded-xl text-xs font-black transition-all cursor-pointer flex items-center gap-2 whitespace-nowrap {{ $activeTab === 'active' ? 'bg-white text-emerald-600 shadow-sm shadow-emerald-500/10' : 'text-slate-500 hover:text-slate-900' }}">
+            <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+            <span>Karyawan Aktif</span>
+        </button>
+        <button wire:click="setTab('inactive')" 
+                class="px-4 py-2.5 rounded-xl text-xs font-black transition-all cursor-pointer flex items-center gap-2 whitespace-nowrap {{ $activeTab === 'inactive' ? 'bg-white text-amber-600 shadow-sm shadow-amber-500/10' : 'text-slate-500 hover:text-slate-900' }}">
+            <span class="w-2 h-2 rounded-full bg-amber-500"></span>
+            <span>Karyawan Non Aktif</span>
+        </button>
+        <button wire:click="setTab('deleted')" 
+                class="px-4 py-2.5 rounded-xl text-xs font-black transition-all cursor-pointer flex items-center gap-2 whitespace-nowrap {{ $activeTab === 'deleted' ? 'bg-white text-rose-600 shadow-sm shadow-rose-500/10' : 'text-slate-500 hover:text-slate-900' }}">
+            <span class="w-2 h-2 rounded-full bg-rose-500"></span>
+            <span>Karyawan Dihapus</span>
+        </button>
+        <button wire:click="setTab('hidden')" 
+                class="px-4 py-2.5 rounded-xl text-xs font-black transition-all cursor-pointer flex items-center gap-2 whitespace-nowrap {{ $activeTab === 'hidden' ? 'bg-white text-slate-800 shadow-sm shadow-slate-900/10' : 'text-slate-500 hover:text-slate-900' }}">
+            <span class="w-2 h-2 rounded-full bg-slate-600"></span>
+            <span>Karyawan Sembunyikan</span>
+        </button>
     </div>
 
     @include('livewire.owner.employee.filter-bar')

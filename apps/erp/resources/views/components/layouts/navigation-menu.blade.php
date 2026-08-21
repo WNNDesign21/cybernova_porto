@@ -34,10 +34,13 @@
             'label' => 'Approval',
             'icon' => 'check-square',
             'items' => [
-                ['key' => 'approvals_expense', 'label' => 'Approval Biaya', 'icon' => 'check-circle', 'url' => (Auth::user()->isOwner() || Auth::user()->role === 'DEP DIREKTUR') ? '/owner/approvals' : '/manager/approvals'],
+                ['key' => 'approvals_expense', 'label' => 'Approval Biaya', 'icon' => 'check-circle', 'url' => '/approvals/expense', 'badge' => \App\Services\UniversalApprovalService::getPendingCountForUser(Auth::user(), 'expense')],
+                ['key' => 'approvals_purchase', 'label' => 'Persetujuan Pembelian', 'icon' => 'shopping-cart', 'url' => '/approvals/purchase', 'badge' => \App\Services\UniversalApprovalService::getPendingCountForUser(Auth::user(), 'purchase')],
+                ['key' => 'approvals_recruitment', 'label' => 'Persetujuan Karyawan Baru', 'icon' => 'user-plus', 'url' => '/approvals/recruitment', 'badge' => \App\Services\UniversalApprovalService::getPendingCountForUser(Auth::user(), 'recruitment')],
+                ['key' => 'approvals_stock_opname', 'label' => 'Persetujuan Stok Opname', 'icon' => 'clipboard-check', 'url' => '/approvals/stock-opname', 'badge' => \App\Services\UniversalApprovalService::getPendingCountForUser(Auth::user(), 'stock_opname')],
+                ['key' => 'approvals_sales_visit', 'label' => 'Persetujuan Kunjungan Sales', 'icon' => 'compass', 'url' => '/approvals/sales-visit', 'badge' => \App\Services\UniversalApprovalService::getPendingCountForUser(Auth::user(), 'sales_visit')],
                 ['key' => 'approvals_attendance', 'label' => 'Persetujuan Absen', 'icon' => 'calendar-check', 'url' => (Auth::user()->isOwner() || Auth::user()->role === 'DEP DIREKTUR') ? '/owner/attendance-approvals' : '/manager/attendance-approvals'],
                 ['key' => 'manager_leave_approve', 'label' => 'Persetujuan Cuti', 'icon' => 'plane-takeoff', 'url' => (Auth::user()->isOwner() || Auth::user()->role === 'DEP DIREKTUR') ? '/owner/leave' : '/manager/leave'],
-
                 ['key' => 'approvals_mutation', 'label' => 'Persetujuan Mutasi', 'icon' => 'arrow-left-right', 'url' => (Auth::user()->isOwner() || Auth::user()->role === 'DEP DIREKTUR') ? '/owner/mutation-approvals' : '/manager/mutation-approvals'],
             ]
         ],
@@ -57,6 +60,7 @@
             'icon' => 'settings',
             'items' => [
                 ['key' => 'mgmt_employees', 'label' => 'Employees', 'icon' => 'users', 'url' => '/owner/employees'],
+                ['key' => 'my_recruitment_request', 'label' => 'Pengajuan Karyawan Baru', 'icon' => 'user-plus', 'url' => '/employee/recruitment-requests'],
                 ['key' => 'mgmt_leave_overview', 'label' => 'Manajemen Cuti', 'icon' => 'plane', 'url' => '/owner/leave'],
                 ['key' => 'mgmt_employee_mutations', 'label' => 'Mutasi Cabang', 'icon' => 'arrow-left-right', 'url' => '/owner/employee-mutations'],
                 ['key' => 'mgmt_users', 'label' => 'Kelola User', 'icon' => 'key-round', 'url' => '/owner/users'],
@@ -68,6 +72,7 @@
             'label' => 'Setting',
             'icon' => 'sliders',
             'items' => [
+                ['key' => 'owner_approval_flows', 'label' => 'Pusat Alur Approval', 'icon' => 'git-merge', 'url' => '/owner/approval-flows'],
                 ['key' => 'mgmt_positions', 'label' => 'Jabatan dan Gaji', 'icon' => 'shield', 'url' => '/owner/positions'],
                 ['key' => 'mgmt_departments', 'label' => 'Departemen', 'icon' => 'layers', 'url' => '/owner/departments'],
                 ['key' => 'mgmt_shifts', 'label' => 'Kelola Shift dan Lembur', 'icon' => 'clock', 'url' => '/owner/shifts'],
@@ -95,11 +100,12 @@
         ],
 
         'self_service' => [
-            'label' => 'Keuangan',
+            'label' => 'Keuangan & Pengajuan',
             'icon' => 'user-cog',
             'items' => [
                 ['key' => 'my_payslip', 'label' => 'Slip Gaji Digital', 'icon' => 'file-text', 'url' => '/employee/payslip'],
                 ['key' => 'my_expense_request', 'label' => 'Permohonan Beban', 'icon' => 'landmark', 'url' => '/employee/expense-request'],
+                ['key' => 'my_purchase_request', 'label' => 'Pengajuan Pembelian', 'icon' => 'shopping-bag', 'url' => '/employee/purchase-requests'],
             ]
         ],
         'stock_opname' => [
@@ -204,17 +210,17 @@
     @endphp
     <div class="space-y-1">
         <button @click="openCategories.{{ $catKey }} = !openCategories.{{ $catKey }}" 
-                class="w-full flex items-center justify-between px-4 py-2.5 text-slate-400 hover:text-slate-700 transition-colors font-extrabold text-[10px] uppercase tracking-widest outline-none cursor-pointer">
-            <div class="flex items-center gap-2">
-                <div class="relative">
+                class="w-full flex items-center justify-between text-left px-4 py-2.5 text-slate-400 hover:text-slate-700 transition-colors font-extrabold text-[10px] uppercase tracking-widest outline-none cursor-pointer">
+            <div class="flex items-center gap-2 text-left justify-start">
+                <div class="relative shrink-0">
                     <i data-lucide="{{ $cat['icon'] }}" class="w-4 h-4 stroke-[2.5] {{ $categoryBadgeCount > 0 ? 'text-red-500' : 'text-slate-400' }}"></i>
                     @if($categoryBadgeCount > 0)
                         <span class="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full pulsing-badge-red" style="display:inline-block; border: 1.5px solid white;"></span>
                     @endif
                 </div>
-                <span class="{{ $categoryBadgeCount > 0 ? 'text-red-600 font-black' : '' }}">{{ $cat['label'] }}</span>
+                <span class="text-left leading-normal {{ $categoryBadgeCount > 0 ? 'text-red-600 font-black' : '' }}">{{ $cat['label'] }}</span>
             </div>
-            <i data-lucide="chevron-down" class="w-3.5 h-3.5 transform transition-transform duration-200" :class="openCategories.{{ $catKey }} ? 'rotate-180 text-blue-600' : ''"></i>
+            <i data-lucide="chevron-down" class="w-3.5 h-3.5 shrink-0 transform transition-transform duration-200" :class="openCategories.{{ $catKey }} ? 'rotate-180 text-blue-600' : ''"></i>
         </button>
         <div x-show="openCategories.{{ $catKey }}" 
              x-transition:enter="transition ease-out duration-150"

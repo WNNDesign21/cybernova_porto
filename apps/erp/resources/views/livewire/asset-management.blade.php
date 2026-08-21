@@ -1,4 +1,4 @@
-@php
+﻿@php
 use App\Services\AssetPermissionService;
 use App\Models\Asset;
 @endphp
@@ -8,7 +8,7 @@ use App\Models\Asset;
     <div class="mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
             <h1 class="text-3xl font-extrabold text-slate-900 tracking-tight">Manajemen Aset</h1>
-            <p class="text-sm font-semibold text-slate-500 mt-1">Kelola, tracking, dan pantau seluruh aset PT Mitra Subur Berkah.</p>
+            <p class="text-sm font-semibold text-slate-500 mt-1">Kelola, tracking, dan pantau seluruh aset CyberNova Dev.</p>
         </div>
         <div class="flex items-center gap-2">
             @if(count($this->expiringAssets) > 0)
@@ -820,7 +820,7 @@ use App\Models\Asset;
                     <p class="text-xl font-extrabold text-slate-800 tracking-widest">{{ $printAsset?->asset_code }}</p>
                     <p class="text-sm font-bold text-slate-600 mt-1">{{ $printAsset?->name }}</p>
                     <p class="text-xs font-semibold text-slate-400 mt-0.5">{{ $printAsset?->category?->name }}</p>
-                    <p class="text-[10px] text-slate-300 mt-3 font-bold">PT Mitra Subur Berkah</p>
+                    <p class="text-[10px] text-slate-300 mt-3 font-bold">CyberNova Dev</p>
                 </div>
                 <button onclick="window.print()" class="w-full mt-4 py-3 bg-slate-800 hover:bg-slate-900 text-white rounded-2xl font-black text-sm transition-all cursor-pointer">
                     🖨️ Print Label

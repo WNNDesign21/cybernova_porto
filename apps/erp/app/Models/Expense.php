@@ -64,6 +64,16 @@ class Expense extends Model
         return $this->belongsTo(Employee::class)->withTrashed();
     }
 
+    public function approvalLogs(): \Illuminate\Database\Eloquent\Relations\MorphMany
+    {
+        return $this->morphMany(ApprovalLog::class, 'approvable')->orderBy('step_order', 'asc');
+    }
+
+    public function revisions(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(ExpenseRevision::class)->latest();
+    }
+
     public function approver(): BelongsTo
     {
         return $this->belongsTo(User::class, 'approved_by');

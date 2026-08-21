@@ -134,6 +134,7 @@ class Employee extends Model
     public function getOutletIdForDate($date)
     {
         $dateStr = \Carbon\Carbon::parse($date)->toDateString();
+        $todayStr = now()->toDateString();
         
         $cacheKey = $this->id;
         if (!isset(self::$outletHistoriesCache[$cacheKey])) {
@@ -144,28 +145,42 @@ class Employee extends Model
         }
 
         $histories = self::$outletHistoriesCache[$cacheKey];
+        $determinedOutletId = null;
         
         // First pass: look for an active 'backup' mutation
         foreach ($histories as $history) {
             if ($history->status === 'approved' && $history->mutation_type === 'backup') {
                 if ($history->start_date <= $dateStr && (is_null($history->end_date) || $history->end_date >= $dateStr)) {
-                    return $history->outlet_id;
+                    $determinedOutletId = $history->outlet_id;
+                    break;
                 }
             }
         }
 
         // Second pass: look for an active 'permanent' mutation
-        // Since we order by start_date ASC in cache, we iterate backwards or just find the latest valid one.
-        // Actually, since end_date is properly closed for permanent mutations, we can just find the one where date is between start and end.
-        foreach ($histories as $history) {
-            if (($history->status === 'approved' || is_null($history->status)) && $history->mutation_type === 'permanent') {
-                if ($history->start_date <= $dateStr && (is_null($history->end_date) || $history->end_date >= $dateStr)) {
-                    return $history->outlet_id;
+        if (!$determinedOutletId) {
+            foreach ($histories as $history) {
+                if (($history->status === 'approved' || is_null($history->status)) && $history->mutation_type === 'permanent') {
+                    if ($history->start_date <= $dateStr && (is_null($history->end_date) || $history->end_date >= $dateStr)) {
+                        $determinedOutletId = $history->outlet_id;
+                        break;
+                    }
                 }
             }
         }
 
-        return $this->outlet_id;
+        $finalOutletId = $determinedOutletId ?? $this->outlet_id;
+
+        // SELF-HEALING RECONCILER: If checking today and database outlet_id is outdated, reconcile it immediately!
+        if ($dateStr === $todayStr && $this->outlet_id !== $finalOutletId && $finalOutletId) {
+            \DB::table('employees')->where('id', $this->id)->update([
+                'outlet_id' => $finalOutletId,
+                'updated_at' => now(),
+            ]);
+            $this->outlet_id = $finalOutletId;
+        }
+
+        return $finalOutletId;
     }
 
     public function getOutletForDate($date)

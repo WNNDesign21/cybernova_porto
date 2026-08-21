@@ -161,17 +161,37 @@
                             @foreach($detail->members as $member)
                                 @php
                                     $mUser = $member->user;
+                                    $mEmployee = $mUser?->employee;
                                     $mRead = $member->last_read_at;
                                     $lastReply = $detail->replies()->latest()->first();
                                     $isUnread = !$mRead || ($lastReply && $lastReply->created_at->gt($mRead));
+
+                                    // Deteksi status user / karyawan
+                                    $isDeleted = !$mUser || $mUser->trashed() || ($mEmployee && $mEmployee->trashed());
+                                    $isInactive = $mEmployee && !$mEmployee->is_active;
                                 @endphp
-                                <div class="flex items-center justify-between text-[10px] font-bold py-1 border-b border-slate-50/50">
-                                    <span class="text-slate-650 truncate max-w-[130px]">👤 {{ $mUser->name }}</span>
-                                    @if($isUnread)
-                                        <span class="w-1.5 h-1.5 bg-orange-500 rounded-full animate-pulse" title="Belum membaca"></span>
-                                    @else
-                                        <span class="text-[8px] text-emerald-500">Read</span>
-                                    @endif
+                                <div class="flex items-center justify-between text-[10px] font-bold py-1.5 border-b border-slate-50/50 gap-2">
+                                    <div class="flex flex-col min-w-0">
+                                        <div class="flex items-center gap-1.5">
+                                            <span class="text-slate-700 truncate max-w-[130px] {{ $isDeleted ? 'line-through text-slate-400' : '' }}">
+                                                👤 {{ $mUser->name ?? 'User Terhapus' }}
+                                            </span>
+                                            @if($isDeleted)
+                                                <span class="bg-rose-50 text-rose-600 border border-rose-100 text-[8px] font-black px-1.5 py-0.2 rounded shrink-0">Resign</span>
+                                            @elseif($isInactive)
+                                                <span class="bg-amber-50 text-amber-600 border border-amber-100 text-[8px] font-black px-1.5 py-0.2 rounded shrink-0">Nonaktif</span>
+                                            @endif
+                                        </div>
+                                    </div>
+                                    <div class="shrink-0 text-right">
+                                        @if($isDeleted)
+                                            <span class="text-[8px] text-slate-300 font-semibold">—</span>
+                                        @elseif($isUnread)
+                                            <span class="w-1.5 h-1.5 bg-orange-500 rounded-full animate-pulse inline-block" title="Belum membaca"></span>
+                                        @else
+                                            <span class="text-[8px] text-emerald-500 font-bold">Read</span>
+                                        @endif
+                                    </div>
                                 </div>
                             @endforeach
                         </div>
@@ -328,8 +348,19 @@
                                     <div class="max-w-[75%] space-y-1">
                                         {{-- Sender Label --}}
                                         @if(!$isMe)
-                                            <div class="text-[9px] font-black text-slate-400 uppercase tracking-wider px-1">
-                                                {{ $reply->author?->name ?? 'User' }}
+                                            @php
+                                                $authorUser = $reply->author;
+                                                $authorEmp = $authorUser?->employee;
+                                                $authorDeleted = !$authorUser || $authorUser->trashed() || ($authorEmp && $authorEmp->trashed());
+                                                $authorInactive = $authorEmp && !$authorEmp->is_active;
+                                            @endphp
+                                            <div class="text-[9px] font-black text-slate-400 uppercase tracking-wider px-1 flex items-center gap-1.5">
+                                                <span>{{ $authorUser->name ?? 'User Terhapus' }}</span>
+                                                @if($authorDeleted)
+                                                    <span class="bg-rose-50 text-rose-600 border border-rose-100 text-[8px] font-black px-1.5 py-0.2 rounded lowercase">resign</span>
+                                                @elseif($authorInactive)
+                                                    <span class="bg-amber-50 text-amber-600 border border-amber-100 text-[8px] font-black px-1.5 py-0.2 rounded lowercase">nonaktif</span>
+                                                @endif
                                             </div>
                                         @endif
                                         

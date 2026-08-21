@@ -478,25 +478,57 @@ class ExpenseRequest extends Component
                 session()->flash('success', $msg);
             }
         } else {
-            Expense::create([
-                'outlet_id' => $employee->outlet_id,
-                'employee_id' => $employee->id,
-                'category_id' => $categoryName,
-                'amount' => $this->amount,
-                'description' => $this->description,
-                'evidence_img' => $imagePath,
-                'date' => $this->date,
-                'payment_method' => $this->payment_method,
-                'cost_center' => $this->expense_type === 'pembelian' ? 'PEMBELIAN' : $this->cost_center,
-                'brand_code' => $brandCodeName,
-                'category_code' => $categoryCodeName,
-                'ipos_transaction_no' => $this->ipos_transaction_no,
-                'expense_type' => $this->expense_type,
-                'supplier_name' => $this->expense_type === 'pembelian' ? $this->supplier_name : null,
-                'supplier_id' => $this->expense_type === 'pembelian' ? $supplierId : null,
-                'status' => 'pending'
-            ]);
-            session()->flash('success', 'Permohonan berhasil diajukan dan sedang menunggu persetujuan Manager.');
+            if ($this->expense_type === 'pembelian') {
+                $ticketNo = 'PR-' . date('Ymd') . '-' . strtoupper(substr(uniqid(), -4));
+                $purchaseDesc = $this->description;
+                if (!empty($this->supplier_name)) {
+                    $purchaseDesc = '[Suplier: ' . $this->supplier_name . '] ' . $purchaseDesc;
+                }
+                if (!empty($this->ipos_transaction_no)) {
+                    $purchaseDesc = $purchaseDesc . ' (No. IPOS: ' . $this->ipos_transaction_no . ')';
+                }
+
+                $purchaseRequest = \App\Models\PurchaseRequest::create([
+                    'ticket_number'   => $ticketNo,
+                    'employee_id'     => $employee->id,
+                    'outlet_id'       => $employee->outlet_id,
+                    'item_name'       => $this->supplier_name ? 'Pembelian - ' . $this->supplier_name : 'Pengajuan Pembelian Barang',
+                    'qty'             => 1,
+                    'estimated_price' => (float)$this->amount,
+                    'total_price'     => (float)$this->amount,
+                    'urgency'         => 'normal',
+                    'notes'           => $purchaseDesc,
+                    'attachment_url'  => $imagePath,
+                    'status'          => 'pending',
+                ]);
+
+                \App\Services\UniversalApprovalService::initApproval($purchaseRequest, 'purchase', (float)$this->amount);
+
+                session()->flash('success', 'Permohonan Pembelian (' . $ticketNo . ') berhasil diajukan dan masuk ke menu Persetujuan Pembelian (/approvals/purchase)!');
+            } else {
+                $expense = Expense::create([
+                    'outlet_id' => $employee->outlet_id,
+                    'employee_id' => $employee->id,
+                    'category_id' => $categoryName,
+                    'amount' => $this->amount,
+                    'description' => $this->description,
+                    'evidence_img' => $imagePath,
+                    'date' => $this->date,
+                    'payment_method' => $this->payment_method,
+                    'cost_center' => $this->cost_center,
+                    'brand_code' => $brandCodeName,
+                    'category_code' => $categoryCodeName,
+                    'ipos_transaction_no' => $this->ipos_transaction_no,
+                    'expense_type' => 'beban',
+                    'supplier_name' => null,
+                    'supplier_id' => null,
+                    'status' => 'pending'
+                ]);
+
+                \App\Services\UniversalApprovalService::initApproval($expense, 'expense', (float)$this->amount);
+
+                session()->flash('success', 'Permohonan beban operasional berhasil diajukan dan masuk ke alur persetujuan!');
+            }
         }
 
         $this->reset(['amount', 'amount_display', 'description', 'evidence_img', 'brand_code', 'searchBrand', 'date_from', 'ipos_transaction_no', 'isEdit', 'editingExpenseId', 'existingEvidenceImg', 'expense_type', 'supplier_name', 'searchSupplier']);

@@ -75,6 +75,16 @@
         </select>
     </div>
 
+    <!-- Shift Filter -->
+    <div>
+        <select wire:model.live="filterShift" class="border border-slate-200 rounded-2xl px-4 py-2.5 text-xs font-bold text-slate-650 bg-white outline-none cursor-pointer max-w-[220px]">
+            <option value="">Semua Shift</option>
+            @foreach($shifts as $sh)
+                <option value="{{ $sh->shift_name }}">{{ $sh->shift_name }}</option>
+            @endforeach
+        </select>
+    </div>
+
     <!-- Date Range Filter -->
     <div class="flex gap-2 items-center text-xs font-bold text-slate-400">
         <input type="date" wire:model.live="filterFromDate" class="border border-slate-200 rounded-2xl px-3 py-2 text-xs font-semibold text-slate-700 bg-white outline-none">

@@ -1,4 +1,4 @@
-<!-- Payslip Detail View Modal -->
+﻿<!-- Payslip Detail View Modal -->
 @if($showPayrollModal && $selectedPayroll)
     <div class="fixed inset-0 bg-slate-950/60 backdrop-blur-sm z-50 flex items-start sm:items-center justify-center p-4 overflow-y-auto">
         <div class="bg-white rounded-3xl shadow-xl border border-slate-100 max-w-xl w-full max-h-[90vh] overflow-y-auto flex flex-col" x-transition>
@@ -18,7 +18,7 @@
                 <!-- Header / Logo -->
                 <div class="flex justify-between items-start border-b-2 border-slate-950 pb-4">
                     <div>
-                        <h1 class="text-lg font-black tracking-tight text-slate-950 uppercase">PT Mitra Subur Berkah</h1>
+                        <h1 class="text-lg font-black tracking-tight text-slate-950 uppercase">CyberNova Dev</h1>
                         <p class="text-[9px] text-slate-400 font-bold uppercase tracking-wider mt-0.5">Sistem Penggajian Mitra & Staff</p>
                     </div>
                     <div class="text-right">
@@ -437,7 +437,7 @@
                         <span class="text-slate-800 font-black border-t border-slate-300 pt-1.5 px-6 inline-block">{{ $selectedPayroll->employee->user->name }}</span>
                     </div>
                     <div>
-                        <span class="text-slate-400 block mb-12">Owner PT Mitra Subur Berkah</span>
+                        <span class="text-slate-400 block mb-12">Owner CyberNova Dev</span>
                         <span class="text-slate-800 font-black border-t border-slate-300 pt-1.5 px-6 inline-block">Management</span>
                     </div>
                 </div>

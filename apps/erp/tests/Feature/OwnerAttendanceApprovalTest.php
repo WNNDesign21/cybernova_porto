@@ -1,4 +1,4 @@
-<?php
+﻿<?php
 
 namespace Tests\Feature;
 
@@ -39,7 +39,7 @@ class OwnerAttendanceApprovalTest extends TestCase
         
         $outlet = Outlet::create([
             'code' => 'OUT001',
-            'name' => 'Mitra Subur Karawang',
+            'name' => 'CyberNova Dev Karawang',
             'address' => 'Karawang',
         ]);
         

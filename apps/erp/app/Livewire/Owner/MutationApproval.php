@@ -14,6 +14,20 @@ class MutationApproval extends Component
 
     public string $activeTab = 'pending_owner'; // pending_owner, pending_manager, history
     public array $notes = [];
+    public bool $showDetailModal = false;
+    public ?int $selectedMutationId = null;
+
+    public function openDetailModal(int $id): void
+    {
+        $this->selectedMutationId = $id;
+        $this->showDetailModal = true;
+    }
+
+    public function closeDetailModal(): void
+    {
+        $this->showDetailModal = false;
+        $this->selectedMutationId = null;
+    }
 
     public function paginationView()
     {
@@ -53,36 +67,50 @@ class MutationApproval extends Component
         }
 
         if ($this->activeTab === 'pending_owner') {
-            $mutations = EmployeeOutletHistory::with(['employee.user', 'outlet', 'flow'])
+            $mutations = EmployeeOutletHistory::with(['employee.user', 'outlet', 'creator', 'flow.steps.approverPosition', 'approvalLogs.approver'])
                 ->where('status', 'pending')
                 ->whereNotNull('flow_id')
                 ->orderBy('created_at', 'desc')
                 ->get()
                 ->filter(function ($mutation) use ($user) {
                     if ($user->isOwner()) {
+                        // Untuk tab Perlu Persetujuan Owner/Direktur, HANYA tampil jika giliran step saat ini ADALAH step owner!
                         return MutationApprovalService::isOwnerStep($mutation);
                     }
                     return MutationApprovalService::canApprove($mutation, $user);
                 });
         } elseif ($this->activeTab === 'pending_manager') {
-            $mutations = EmployeeOutletHistory::with(['employee.user', 'outlet', 'flow'])
+            $mutations = EmployeeOutletHistory::with(['employee.user', 'outlet', 'creator', 'flow.steps.approverPosition', 'approvalLogs.approver'])
                 ->where('status', 'pending')
                 ->whereNotNull('flow_id')
                 ->orderBy('created_at', 'desc')
                 ->get()
                 ->filter(function ($mutation) {
+                    // Untuk tab Pending Manager/HRD, HANYA tampil jika giliran step saat ini MASIH di Manager/HRD
                     return !MutationApprovalService::isOwnerStep($mutation);
                 });
         } else {
-            // Find historical logs resolved by this user
-            $mutations = MutationApprovalLog::with(['employeeOutletHistory.employee.user', 'employeeOutletHistory.outlet', 'flow'])
-                ->where('approved_by', $user->id)
-                ->orderBy('decided_at', 'desc')
-                ->paginate(15);
+            // Tab Riwayat Keputusan
+            if ($user->isOwner()) {
+                $mutations = EmployeeOutletHistory::with(['employee.user', 'outlet', 'creator', 'flow.steps.approverPosition', 'approvalLogs.approver'])
+                    ->whereIn('status', ['approved', 'rejected', 'rollback_hrd'])
+                    ->orderBy('updated_at', 'desc')
+                    ->paginate(15);
+            } else {
+                $mutations = MutationApprovalLog::with(['employeeOutletHistory.employee.user', 'employeeOutletHistory.outlet', 'employeeOutletHistory.creator', 'employeeOutletHistory.flow.steps.approverPosition', 'employeeOutletHistory.approvalLogs.approver'])
+                    ->where('approved_by', $user->id)
+                    ->orderBy('decided_at', 'desc')
+                    ->paginate(15);
+            }
         }
+
+        $detailMutation = $this->selectedMutationId
+            ? EmployeeOutletHistory::with(['employee.user', 'employee.position', 'employee.outlet', 'outlet', 'creator', 'flow.steps.approverPosition', 'approvalLogs.approver'])->find($this->selectedMutationId)
+            : null;
 
         return view('livewire.owner.mutation-approval', [
             'mutations' => $mutations,
+            'detailMutation' => $detailMutation,
         ]);
     }
 }

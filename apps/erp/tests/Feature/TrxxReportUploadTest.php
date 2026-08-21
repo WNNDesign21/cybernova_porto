@@ -1,4 +1,4 @@
-<?php
+﻿<?php
 
 namespace Tests\Feature;
 
@@ -37,7 +37,7 @@ class TrxxReportUploadTest extends TestCase
 
         $this->outlet = Outlet::create([
             'code' => 'OUT001',
-            'name' => 'Mitra Subur Karawang',
+            'name' => 'CyberNova Dev Karawang',
         ]);
 
         $this->employee1 = Employee::create([

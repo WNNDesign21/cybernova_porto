@@ -1,8 +1,9 @@
-<?php
+﻿<?php
 
 namespace App\Livewire\Shared;
 
 use App\Models\SalesVisit;
+use App\Services\UniversalApprovalService;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Component;
 use Livewire\WithPagination;
@@ -113,6 +114,20 @@ class SalesVisitCSInbox extends Component {
         $user = Auth::user();
         $isSalesManager = $user->isSalesManager();
 
+        $pendingLog = \App\Models\ApprovalLog::where('approvable_type', \App\Models\SalesVisit::class)
+            ->where('approvable_id', $visit->id)
+            ->where('status', 'pending')
+            ->first();
+
+        // Cek apakah step aktif saat ini adalah step milik CS / Customer Service (atau delegasi)
+        $isCsStep = false;
+        if ($pendingLog) {
+            $approverPos = $pendingLog->position?->title ?? '';
+            $isCsStep = str_contains(strtolower($approverPos), 'customer service') || $user->role === 'cs';
+        } else {
+            $isCsStep = $user->role === 'cs' || (!$isSalesManager && !$user->isOwner());
+        }
+
         $rules = [
             'cs_notes' => 'required|string|min:5',
         ];
@@ -120,26 +135,25 @@ class SalesVisitCSInbox extends Component {
             'cs_notes.required' => 'Catatan persetujuan wajib diisi (minimal 5 karakter).',
         ];
 
-        // CS wajib transfer proof jika belum ada, Manager Sales tidak perlu upload berkas lagi
-        if (!$isSalesManager) {
+        // Hanya jika step saat ini adalah tugas CS yang diwajibkan mengisi bukti transfer
+        if ($isCsStep) {
             $rules['cs_transfer_proof_img'] = 'required|string|min:5';
-            $messages['cs_transfer_proof_img.required'] = 'Wajib mengisi Keterangan / Referensi Transfer Saldo.';
+            $messages['cs_transfer_proof_img.required'] = 'Wajib mengisi Keterangan / Referensi Transfer Saldo CS.';
             $messages['cs_transfer_proof_img.min'] = 'Keterangan transfer minimal 5 karakter.';
         }
 
         $this->validate($rules, $messages);
 
-        \Illuminate\Support\Facades\DB::transaction(function() use ($visit, $user, $isSalesManager) {
+        \Illuminate\Support\Facades\DB::transaction(function() use ($visit, $user, $isSalesManager, $isCsStep, $pendingLog) {
             $proofText = $visit->cs_transfer_proof_img;
-            if (!$isSalesManager && $this->cs_transfer_proof_img) {
+            if ($isCsStep && $this->cs_transfer_proof_img) {
                 $proofText = $this->cs_transfer_proof_img;
             }
 
             // Catat ke disposisi history
             $disposition = $visit->disposition_history ?: [];
-            $roleLabel = $isSalesManager ? 'Manager Sales' : 'Customer Service';
-            $actionLabel = $isSalesManager ? 'Setujui & Kirim ke Owner' : 'Verifikasi & Kirim ke Manager Sales';
-            $targetStatus = $isSalesManager ? 'pending_owner' : 'pending_manager';
+            $roleLabel = $isCsStep ? 'Customer Service' : ($isSalesManager ? 'Manager Sales' : 'Approver');
+            $actionLabel = 'Persetujuan / Verifikasi';
 
             $disposition[] = [
                 'user_name' => $user->name,
@@ -150,23 +164,32 @@ class SalesVisitCSInbox extends Component {
             ];
 
             $updateData = [
-                'status' => $targetStatus,
                 'cs_notes' => $this->cs_notes,
                 'disposition_history' => $disposition,
             ];
 
-            if (!$isSalesManager) {
+            if ($isCsStep) {
                 $updateData['cs_transfer_proof_img'] = $proofText;
                 $updateData['verified_by_cs_id'] = $user->id;
                 $updateData['verified_at'] = now();
             }
 
             $visit->update($updateData);
+
+            $pendingLog = \App\Models\ApprovalLog::where('approvable_type', \App\Models\SalesVisit::class)
+                ->where('approvable_id', $visit->id)
+                ->where('status', 'pending')
+                ->first();
+
+            if ($pendingLog) {
+                UniversalApprovalService::processDecision($pendingLog->id, 'approve', $this->cs_notes, $user);
+            } else {
+                $visit->update(['status' => 'approved']);
+            }
         });
 
         $this->showDetailModal = false;
-        $msg = $isSalesManager ? 'disetujui & dikirim ke Owner.' : 'diverifikasi & dikirim ke Manager Sales.';
-        session()->flash('success', 'Kunjungan sales #' . $visit->visit_no . ' berhasil ' . $msg);
+        session()->flash('success', 'Kunjungan sales #' . $visit->visit_no . ' berhasil diproses.');
     }
 
     public function rejectVisit($id) {
@@ -174,15 +197,28 @@ class SalesVisitCSInbox extends Component {
         $user = Auth::user();
         $isSalesManager = $user->isSalesManager();
 
+        $pendingLog = \App\Models\ApprovalLog::where('approvable_type', \App\Models\SalesVisit::class)
+            ->where('approvable_id', $visit->id)
+            ->where('status', 'pending')
+            ->first();
+
+        $isCsStep = false;
+        if ($pendingLog) {
+            $approverPos = $pendingLog->position?->title ?? '';
+            $isCsStep = str_contains(strtolower($approverPos), 'customer service') || $user->role === 'cs';
+        } else {
+            $isCsStep = $user->role === 'cs' || (!$isSalesManager && !$user->isOwner());
+        }
+
         $this->validate([
             'cs_notes' => 'required|string|min:5',
         ], [
             'cs_notes.required' => 'Wajib mengisi catatan alasan penolakan laporan kunjungan.',
         ]);
 
-        \Illuminate\Support\Facades\DB::transaction(function() use ($visit, $user, $isSalesManager) {
+        \Illuminate\Support\Facades\DB::transaction(function() use ($visit, $user, $isSalesManager, $isCsStep, $pendingLog) {
             $disposition = $visit->disposition_history ?: [];
-            $roleLabel = $isSalesManager ? 'Manager Sales' : 'Customer Service';
+            $roleLabel = $isCsStep ? 'Customer Service' : ($isSalesManager ? 'Manager Sales' : 'Approver');
             
             $disposition[] = [
                 'user_name' => $user->name,
@@ -193,10 +229,15 @@ class SalesVisitCSInbox extends Component {
             ];
 
             $visit->update([
-                'status' => 'rejected',
                 'cs_notes' => $this->cs_notes,
                 'disposition_history' => $disposition,
             ]);
+
+            if ($pendingLog) {
+                UniversalApprovalService::processDecision($pendingLog->id, 'reject', $this->cs_notes, $user);
+            } else {
+                $visit->update(['status' => 'rejected']);
+            }
         });
 
         $this->showDetailModal = false;
@@ -208,15 +249,28 @@ class SalesVisitCSInbox extends Component {
         $user = Auth::user();
         $isSalesManager = $user->isSalesManager();
 
+        $pendingLog = \App\Models\ApprovalLog::where('approvable_type', \App\Models\SalesVisit::class)
+            ->where('approvable_id', $visit->id)
+            ->where('status', 'pending')
+            ->first();
+
+        $isCsStep = false;
+        if ($pendingLog) {
+            $approverPos = $pendingLog->position?->title ?? '';
+            $isCsStep = str_contains(strtolower($approverPos), 'customer service') || $user->role === 'cs';
+        } else {
+            $isCsStep = $user->role === 'cs' || (!$isSalesManager && !$user->isOwner());
+        }
+
         $this->validate([
             'cs_notes' => 'required|string|min:5',
         ], [
             'cs_notes.required' => 'Wajib mengisi catatan alasan rollback laporan kunjungan.',
         ]);
 
-        \Illuminate\Support\Facades\DB::transaction(function() use ($visit, $user, $isSalesManager) {
+        \Illuminate\Support\Facades\DB::transaction(function() use ($visit, $user, $isSalesManager, $isCsStep, $pendingLog) {
             $disposition = $visit->disposition_history ?: [];
-            $roleLabel = $isSalesManager ? 'Manager Sales' : 'Customer Service';
+            $roleLabel = $isCsStep ? 'Customer Service' : ($isSalesManager ? 'Manager Sales' : 'Approver');
             
             $disposition[] = [
                 'user_name' => $user->name,
@@ -227,10 +281,19 @@ class SalesVisitCSInbox extends Component {
             ];
 
             $visit->update([
-                'status' => 'rollback',
                 'cs_notes' => $this->cs_notes,
                 'disposition_history' => $disposition,
             ]);
+
+            $pendingLog = \App\Models\ApprovalLog::where('approvable_type', \App\Models\SalesVisit::class)
+                ->where('approvable_id', $visit->id)
+                ->where('status', 'pending')
+                ->first();
+
+            if ($pendingLog) {
+                UniversalApprovalService::processDecision($pendingLog->id, 'reject', 'Rollback ke Sales Area: ' . $this->cs_notes, $user);
+            }
+            $visit->update(['status' => 'rollback']);
         });
 
         $this->showDetailModal = false;
@@ -252,6 +315,7 @@ class SalesVisitCSInbox extends Component {
 
     public function mount() {
         $this->filterMonth = now()->month;
+        UniversalApprovalService::syncSalesVisitApprovalLogs();
     }
 
     public function exportExcel() {
@@ -306,7 +370,7 @@ class SalesVisitCSInbox extends Component {
 
         // Generate HTML Table for premium Excel design
         $html = '
-        <h3>LAPORAN KUNJUNGAN SALES - PT MITRA SUBUR BERKAH</h3>
+        <h3>LAPORAN KUNJUNGAN SALES - CyberNova Dev</h3>
         <p><b>Periode:</b> ' . $periode . '<br><b>Cabang/Outlet:</b> ' . $outletName . '<br><b>Tanggal Unduh:</b> ' . now()->translatedFormat('d M Y H:i') . '</p>
         <table border="1" style="border-collapse:collapse; font-family:sans-serif; font-size:11px;">
             <thead>
@@ -405,26 +469,52 @@ class SalesVisitCSInbox extends Component {
         $query = SalesVisit::with(['employee.user', 'outlet']);
 
         // Filter status dinamis berdasarkan tab status
-        if ($user->isSalesManager()) {
-            if ($this->activeTab === 'pending_inbox') {
-                $query->where('status', 'pending_manager');
-            } elseif ($this->activeTab === 'approved') {
-                $query->where('status', 'approved');
-            } elseif ($this->activeTab === 'rejected') {
-                $query->where('status', 'rejected');
+        if ($this->activeTab === 'pending_inbox') {
+            if ($user->isOwner()) {
+                $query->where('status', 'pending');
             } else {
-                $query->whereIn('status', ['pending_manager', 'pending_owner', 'approved', 'rejected', 'rollback']);
+                $posId = $user->employee?->position_id;
+                $query->where('status', 'pending')
+                    ->whereHas('approvalLogs', function($q) use ($user, $posId) {
+                        $q->where('status', 'pending')
+                          ->where(function($sq) use ($user, $posId) {
+                              $sq->where('approver_user_id', $user->id);
+                              if ($posId) {
+                                  $sq->orWhere('approver_position_id', $posId);
+                              }
+                              // Pengalihan delegasi step aktif saat ini
+                              $sq->orWhereHas('step', function($stq) use ($user, $posId) {
+                                  $stq->where('delegate_user_id', $user->id);
+                                  if ($posId) {
+                                      $stq->orWhere('delegate_position_id', $posId);
+                                  }
+                              });
+                              // Pengalihan delegasi CS Cuti (backward-compatibility flow level)
+                              $sq->orWhereHas('flow', function($fq) use ($user, $posId) {
+                                  $fq->where('cs_delegate_user_id', $user->id);
+                                  if ($posId) {
+                                      $fq->orWhere('cs_delegate_position_id', $posId);
+                                  }
+                              });
+                          });
+                    });
             }
+        } elseif ($this->activeTab === 'cs_history') {
+            // Riwayat khusus semua data yang sudah dikerjakan/diverifikasi oleh CS atau Delegasinya
+            $query->where(function($q) use ($user) {
+                $q->whereNotNull('verified_by_cs_id')
+                  ->orWhereNotNull('cs_transfer_proof_img')
+                  ->orWhereHas('approvalLogs', function($sq) use ($user) {
+                      $sq->where('status', 'approved')
+                        ->whereHas('position', fn($pq) => $pq->where('title', 'like', '%Customer Service%'));
+                  });
+            });
+        } elseif ($this->activeTab === 'approved') {
+            $query->where('status', 'approved');
+        } elseif ($this->activeTab === 'rejected') {
+            $query->where('status', 'rejected');
         } else {
-            if ($this->activeTab === 'pending_inbox') {
-                $query->where('status', 'pending_cs');
-            } elseif ($this->activeTab === 'approved') {
-                $query->where('status', 'approved');
-            } elseif ($this->activeTab === 'rejected') {
-                $query->where('status', 'rejected');
-            } else {
-                $query->whereIn('status', ['pending_cs', 'pending_manager', 'pending_owner', 'approved', 'rejected', 'rollback']);
-            }
+            $query->whereIn('status', ['pending', 'pending_cs', 'pending_manager', 'pending_owner', 'approved', 'rejected', 'rollback']);
         }
 
         // Filter dinamis tanggal & bulan & cabang

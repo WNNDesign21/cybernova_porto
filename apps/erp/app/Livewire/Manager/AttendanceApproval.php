@@ -32,6 +32,7 @@ class AttendanceApproval extends Component
     public $filterToDate = null;
     public $filterMonth;
     public $filterYear;
+    public $filterShift = ''; // Filter by shift name
 
     // Bulk action states
     public array $selectedIds = [];
@@ -96,6 +97,10 @@ class AttendanceApproval extends Component
             $query->whereHas('employee.position', function($q) {
                 $q->where('department_id', $this->filterDepartment);
             });
+        }
+
+        if (!empty($this->filterShift)) {
+            $query->where('shift_name', $this->filterShift);
         }
 
         if ($this->filterFromDate && $this->filterToDate) {
@@ -418,6 +423,7 @@ class AttendanceApproval extends Component
     {
         return view('livewire.manager.attendance-approval', [
             'departments' => \App\Models\Department::orderBy('name')->get(),
+            'shifts' => \App\Models\Shift::orderBy('shift_name')->get(),
         ]);
     }
 }

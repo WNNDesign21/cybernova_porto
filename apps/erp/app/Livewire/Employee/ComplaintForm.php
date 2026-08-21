@@ -60,21 +60,45 @@ class ComplaintForm extends Component
 
         if (empty($value)) return;
 
-        $title = ComplaintTitle::where('title', $value)->first(['id', 'target_position_ids']);
-        if ($title && !empty($title->target_position_ids)) {
-            $positions = Position::whereIn('id', $title->target_position_ids)->get(['id', 'title']);
+        $title = ComplaintTitle::where('title', $value)->first(['id', 'message_template', 'target_position_ids', 'target_user_ids']);
+        if ($title) {
+            // Auto-fill Template Pesan ke kolom Isi Keluhan / Catatan
+            if (!empty($title->message_template)) {
+                $this->body = $title->message_template;
+            }
+
             $labels = [];
-            foreach ($positions as $pos) {
-                $targetVal = 'position_' . $pos->id;
-                $this->selectedTargets[] = [
-                    'type'    => 'position',
-                    'id'      => $pos->id,
-                    'value'   => $targetVal,
-                    'label'   => $pos->title,
-                    'group'   => 'Jabatan',
-                    'is_auto' => true,
-                ];
-                $labels[] = '"' . $pos->title . '"';
+
+            if (!empty($title->target_position_ids)) {
+                $positions = Position::whereIn('id', $title->target_position_ids)->get(['id', 'title']);
+                foreach ($positions as $pos) {
+                    $targetVal = 'position_' . $pos->id;
+                    $this->selectedTargets[] = [
+                        'type'    => 'position',
+                        'id'      => $pos->id,
+                        'value'   => $targetVal,
+                        'label'   => $pos->title,
+                        'group'   => 'Jabatan',
+                        'is_auto' => true,
+                    ];
+                    $labels[] = '"' . $pos->title . '"';
+                }
+            }
+
+            if (!empty($title->target_user_ids)) {
+                $users = \App\Models\User::whereIn('id', $title->target_user_ids)->get(['id', 'name']);
+                foreach ($users as $u) {
+                    $targetVal = 'user_' . $u->id;
+                    $this->selectedTargets[] = [
+                        'type'    => 'user',
+                        'id'      => $u->id,
+                        'value'   => $targetVal,
+                        'label'   => $u->name,
+                        'group'   => 'Karyawan',
+                        'is_auto' => true,
+                    ];
+                    $labels[] = '"' . $u->name . '"';
+                }
             }
 
             if (!empty($labels)) {

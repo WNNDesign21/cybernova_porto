@@ -329,6 +329,7 @@ class FinancialAnalysis extends Component
         $revenueForecast   = [];
         $topExpenses       = [];
         $detailedExpenses  = [];
+        $detailedOtherIncome = [];
         $salaryExpenses    = 0.0;
         $opsExpenses       = 0.0;
         $trendData         = [];
@@ -353,7 +354,8 @@ class FinancialAnalysis extends Component
             $omsetTarikTunai = $aggregates['omsetTarikTunai'];
             $omsetOtomax     = $aggregates['omsetOtomax'];
 
-            $labaLainLain = $this->service->getOtherIncomeLaba($startDate, $endDate, $outletId);
+            $labaLainLain        = $this->service->getOtherIncomeLaba($startDate, $endDate, $outletId);
+            $detailedOtherIncome = $this->service->getDetailedOtherIncome($startDate, $endDate, $outletId);
 
             // --- Derived metrics ---
             $metrics           = $this->service->calculateMetrics(
@@ -490,6 +492,7 @@ class FinancialAnalysis extends Component
             'totalLedgerTarikTunai'=> $totalLedgerTarikTunai,
             'totalLedgerLain'      => $totalLedgerLain,
             'detailedExpenses'     => $detailedExpenses,
+            'detailedOtherIncome'  => $detailedOtherIncome,
             'histInflowDetails'    => $this->histInflowDetails,
             'histExpenseDetails'   => $this->histExpenseDetails,
             'histPayrollDetails'   => $this->histPayrollDetails,

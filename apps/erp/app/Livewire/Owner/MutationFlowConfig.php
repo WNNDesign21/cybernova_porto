@@ -77,6 +77,7 @@ class MutationFlowConfig extends Component
         $this->recorder_role = 'hrd';
         $this->recorder_position_id = null;
         $this->steps = [];
+        $this->showFlowModal = false;
         $this->resetValidation();
     }
 

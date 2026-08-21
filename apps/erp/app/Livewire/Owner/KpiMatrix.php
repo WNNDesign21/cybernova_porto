@@ -871,91 +871,36 @@ class KpiMatrix extends Component
         $outlet = Outlet::find($outletId);
         $this->guardsListOutletName = $outlet ? $outlet->name . ' (' . $outlet->code . ')' : '-';
 
-        // ─── Temuan #5: SQL JOIN — karyawan dengan attendance terkonfirmasi di outlet ini (eliminasi N+1 getOutletIdForDate) ───
-        $confirmedGuards = DB::table('attendances')
-            ->join('employees', 'attendances.employee_id', '=', 'employees.id')
-            ->join('users', 'employees.user_id', '=', 'users.id')
+        // ─── PURE DATABASE OTOMAX: Ambil karyawan unik yang terbukti transaksi Otomax (TRXX) ───
+        $otomaxGuards = DB::table('daily_sales_items')
+            ->join('daily_sales_reports', 'daily_sales_items.daily_sales_report_id', '=', 'daily_sales_reports.id')
+            ->leftJoin('employees', DB::raw('LOWER(TRIM(daily_sales_items.sales_code))'), '=', DB::raw('LOWER(TRIM(employees.employee_code))'))
+            ->leftJoin('users', 'employees.user_id', '=', 'users.id')
             ->leftJoin('positions', 'employees.position_id', '=', 'positions.id')
             ->select(
-                'users.name', 'positions.title', 'employees.employee_code',
-                'attendances.status', 'attendances.employee_id'
+                DB::raw('LOWER(TRIM(daily_sales_items.sales_code)) as sales_code'),
+                'users.name as user_name',
+                'positions.title as position_title',
+                DB::raw('SUM(daily_sales_items.amount) as total_amount'),
+                DB::raw('SUM(daily_sales_items.quantity) as total_qty')
             )
-            ->where('attendances.approval_status', 'tier2_approved')
-            ->where('attendances.outlet_id', $outletId)
-            ->whereIn('attendances.status', ['present', 'forgot'])
-            ->where(function($q) use ($date) {
-                $q->whereDate('attendances.clock_in', $date)
-                  ->orWhere(function($inner) use ($date) {
-                      $inner->whereNull('attendances.clock_in')
-                            ->whereDate('attendances.created_at', $date);
-                  });
-            })
+            ->where('daily_sales_reports.date', $date)
+            ->where('daily_sales_items.outlet_id', $outletId)
+            ->where('daily_sales_items.type', 'TRXX')
+            ->whereNotNull('daily_sales_items.sales_code')
+            ->where('daily_sales_items.sales_code', '!=', '')
+            ->whereRaw('LOWER(TRIM(daily_sales_items.sales_code)) != "ms000"')
+            ->where('daily_sales_items.amount', '>', 0)
+            ->groupBy(DB::raw('LOWER(TRIM(daily_sales_items.sales_code))'), 'users.name', 'positions.title')
             ->get();
 
-        $list = $confirmedGuards->map(fn($row) => [
-            'name'          => $row->name,
-            'position'      => $row->title ?? '-',
-            'employee_code' => $row->employee_code,
-            'status'        => $row->status === 'present' ? 'Hadir (Manual/Realtime)' : 'Hadir (Lupa Absen)',
-        ])->toArray();
-
-        // Semua employee_id yang sudah absen hari ini (semua outlet) — batch query
-        $attendedEmployeeIds = DB::table('attendances')
-            ->where(function($q) use ($date) {
-                $q->whereDate('clock_in', $date)
-                  ->orWhere(fn($i) => $i->whereNull('clock_in')->whereDate('created_at', $date));
-            })
-            ->pluck('employee_id')
-            ->toArray();
-
-        // Karyawan dengan default outlet = $outletId dan belum ada absensi hari ini
-        $defaultGuards = DB::table('employees')
-            ->join('users', 'employees.user_id', '=', 'users.id')
-            ->leftJoin('positions', 'employees.position_id', '=', 'positions.id')
-            ->select('users.name', 'positions.title', 'employees.employee_code', 'employees.id as emp_id')
-            ->where('employees.is_active', true)
-            ->where('employees.outlet_id', $outletId)
-            ->whereNotIn('employees.id', $attendedEmployeeIds)
-            ->get();
-
-        foreach ($defaultGuards as $row) {
+        $list = [];
+        foreach ($otomaxGuards as $row) {
             $list[] = [
-                'name'          => $row->name,
-                'position'      => $row->title ?? '-',
-                'employee_code' => $row->employee_code,
-                'status'        => 'Hadir (Default / Belum Absen)',
-            ];
-        }
-
-        // Karyawan yang sedang backup/mutasi permanen ke $outletId dan belum ada absensi hari ini
-        $excludedIds = array_unique(array_merge(
-            $attendedEmployeeIds,
-            $confirmedGuards->pluck('employee_id')->toArray(),
-            $defaultGuards->pluck('emp_id')->toArray()
-        ));
-
-        $mutationGuards = DB::table('employee_outlet_histories')
-            ->join('employees', 'employee_outlet_histories.employee_id', '=', 'employees.id')
-            ->join('users', 'employees.user_id', '=', 'users.id')
-            ->leftJoin('positions', 'employees.position_id', '=', 'positions.id')
-            ->select('users.name', 'positions.title', 'employees.employee_code')
-            ->where('employee_outlet_histories.outlet_id', $outletId)
-            ->where('employee_outlet_histories.status', 'approved')
-            ->where('employee_outlet_histories.start_date', '<=', $date)
-            ->where(function($q) use ($date) {
-                $q->whereNull('employee_outlet_histories.end_date')
-                  ->orWhere('employee_outlet_histories.end_date', '>=', $date);
-            })
-            ->where('employees.is_active', true)
-            ->whereNotIn('employees.id', $excludedIds)
-            ->get();
-
-        foreach ($mutationGuards as $row) {
-            $list[] = [
-                'name'          => $row->name,
-                'position'      => $row->title ?? '-',
-                'employee_code' => $row->employee_code,
-                'status'        => 'Hadir (Default / Belum Absen)',
+                'name'          => $row->user_name ?: ('Karyawan Kode ' . strtoupper($row->sales_code)),
+                'position'      => $row->position_title ?? 'Sales / Kasir',
+                'employee_code' => strtoupper($row->sales_code),
+                'status'        => 'Transaksi Otomax (Rp ' . number_format($row->total_amount, 0, ',', '.') . ' / ' . $row->total_qty . ' pcs)',
             ];
         }
 
@@ -1089,20 +1034,31 @@ class KpiMatrix extends Component
 
         // Parse keywords ke selectedProductItems
         $this->selectedProductItems = [];
-        $rawKw = array_filter(array_map('trim', explode(',', $target->product_keywords)));
-        foreach ($rawKw as $kw) {
-            $code = '-';
-            $name = $kw;
-            if (preg_match('/^\[(.*?)\]\s*(.*)$/', $kw, $m)) {
-                $code = $m[1];
-                $name = $m[2];
-            }
+        $rawKw = $target->product_keywords ?? '';
+
+        if (preg_match('/^\[(.*?)\]\s*(.*)$/', $rawKw, $m)) {
             $this->selectedProductItems[] = [
-                'code' => $code,
-                'name' => $name,
+                'code' => $m[1],
+                'name' => $m[2],
                 'type' => 'Produk',
                 'category' => '-'
             ];
+        } else {
+            $rawKwArr = array_filter(array_map('trim', explode(',', $rawKw)));
+            foreach ($rawKwArr as $kw) {
+                $code = '-';
+                $name = $kw;
+                if (preg_match('/^\[(.*?)\]\s*(.*)$/', $kw, $m)) {
+                    $code = $m[1];
+                    $name = $m[2];
+                }
+                $this->selectedProductItems[] = [
+                    'code' => $code,
+                    'name' => $name,
+                    'type' => 'Produk',
+                    'category' => '-'
+                ];
+            }
         }
 
         $this->isEditMode = true;
@@ -1215,11 +1171,35 @@ class KpiMatrix extends Component
         );
     }
 
+    public function exportProductTargetsData()
+    {
+        $m = (int)($this->filterTargetMonth ?: now()->month);
+        $y = (int)($this->filterTargetYear ?: now()->year);
+        $fileName = "Data_Target_Produk_KPI_{$m}_{$y}.xlsx";
+
+        return \Maatwebsite\Excel\Facades\Excel::download(
+            new \App\Exports\KpiProductTargetDataExport($m, $y),
+            $fileName
+        );
+    }
+
     public function downloadCategoryBrandTargetTemplate()
     {
         return \Maatwebsite\Excel\Facades\Excel::download(
             new \App\Exports\KpiCategoryBrandTargetTemplateExport(),
             'Template_Target_Jenis_Merek_KPI.xlsx'
+        );
+    }
+
+    public function exportCategoryBrandTargetsData()
+    {
+        $m = (int)($this->filterTargetMonth ?: now()->month);
+        $y = (int)($this->filterTargetYear ?: now()->year);
+        $fileName = "Data_Target_Jenis_Merek_KPI_{$m}_{$y}.xlsx";
+
+        return \Maatwebsite\Excel\Facades\Excel::download(
+            new \App\Exports\KpiCategoryBrandTargetDataExport($m, $y),
+            $fileName
         );
     }
 
@@ -1286,9 +1266,12 @@ class KpiMatrix extends Component
                     $limitVal     = (float)str_replace(['Rp', '.', ' '], '', $row[14] ?? '0');
 
                     // Extract Product Keywords
-                    $keywords = $codeStr;
-                    if (!empty($nameStr)) {
-                        $keywords = !empty($codeStr) ? "{$codeStr}, {$nameStr}" : $nameStr;
+                    if (!empty($codeStr) && !empty($nameStr)) {
+                        $keywords = "[{$codeStr}] {$nameStr}";
+                    } elseif (!empty($codeStr)) {
+                        $keywords = $codeStr;
+                    } else {
+                        $keywords = $nameStr;
                     }
                 } else {
                     // --- FALLBACK FORMAT LAMA ---
@@ -1622,18 +1605,13 @@ class KpiMatrix extends Component
         $selectedEmp = $employees->firstWhere('id', $this->selectedEmployeeId);
         $dailyData   = [];
         if ($selectedEmp) {
-            $dailySalesMap    = $this->kpiService->buildDailySalesMap($dateRange['startDate'], $dateRange['endDate'], $this->targetType);
-            $backupOutletMap  = [];
-
-            // Jika karyawan adalah TIM BACKUP TOKO, bangun peta cabang aktual dari Otomax
-            $selectedEmpPosition = $selectedEmp->position;
-            if ($selectedEmpPosition && str_contains(strtoupper($selectedEmpPosition->title ?? ''), 'BACKUP TOKO')) {
-                $backupOutletMap = $this->kpiService->buildBackupOutletMap(
-                    $dateRange['startDate'],
-                    $dateRange['endDate'],
-                    [$selectedEmp->employee_code]
-                );
-            }
+            $dailySalesMap   = $this->kpiService->buildDailySalesMap($dateRange['startDate'], $dateRange['endDate'], $this->targetType);
+            $backupOutletMap = $this->kpiService->buildBackupOutletMap(
+                $dateRange['startDate'],
+                $dateRange['endDate'],
+                [$selectedEmp->employee_code],
+                $this->targetType
+            );
 
             $dailyData = $this->kpiService->computeDailyData(
                 $selectedEmp,
@@ -1686,11 +1664,46 @@ class KpiMatrix extends Component
         $catalogCategories = $catQuery->distinct()->orderBy('category', 'asc')->pluck('category');
         $catalogBrands = $brandQuery->distinct()->orderBy('brand', 'asc')->pluck('brand');
 
+        // 9. Build employeeOutletsMap (Cabang Penjualan / Kontribusi)
+        $codeToEmployeeMap = [];
+        foreach ($employees as $emp) {
+            if ($emp->employee_code) {
+                $codeToEmployeeMap[strtolower(trim($emp->employee_code))] = $emp->id;
+            }
+        }
+
+        $outletsAggregated = \App\Models\DailySalesItem::query()
+            ->join('daily_sales_reports', 'daily_sales_items.daily_sales_report_id', '=', 'daily_sales_reports.id')
+            ->leftJoin('outlets', 'daily_sales_items.outlet_id', '=', 'outlets.id')
+            ->whereBetween('daily_sales_reports.date', [$dateRange['startDate']->toDateString(), $dateRange['endDate']->toDateString()])
+            ->whereIn('daily_sales_items.type', ['TRXX', 'IPOS_DETAIL'])
+            ->select(
+                DB::raw('LOWER(daily_sales_items.sales_code) as sales_code'),
+                'outlets.name as outlet_name',
+                'outlets.code as outlet_code'
+            )->distinct()->get();
+
+        $employeeOutletsMap = [];
+        foreach ($outletsAggregated as $otRow) {
+            $code = $otRow->sales_code;
+            if (isset($codeToEmployeeMap[$code]) && $otRow->outlet_name) {
+                $empId = $codeToEmployeeMap[$code];
+                if (!isset($employeeOutletsMap[$empId])) {
+                    $employeeOutletsMap[$empId] = [];
+                }
+                $label = $otRow->outlet_code ? ($otRow->outlet_code . ' - ' . $otRow->outlet_name) : $otRow->outlet_name;
+                if (!in_array($label, $employeeOutletsMap[$empId])) {
+                    $employeeOutletsMap[$empId][] = $label;
+                }
+            }
+        }
+
         return view('livewire.owner.kpi-matrix', [
             'outlets'               => $outlets,
             'employees'             => $employees,
             'positions'             => \App\Models\Position::orderBy('title', 'asc')->get(),
             'recapData'             => $paginatedRecapData,
+            'employeeOutletsMap'    => $employeeOutletsMap,
             'dailyData'             => $dailyData,
             'selectedEmp'           => $selectedEmp,
             'totalPages'            => $totalPages,

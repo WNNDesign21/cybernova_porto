@@ -1,4 +1,4 @@
-<?php
+﻿<?php
 
 namespace Tests\Feature;
 
@@ -33,7 +33,7 @@ class PayrollSystemTest extends TestCase
         ]);
         $outlet = Outlet::create([
             'code' => 'OUT001',
-            'name' => 'Mitra Subur Karawang',
+            'name' => 'CyberNova Dev Karawang',
             'address' => 'Karawang',
         ]);
         $this->employee = Employee::create([

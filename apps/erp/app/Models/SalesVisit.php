@@ -18,9 +18,14 @@ class SalesVisit extends Model {
         'is_receivable_checked', 'receivable_notes',
         'is_well_dressed', 'is_offering_products', 'is_prime_service', 'is_product_knowledge_good', 'questioned_product', 'general_notes',
         'server_dept_notes', 'warehouse_dept_notes', 'sales_manager_notes', 'trainer_notes', 'cs_notes',
-        'status', 'is_edited_by_cs', 'cs_edited_by_user_id', 'cs_edited_at', 'edit_history', 'disposition_history',
+        'status', 'current_step_order', 'is_edited_by_cs', 'cs_edited_by_user_id', 'cs_edited_at', 'edit_history', 'disposition_history',
         'verified_by_cs_id', 'verified_at', 'approved_by_owner_id', 'approved_at'
     ];
+
+    public function approvalLogs()
+    {
+        return $this->morphMany(ApprovalLog::class, 'approvable')->orderBy('step_order', 'asc');
+    }
 
     protected $casts = [
         'date' => 'date',
@@ -98,6 +103,24 @@ class SalesVisit extends Model {
 
     public function csEditor(): BelongsTo {
         return $this->belongsTo(User::class, 'cs_edited_by_user_id');
+    }
+
+    public function getStatusLabelAttribute(): string {
+        if ($this->status === 'pending' || str_starts_with($this->status, 'pending_')) {
+            $pendingLog = $this->approvalLogs->where('status', 'pending')->first();
+            if ($pendingLog) {
+                $targetName = $pendingLog->position?->title ?? $pendingLog->approverUser?->name ?? 'Approver';
+                return "Step {$pendingLog->step_order} Pending [{$targetName}]";
+            }
+            return '⏳ Pending Approval';
+        }
+
+        return match ($this->status) {
+            'approved' => '✓ Disetujui',
+            'rejected' => '✕ Ditolak',
+            'rollback' => '↩ Perlu Revisi',
+            default    => $this->status,
+        };
     }
 
     /**

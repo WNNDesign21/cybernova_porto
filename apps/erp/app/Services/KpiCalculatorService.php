@@ -145,23 +145,26 @@ class KpiCalculatorService
             ->get()
             ->groupBy('employee_id');
 
-        // ─── Temuan #3: Hitung guardsCount dari attendance via SQL COUNT GROUP BY (bukan PHP loop) ───
-        $sqlGuards = DB::table('attendances')
+        // ─── PURE DATABASE: Hitung Jumlah Penjaga Murni PURE HANYA dari Transaksi Otomax (TRXX) Karyawan Riil ───
+        $empCodes = $employees->pluck('employee_code')->filter()->toArray();
+
+        $sqlGuards = DB::table('daily_sales_items')
+            ->join('daily_sales_reports', 'daily_sales_items.daily_sales_report_id', '=', 'daily_sales_reports.id')
             ->select(
-                DB::raw("DATE(COALESCE(clock_in, created_at)) as att_date"),
-                'outlet_id',
-                DB::raw('COUNT(DISTINCT employee_id) as guards_count')
+                'daily_sales_reports.date as att_date',
+                'daily_sales_items.outlet_id',
+                DB::raw('COUNT(DISTINCT LOWER(TRIM(daily_sales_items.sales_code))) as guards_count')
             )
-            ->whereIn('employee_id', $empIds)
-            ->where('approval_status', 'tier2_approved')
-            ->whereIn('status', ['present', 'forgot'])
-            ->whereBetween(DB::raw("DATE(COALESCE(clock_in, created_at))"), [
-                $startDate->toDateString(), $endDate->toDateString(),
-            ])
-            ->groupBy('att_date', 'outlet_id')
+            ->whereBetween('daily_sales_reports.date', [$startDate->toDateString(), $endDate->toDateString()])
+            ->where('daily_sales_items.type', 'TRXX')
+            ->whereNotNull('daily_sales_items.outlet_id')
+            ->whereNotNull('daily_sales_items.sales_code')
+            ->where('daily_sales_items.sales_code', '!=', '')
+            ->whereRaw('LOWER(TRIM(daily_sales_items.sales_code)) != "ms000"')
+            ->where('daily_sales_items.amount', '>', 0)
+            ->groupBy('daily_sales_reports.date', 'daily_sales_items.outlet_id')
             ->get();
 
-        // Inisialisasi guardsCountMap dari SQL (karyawan dengan attendance terkonfirmasi)
         $guardsCountMap = [];
         foreach ($sqlGuards as $row) {
             if ($row->outlet_id) {
@@ -169,54 +172,33 @@ class KpiCalculatorService
             }
         }
 
+        // Peta Transaksi Harian Karyawan -> Outlet_ID (Paling Dominan/Riil pada hari itu)
+        $empDailyOutletRows = DB::table('daily_sales_items')
+            ->join('daily_sales_reports', 'daily_sales_items.daily_sales_report_id', '=', 'daily_sales_reports.id')
+            ->select(
+                DB::raw('LOWER(daily_sales_items.sales_code) as sales_code'),
+                'daily_sales_reports.date',
+                'daily_sales_items.outlet_id',
+                DB::raw('SUM(daily_sales_items.amount) as total_amount')
+            )
+            ->whereBetween('daily_sales_reports.date', [$startDate->toDateString(), $endDate->toDateString()])
+            ->whereIn('daily_sales_items.type', ['IPOS_DETAIL', 'TRXX'])
+            ->whereNotNull('daily_sales_items.outlet_id')
+            ->groupBy(DB::raw('LOWER(daily_sales_items.sales_code)'), 'daily_sales_reports.date', 'daily_sales_items.outlet_id')
+            ->orderByDesc(DB::raw('SUM(daily_sales_items.amount)'))
+            ->get();
+
+        $empSalesOutletMap = [];
+        foreach ($empDailyOutletRows as $row) {
+            if (!isset($empSalesOutletMap[$row->sales_code][$row->date])) {
+                $empSalesOutletMap[$row->sales_code][$row->date] = (int) $row->outlet_id;
+            }
+        }
+
         foreach ($dates as $date) {
             foreach ($employees as $emp) {
-                $att            = $attendanceMap[$emp->id][$date] ?? null;
-                $activeOutletId = null;
-
-                if ($att) {
-                    if (in_array($att->status, ['present', 'forgot'])) {
-                        $activeOutletId = $att->outlet_id;
-                        // Guards dari attendance sudah dihitung via SQL di atas — tidak perlu tambah di PHP
-                    }
-                } else {
-                    // Cari cabang aktif dari preloaded history
-                    $histories = $allHistories[$emp->id] ?? collect();
-                    $dateStr   = $date;
-
-                    // 1. Pass Backup
-                    foreach ($histories as $h) {
-                        if ($h->status === 'approved' && $h->mutation_type === 'backup') {
-                            if ($h->start_date <= $dateStr && (is_null($h->end_date) || $h->end_date >= $dateStr)) {
-                                $activeOutletId = $h->outlet_id;
-                                break;
-                            }
-                        }
-                    }
-
-                    // 2. Pass Permanent (jika belum ketemu dari backup)
-                    if (!$activeOutletId) {
-                        foreach ($histories as $h) {
-                            if (($h->status === 'approved' || is_null($h->status)) && $h->mutation_type === 'permanent') {
-                                if ($h->start_date <= $dateStr && (is_null($h->end_date) || $h->end_date >= $dateStr)) {
-                                    $activeOutletId = $h->outlet_id;
-                                }
-                            }
-                        }
-                    }
-
-                    // 3. Fallback ke outlet_id karyawan
-                    if (!$activeOutletId) {
-                        $activeOutletId = $emp->outlet_id;
-                    }
-
-                    // Suplemen guardsCountMap untuk karyawan tanpa attendance (tidak tercakup SQL)
-                    if ($activeOutletId) {
-                        $guardsCountMap[$date][$activeOutletId] =
-                            ($guardsCountMap[$date][$activeOutletId] ?? 0) + 1;
-                    }
-                }
-
+                $code = strtolower(trim($emp->employee_code ?? ''));
+                $activeOutletId = $empSalesOutletMap[$code][$date] ?? $emp->outlet_id;
                 $activeOutletMap[$emp->id][$date] = $activeOutletId;
             }
         }
@@ -261,8 +243,8 @@ class KpiCalculatorService
         } elseif ($targetType === 'source_otomax' || $targetType === 'otomax') {
             $q->where('daily_sales_items.type', 'TRXX');
         } elseif ($targetType === 'all') {
-            // Semua Data: Hanya IPOS Detail Produk dan Otomax (Mengecualikan Tarik Tunai)
-            $q->where('daily_sales_items.type', '!=', 'TARIK_TUNAI')
+            // Semua Data: Murni HANYA IPOS Detail Produk dan Otomax TRXX (Mengecualikan IPOS_FINANCE & TARIK_TUNAI)
+            $q->whereIn('daily_sales_items.type', ['IPOS_DETAIL', 'TRXX'])
               ->where('daily_sales_items.item_name', 'not like', '%tarik tunai%');
         } else {
             // Cek apakah targetType merupakan nama target produk dinamis (by ID atau by Target Name Unik)
@@ -334,7 +316,7 @@ class KpiCalculatorService
                 if (in_array('otomax', $dataSources, true) && !in_array('all', $dataSources, true)) {
                     $q->where('daily_sales_items.type', 'TRXX');
                 } elseif (in_array('ipos', $dataSources, true) && !in_array('all', $dataSources, true)) {
-                    $q->whereIn('daily_sales_items.type', ['IPOS_DETAIL', 'IPOS_FINANCE']);
+                    $q->where('daily_sales_items.type', 'IPOS_DETAIL');
                 }
 
                 if (!empty($itemsArr)) {
@@ -388,7 +370,7 @@ class KpiCalculatorService
         } elseif ($targetType === 'source_otomax' || $targetType === 'otomax') {
             $q->where('daily_sales_items.type', 'TRXX');
         } elseif ($targetType === 'all') {
-            $q->where('daily_sales_items.type', '!=', 'TARIK_TUNAI')
+            $q->whereIn('daily_sales_items.type', ['IPOS_DETAIL', 'TRXX'])
               ->where('daily_sales_items.item_name', 'not like', '%tarik tunai%');
         } else {
             $opts = collect();
@@ -457,7 +439,7 @@ class KpiCalculatorService
                 if (in_array('otomax', $dataSources, true) && !in_array('all', $dataSources, true)) {
                     $q->where('daily_sales_items.type', 'TRXX');
                 } elseif (in_array('ipos', $dataSources, true) && !in_array('all', $dataSources, true)) {
-                    $q->whereIn('daily_sales_items.type', ['IPOS_DETAIL', 'IPOS_FINANCE']);
+                    $q->where('daily_sales_items.type', 'IPOS_DETAIL');
                 }
 
                 if (!empty($itemsArr)) {
@@ -503,19 +485,29 @@ class KpiCalculatorService
      *
      * @return array<string, array<string, array<int, array{outlet_id: int, total_amount: float, total_qty: int}>>>
      */
-    public function buildBackupOutletMap(Carbon $startDate, Carbon $endDate, array $employeeCodes): array
+    public function buildBackupOutletMap(Carbon $startDate, Carbon $endDate, array $employeeCodes, string $targetType = 'all'): array
     {
         if (empty($employeeCodes)) {
             return [];
         }
 
-        $rows = DB::table('daily_sales_items')
+        $query = DB::table('daily_sales_items')
             ->join('daily_sales_reports', 'daily_sales_items.daily_sales_report_id', '=', 'daily_sales_reports.id')
             ->whereBetween('daily_sales_reports.date', [$startDate->toDateString(), $endDate->toDateString()])
             ->whereIn('daily_sales_items.sales_code', $employeeCodes)
-            ->where('daily_sales_items.type', 'TRXX')
-            ->whereNotNull('daily_sales_items.outlet_id')
-            ->select(
+            ->whereNotNull('daily_sales_items.outlet_id');
+
+        // Filter tipe transaksi presisi: HANYA IPOS_DETAIL dan Otomax (TRXX) saja
+        if ($targetType === 'otomax') {
+            $query->where('daily_sales_items.type', 'TRXX');
+        } elseif ($targetType === 'ipos') {
+            $query->where('daily_sales_items.type', 'IPOS_DETAIL');
+        } else {
+            // mode 'all' atau target spesifik: murni HANYA IPOS_DETAIL + Otomax TRXX
+            $query->whereIn('daily_sales_items.type', ['TRXX', 'IPOS_DETAIL']);
+        }
+
+        $rows = $query->select(
                 'daily_sales_items.sales_code',
                 'daily_sales_reports.date',
                 'daily_sales_items.outlet_id',
@@ -923,38 +915,42 @@ class KpiCalculatorService
             // ambil cabang dari data Otomax (outlet_id per transaksi)
             // ──────────────────────────────────────────────────────────────
             $backupBranches = []; // Array [{outlet_id, total_amount, total_qty, outlet}] per hari
+            $rawBranches = $backupOutletMap[$employee->employee_code][$date] ?? [];
 
-            if ($isBackupToko) {
-                $rawBranches = $backupOutletMap[$employee->employee_code][$date] ?? [];
+            if (!empty($rawBranches)) {
+                $totalBranchAmount = 0.0;
+                $totalBranchQty = 0;
 
-                if (!empty($rawBranches)) {
-                    // Backup branches diambil dari Otomax, bukan dari mutasi
-                    foreach ($rawBranches as $branch) {
-                        $outletObj = $outletsById->get($branch['outlet_id']);
-                        $backupBranches[] = [
-                            'outlet_id'    => $branch['outlet_id'],
-                            'outlet_code'  => $outletObj ? $outletObj->code : '?',
-                            'outlet_name'  => $outletObj ? $outletObj->name : 'Tidak Diketahui',
-                            'total_amount' => $branch['total_amount'],
-                            'total_qty'    => $branch['total_qty'],
-                            // Nominal badge hanya ditampilkan jika source adalah Otomax (TRXX)
-                            // Untuk IPOS: outlet_id tidak ada di item, jadi data Otomax tidak relevan
-                            'show_amount'  => ($targetType === 'TRXX'),
-                        ];
+                foreach ($rawBranches as $branch) {
+                    $outletObj = $outletsById->get($branch['outlet_id']);
+                    $totalBranchAmount += (float) $branch['total_amount'];
+                    $totalBranchQty += (int) $branch['total_qty'];
 
-                        // Untuk KPI nominal: gabungkan dari semua cabang yang dibackup
+                    $backupBranches[] = [
+                        'outlet_id'    => $branch['outlet_id'],
+                        'outlet_code'  => $outletObj ? $outletObj->code : '?',
+                        'outlet_name'  => $outletObj ? $outletObj->name : 'Tidak Diketahui',
+                        'total_amount' => $branch['total_amount'],
+                        'total_qty'    => $branch['total_qty'],
+                        'show_amount'  => true,
+                    ];
+
+                    if ($isBackupToko) {
                         $monthKey   = Carbon::parse($date)->startOfMonth()->toDateString();
                         $target     = $targetMap[$branch['outlet_id']][$monthKey] ?? null;
                         $guardsCnt  = $guardsCountMap[$date][$branch['outlet_id']] ?? 0;
                         $kpiNominal += $this->calcDailyKpiNominal($target, $date, $targetType, $guardsCnt, $outletObj);
                         $kpiQty     += $this->calcDailyKpiQty($date, $targetType, $guardsCnt);
                     }
-
-                    // Tampilkan outlet utama (cabang dengan transaksi terbesar, urutan pertama)
-                    if (!$activeOutletId && !empty($backupBranches)) {
-                        $activeOutletId = $backupBranches[0]['outlet_id'];
-                    }
                 }
+
+                if (!$activeOutletId && !empty($backupBranches)) {
+                    $activeOutletId = $backupBranches[0]['outlet_id'];
+                }
+
+                // Sinkronkan Penjualan Harian dengan Total Kontribusi Cabang untuk Menjamin Konsistensi 100%
+                $salesAmount = $totalBranchAmount;
+                $salesQty    = $totalBranchQty;
             }
 
             $displayOutletId = $activeOutletId ?: $employee->getOutletIdForDate($date);
@@ -1030,6 +1026,10 @@ class KpiCalculatorService
             /** @var Employee $emp */
             $emp = $row['employee'];
 
+            // Safely cap percentage values to fit decimal(10,4) column limit (max 999999.9999)
+            $achPct    = min(999999.9999, max(-999999.9999, (float)($row['achievement_pct'] ?? 0)));
+            $achQtyPct = min(999999.9999, max(-999999.9999, (float)($row['achievement_qty_pct'] ?? 0)));
+
             $values = [
                 'employee_name'       => $emp->user->name ?? '',
                 'employee_code'       => $emp->employee_code ?? '',
@@ -1037,10 +1037,10 @@ class KpiCalculatorService
                 'outlet_name'         => $row['outlet_name'] ?? '',
                 'total_kpi'           => $row['total_kpi'] ?? 0,
                 'total_sales'         => $row['total_sales'] ?? 0,
-                'achievement_pct'     => $row['achievement_pct'] ?? 0,
+                'achievement_pct'     => $achPct,
                 'total_kpi_qty'       => $row['total_kpi_qty'] ?? 0,
                 'total_sales_qty'     => $row['total_sales_qty'] ?? 0,
-                'achievement_qty_pct' => $row['achievement_qty_pct'] ?? 0,
+                'achievement_qty_pct' => $achQtyPct,
                 'result_diff'         => $row['result_diff'] ?? 0,
                 'result_qty_diff'     => $row['result_qty_diff'] ?? 0,
                 'estimated_cashback'  => $row['estimated_cashback'] ?? 0,

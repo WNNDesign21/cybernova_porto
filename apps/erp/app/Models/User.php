@@ -161,6 +161,167 @@ class User extends Authenticatable
             }
         }
 
+        // Auto-Permission untuk Inbox Validasi CS Kunjungan Sales (Akses CS & Pengganti CS Cuti)
+        if ($menuKey === 'cs_sales_visit') {
+            if ($this->role === 'cs' || ($this->employee && str_contains(strtolower($this->employee->position?->title ?? ''), 'customer service'))) {
+                return true;
+            }
+            $posId = $this->employee?->position_id;
+            return \App\Models\ApprovalFlow::where('module', 'sales_visit')
+                ->where('is_active', true)
+                ->where(function($q) use ($posId) {
+                    $q->where('cs_delegate_user_id', $this->id);
+                    if ($posId) {
+                        $q->orWhere('cs_delegate_position_id', $posId);
+                    }
+                })->exists();
+        }
+
+        // UNIVERSAL APPROVAL PERMISSION CONTROL (approvals_attendance, approvals_mutation, approvals_expense, dll)
+        if (str_starts_with($menuKey, 'approvals_')) {
+            if ($this->isOwner() || strtolower($this->role ?? '') === 'dep direktur' || strtolower($this->role ?? '') === 'direktur') {
+                return true;
+            }
+
+            // 1. PRIORITAS UTAMA: Cek Settingan Eksplisit dari System Access (/owner/system-access) pada tabel permissions
+            $permission = \App\Models\Permission::where('menu_key', $menuKey)->first();
+            if ($permission) {
+                // User Specific Override
+                $allowedUsers = $permission->allowed_users ?: [];
+                if (isset($allowedUsers[$this->id])) {
+                    if ($allowedUsers[$this->id] === 'none') {
+                        return false; // Wajib tolak jika izin dicabut khusus user ini
+                    }
+                    if (in_array($allowedUsers[$this->id], ['view', 'edit', 'full'], true)) {
+                        return true;
+                    }
+                }
+
+                // Position Specific Override
+                $employee = $this->employee;
+                if ($employee && $employee->position_id) {
+                    $allowedPositions = $permission->allowed_positions ?: [];
+                    $posIdStr = (string) $employee->position_id;
+                    $posIdInt = (int) $employee->position_id;
+
+                    $userAccessLevel = null;
+                    if (array_key_exists($posIdStr, $allowedPositions)) {
+                        $userAccessLevel = $allowedPositions[$posIdStr];
+                    } elseif (array_key_exists($posIdInt, $allowedPositions)) {
+                        $userAccessLevel = $allowedPositions[$posIdInt];
+                    }
+
+                    if ($userAccessLevel !== null) {
+                        if ($userAccessLevel === 'none') {
+                            return false; // Wajib tolak jika izin dicabut khusus Jabatan ini (misal Manager Sales / HRD)
+                        }
+                        if (in_array($userAccessLevel, ['view', 'edit', 'full'], true)) {
+                            return true;
+                        }
+                    }
+                }
+            }
+
+            // 2. CEK AUTO-PERMISSION KHUSUS ABSENSI (ApprovalWorkflow - position / user ID)
+            if ($menuKey === 'approvals_attendance') {
+                $posId = $this->employee?->position_id;
+                $isWorkflowApprover = \App\Models\ApprovalWorkflow::where(function ($q) use ($posId) {
+                    if ($posId) {
+                        $q->where('approver_position_id', $posId);
+                    }
+                    if ($this->id) {
+                        $q->orWhere('approver_user_id', $this->id);
+                    }
+                })->exists();
+
+                if ($isWorkflowApprover) {
+                    return true;
+                }
+            }
+
+            // 3. CEK AUTO-PERMISSION KHUSUS MUTASI (MutationApprovalStep)
+            if ($menuKey === 'approvals_mutation') {
+                $posId = $this->employee?->position_id;
+                $isMutationApprover = \App\Models\MutationApprovalStep::whereHas('flow', fn($f) => $f->where('is_active', true))
+                    ->where(function($q) use ($posId) {
+                        if ($posId) {
+                            $q->where('approver_position_id', $posId);
+                        }
+                        if ($this->role === 'manager' || str_contains(strtolower($this->role ?? ''), 'manager')) {
+                            $q->orWhere('approver_role', 'manager');
+                        }
+                    })->exists();
+
+                if ($isMutationApprover) {
+                    return true;
+                }
+            }
+
+            // 4. CEK AUTO-PERMISSION ENGINE UNIVERSAL (ApprovalFlowStep Approver & Step Delegates)
+            $modName = str_replace('approvals_', '', $menuKey);
+            $posId   = $this->employee?->position_id;
+            
+            // Check Step Approver or Step Delegate
+            $isFlowStepApproverOrDelegate = \App\Models\ApprovalFlowStep::whereHas('flow', fn($f) => $f->where('is_active', true)->where('module', $modName))
+                ->where(function($q) use ($posId) {
+                    // Direct approver
+                    $q->where('approver_user_id', $this->id);
+                    if ($posId) {
+                        $q->orWhere('approver_position_id', $posId);
+                    }
+                    // Step delegate
+                    $q->orWhere('delegate_user_id', $this->id);
+                    if ($posId) {
+                        $q->orWhere('delegate_position_id', $posId);
+                    }
+                })->exists();
+
+            if ($isFlowStepApproverOrDelegate) {
+                return true;
+            }
+
+            // Fallback Flow Delegations (backward compatibility)
+            $isFlowDelegated = \App\Models\ApprovalFlow::where('is_active', true)
+                ->where('module', $modName)
+                ->where(function($q) use ($posId, $modName) {
+                    if ($modName === 'sales_visit') {
+                        $q->where('cs_delegate_user_id', $this->id);
+                        if ($posId) {
+                            $q->orWhere('cs_delegate_position_id', $posId);
+                        }
+                    }
+                    if (in_array($modName, ['purchase', 'expense'])) {
+                        $q->where('payment_delegate_user_id', $this->id);
+                        if ($posId) {
+                            $q->orWhere('payment_delegate_position_id', $posId);
+                        }
+                    }
+                })->exists();
+
+            if ($isFlowDelegated) {
+                return true;
+            }
+
+            return false;
+        }
+
+        if ($menuKey === 'my_recruitment_request') {
+            // Hanya tampil bagi user/jabatan yang terdaftar pada step alur approval recruitment
+            if ($this->isOwner()) return true;
+            $posId = $this->employee?->position_id;
+            return \App\Models\ApprovalFlowStep::whereHas('flow', fn($f) => $f->where('is_active', true)->where('module', 'recruitment'))
+                ->where(function($q) use ($posId) {
+                    $q->where('approver_user_id', $this->id);
+                    if ($posId) {
+                        $q->orWhere('approver_position_id', $posId);
+                    }
+                })->exists();
+        }
+
+        if ($menuKey === 'my_purchase_request') {
+            return true;
+        }
+
         $permission = \App\Models\Permission::where('menu_key', $menuKey)->first();
         if (!$permission) {
             return false;

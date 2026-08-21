@@ -51,4 +51,9 @@ class EmployeeOutletHistory extends Model
     {
         return $this->hasMany(MutationApprovalLog::class, 'employee_outlet_history_id');
     }
+
+    public function creator(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'created_by');
+    }
 }

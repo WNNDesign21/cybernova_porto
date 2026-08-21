@@ -1,4 +1,4 @@
-<?php
+﻿<?php
 
 namespace Tests\Feature;
 
@@ -29,7 +29,7 @@ class ExpenseApprovalFlowTest extends TestCase
 
         $this->outlet = Outlet::create([
             'code' => 'CAB01',
-            'name' => 'Mitra Subur Cabang 1',
+            'name' => 'CyberNova Dev Cabang 1',
             'status' => 'active',
         ]);
 

@@ -11,20 +11,34 @@
                 $wageClass = '';
 
                 $wageSub = null;
+                $isNh = $day['is_nh'] ?? false;
+                $nhPay = (float)($day['nh_pay'] ?? 0);
+                $ovtPay = (float)($day['overtime_pay'] ?? 0);
+
                 switch($status) {
                     case 'present':
-                        $badgeClass = 'bg-emerald-50 text-emerald-700 border-emerald-100';
-                        $ovtPay = ($day['attendance']->overtime_hours ?? 0) * 5000;
-                        $dayTotal = $data['dailyRate'] + $ovtPay;
-                        $wageText = '+Rp ' . number_format($dayTotal, 0, ',', '.');
-                        $wageClass = 'text-emerald-600 font-black';
+                        if ($isNh) {
+                            $badgeClass = 'bg-rose-50 text-rose-700 border-rose-200';
+                            $wageText = '+Rp ' . number_format($nhPay, 0, ',', '.');
+                            $wageClass = 'text-rose-600 font-black';
+                        } else {
+                            $badgeClass = 'bg-emerald-50 text-emerald-700 border-emerald-100';
+                            $dayTotal = $data['dailyRate'] + $ovtPay;
+                            $wageText = '+Rp ' . number_format($dayTotal, 0, ',', '.');
+                            $wageClass = 'text-emerald-600 font-black';
+                        }
                         break;
                     case 'forgot_approved':
-                        $badgeClass = 'bg-indigo-50 text-indigo-700 border-indigo-100';
-                        $ovtPay = ($day['attendance']->overtime_hours ?? 0) * 5000;
-                        $dayTotal = $data['dailyRate'] + $ovtPay;
-                        $wageText = '+Rp ' . number_format($dayTotal, 0, ',', '.');
-                        $wageClass = 'text-indigo-600 font-black';
+                        if ($isNh) {
+                            $badgeClass = 'bg-rose-50 text-rose-700 border-rose-200';
+                            $wageText = '+Rp ' . number_format($nhPay, 0, ',', '.');
+                            $wageClass = 'text-rose-600 font-black';
+                        } else {
+                            $badgeClass = 'bg-indigo-50 text-indigo-700 border-indigo-100';
+                            $dayTotal = $data['dailyRate'] + $ovtPay;
+                            $wageText = '+Rp ' . number_format($dayTotal, 0, ',', '.');
+                            $wageClass = 'text-indigo-600 font-black';
+                        }
                         break;
                     case 'sick_approved':
                         $badgeClass = 'bg-amber-50 text-amber-700 border-amber-100';
@@ -98,7 +112,11 @@
                     <div>
                         <div class="text-[10px] text-slate-400 font-bold">{{ $day['date']->translatedFormat('F Y') }}</div>
                         <div class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[9px] font-black border {{ $badgeClass }} mt-0.5">
-                            {{ $day['label'] }}
+                            @if($isNh)
+                                <span>🇮🇩 {{ $day['label'] }} (Libnas)</span>
+                            @else
+                                <span>{{ $day['label'] }}</span>
+                            @endif
                         </div>
                         @if($day['attendance'] && \App\Helpers\ShiftHelper::getLateMinutes($day['attendance']->shift_name, $day['attendance']->clock_in, $day['attendance']->status) > 0)
                             @php
@@ -113,10 +131,13 @@
                                 @endif
                             </div>
                         @endif
-                        @if($day['attendance'] && $day['attendance']->overtime_hours > 0)
-
+                        @if($isNh && $nhPay > 0)
+                            <div class="text-[9px] text-rose-600 font-black mt-1">
+                                🇮🇩 Ekstra Libnas: +Rp {{ number_format($nhPay, 0, ',', '.') }}
+                            </div>
+                        @elseif($day['attendance'] && $day['attendance']->overtime_hours > 0)
                             <div class="text-[9px] text-emerald-600 font-black mt-1">
-                                ⚡ Lembur: {{ $day['attendance']->overtime_hours }} Jam (+Rp {{ number_format($day['attendance']->overtime_hours * 5000, 0, ',', '.') }})
+                                ⚡ Lembur: {{ $day['attendance']->overtime_hours }} Jam (+Rp {{ number_format($ovtPay, 0, ',', '.') }})
                             </div>
                         @endif
                     </div>

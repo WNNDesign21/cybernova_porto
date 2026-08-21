@@ -1,4 +1,4 @@
-<?php
+﻿<?php
 
 namespace Tests\Feature;
 
@@ -43,7 +43,7 @@ class SystemAccessTest extends TestCase
 
         $this->outlet = Outlet::create([
             'code' => 'CAB51',
-            'name' => 'Mitra Subur Cabang 51'
+            'name' => 'CyberNova Dev Cabang 51'
         ]);
 
         $this->employee = Employee::create([

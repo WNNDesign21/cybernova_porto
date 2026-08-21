@@ -93,7 +93,7 @@ class ImportIposMonthly extends Command
             }
         }
 
-        $employees = Employee::with('user')->get()->keyBy(function($emp) {
+        $employees = Employee::withTrashed()->with(['user' => fn($q) => $q->withTrashed()])->get()->keyBy(function($emp) {
             return strtolower($emp->employee_code);
         });
 
@@ -177,8 +177,7 @@ class ImportIposMonthly extends Command
                 $itemDate = now()->format('Y-m-d');
             }
 
-            // Extract employee
-            $inboxText = $inboxColIndex !== -1 ? ($cells[$inboxColIndex] ?? '') : '';
+            // Extract employee (Strictly ONLY from Keterangan column, ignore Pesan Inbox)
             $ketText = $ketColIndex !== -1 ? ($cells[$ketColIndex] ?? '') : '';
             $empText = $empColIndex !== -1 ? ($cells[$empColIndex] ?? '') : '';
 
@@ -188,12 +187,7 @@ class ImportIposMonthly extends Command
                     $empCode = 'MS' . str_pad($m[1], 3, '0', STR_PAD_LEFT);
                 }
             }
-            if (!$empCode && !empty($inboxText)) {
-                if (preg_match('/(?:ms|mst|mz)(\d+)/i', $inboxText, $m)) {
-                    $empCode = 'MS' . str_pad($m[1], 3, '0', STR_PAD_LEFT);
-                }
-            }
-            if (!$empCode && !empty($ketText)) {
+            if (!$empCode && !empty($ketText) && strtolower($ketText) !== '<null>') {
                 if (preg_match('/(?:ms|mst|mz)(\d+)/i', $ketText, $m)) {
                     $empCode = 'MS' . str_pad($m[1], 3, '0', STR_PAD_LEFT);
                 }
@@ -205,6 +199,35 @@ class ImportIposMonthly extends Command
 
             $lowerCode = strtolower($empCode);
             $emp = $employees->get($lowerCode);
+            if (!$emp && $empCode !== 'MS000') {
+                // Auto-Create Karyawan Tidak Aktif agar terikat dengan nama Mantan Karyawan [KODE]
+                $pelayanPos = Position::where('title', 'LIKE', '%pelayan toko%')->first() ?: Position::first();
+                $targetOutletCode = $resellerCodeIndex !== -1 ? trim($cells[$resellerCodeIndex] ?? '') : '';
+                $lowerOut = strtolower($targetOutletCode);
+                $targetOt = $outlets->get($lowerOut) ?: Outlet::first();
+
+                $newUser = User::create([
+                    'name' => 'Mantan Karyawan ' . strtoupper($empCode),
+                    'email' => strtolower($empCode) . '_former@mitrasubur.com',
+                    'password' => bcrypt('MitraSuburFormerEmployeePassword2026'),
+                    'role' => 'Employee',
+                ]);
+
+                $emp = Employee::create([
+                    'user_id' => $newUser->id,
+                    'outlet_id' => $targetOt ? $targetOt->id : null,
+                    'position_id' => $pelayanPos ? $pelayanPos->id : null,
+                    'nik' => '999' . str_replace('MS', '', strtoupper($empCode)),
+                    'join_date' => now(),
+                    'employment_status' => 'contract',
+                    'is_active' => false, // Dibuat Tidak Aktif agar tidak tampil di daftar karyawan aktif (Employee Management)
+                    'employee_code' => strtoupper($empCode),
+                ]);
+
+                // Simpan ke memori agar baris berikutnya langsung memakai model yang sama
+                $employees->put($lowerCode, $emp);
+            }
+
             if (!$emp) {
                 $emp = $fallbackEmployee;
             }

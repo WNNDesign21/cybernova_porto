@@ -9,6 +9,11 @@
                 kata kunci, dan target nominal bulanan per karyawan.</p>
         </div>
         <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+            <button wire:click="exportProductTargetsData"
+                style="background: #10b981; color: white; border: none; padding: 0.55rem 0.85rem; border-radius: 12px; font-size: 0.78rem; font-weight: 800; cursor: pointer; display: flex; align-items: center; gap: 0.35rem; transition: all 0.2s;"
+                onmouseover="this.style.background='#059669'" onmouseout="this.style.background='#10b981'">
+                📊 Download Data KPI (Excel)
+            </button>
             <button wire:click="downloadProductTargetTemplate"
                 style="background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; padding: 0.55rem 0.85rem; border-radius: 12px; font-size: 0.78rem; font-weight: 800; cursor: pointer; display: flex; align-items: center; gap: 0.35rem; transition: all 0.2s;"
                 onmouseover="this.style.background='#e2e8f0'" onmouseout="this.style.background='#f1f5f9'">

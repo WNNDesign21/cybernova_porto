@@ -1,4 +1,4 @@
-<?php
+﻿<?php
 
 namespace App\Livewire\Owner;
 
@@ -33,7 +33,7 @@ class SystemAccess extends Component
         'mgmt_departments' => ['name' => 'Departemen', 'type' => 'halaman', 'desc' => 'Mengelola klasifikasi departemen operasional. Contoh: Mendaftarkan divisi/departemen baru seperti \'DEP KITCHEN\' atau \'DEP LOGISTIC\'.'],
         'mgmt_shifts' => ['name' => 'Kelola Shift dan Lembur', 'type' => 'halaman', 'desc' => 'Menentukan jam masuk, jam pulang, dan toleransi waktu pada masing-masing shift kerja toko. Contoh: Mengatur Shift 1 masuk jam 08:00 pulang jam 16:00.'],
         'owner_attendance_settings' => ['name' => 'Pengaturan Absensi', 'type' => 'halaman', 'desc' => 'Mengatur konfigurasi toleransi keterlambatan menit, denda potong gaji terlambat, dan pengaturan radius lokasi GPS toko. Contoh: Mengatur denda terlambat Rp 500 per menit.'],
-        'mgmt_outlets' => ['name' => 'Outlets', 'type' => 'halaman', 'desc' => 'Mengelola data identitas outlet fisik, alamat, dan nomor telepon outlet. Contoh: Menambahkan cabang baru \'Mitra Subur Outlet Cirebon\'.'],
+        'mgmt_outlets' => ['name' => 'Outlets', 'type' => 'halaman', 'desc' => 'Mengelola data identitas outlet fisik, alamat, dan nomor telepon outlet. Contoh: Menambahkan cabang baru \'CyberNova Dev Outlet Cirebon\'.'],
         'owner_outlet_targets' => ['name' => 'Pengaturan Target', 'type' => 'halaman', 'desc' => 'Menentukan target nominal penjualan (omzet) harian atau bulanan untuk tiap-tiap outlet. Contoh: Mengatur target omzet Outlet Bandung sebesar Rp 5.000.000 per hari.'],
         'target_product_settings' => ['name' => 'Pengaturan Target Produk', 'type' => 'halaman', 'desc' => 'Mengatur target penjualan per kata kunci produk IPOS, target qty/nominal, dan cashback.'],
         'target_brand_settings' => ['name' => 'Target Jenis & Merek', 'type' => 'halaman', 'desc' => 'Mengatur target penjualan berbasis jenis dan merek barang (Otomax, IPOS, Tarik Tunai).'],
@@ -61,7 +61,14 @@ class SystemAccess extends Component
         'mgmt_stock_opname' => ['name' => 'Rekap Stock Opname', 'type' => 'halaman', 'desc' => 'Melihat rekapitulasi data hasil stock opname harian yang disubmit oleh masing-masing outlet.'],
         'my_sales_visit' => ['name' => 'Kunjungan Sales (Input)', 'type' => 'halaman', 'desc' => 'Formulir input kunjungan toko cabang oleh sales area beserta setoran saldo.'],
         'cs_sales_visit' => ['name' => 'Kunjungan Sales (Verifikasi CS)', 'type' => 'halaman', 'desc' => 'Inbox verifikasi dan approval bukti setoran/foto kunjungan sales oleh Customer Service (CS).'],
-        'mgmt_sales_visit' => ['name' => 'Kunjungan Sales (Persetujuan Owner)', 'type' => 'halaman', 'desc' => 'Halaman persetujuan final laporan kunjungan sales area oleh Owner/Direktur.']
+        'mgmt_sales_visit' => ['name' => 'Kunjungan Sales (Persetujuan Owner)', 'type' => 'halaman', 'desc' => 'Halaman persetujuan final laporan kunjungan sales area oleh Owner/Direktur.'],
+        'owner_approval_flows' => ['name' => 'Pusat Alur Approval', 'type' => 'halaman', 'desc' => 'Pusat pengaturan alur persetujuan berjenjang untuk Beban, Pembelian, Karyawan, Stok Opname, dan Sales Visit.'],
+        'my_purchase_request' => ['name' => 'Pengajuan Pembelian', 'type' => 'halaman', 'desc' => 'Form permohonan pengadaan barang/peralatan operasional cabang.'],
+        'approvals_purchase' => ['name' => 'Persetujuan Pembelian', 'type' => 'modul', 'desc' => 'Memproses persetujuan atas pengajuan pembelian barang cabang.'],
+        'my_recruitment_request' => ['name' => 'Pengajuan Karyawan', 'type' => 'halaman', 'desc' => 'Form permohonan rekrutmen SDM / staf baru cabang.'],
+        'approvals_recruitment' => ['name' => 'Persetujuan Karyawan Baru', 'type' => 'modul', 'desc' => 'Memproses persetujuan atas pengajuan rekrutmen staf baru cabang.'],
+        'approvals_stock_opname' => ['name' => 'Persetujuan Stok Opname', 'type' => 'modul', 'desc' => 'Memproses persetujuan atas laporan stok opname harian cabang.'],
+        'approvals_sales_visit' => ['name' => 'Persetujuan Kunjungan Sales', 'type' => 'modul', 'desc' => 'Memproses persetujuan atas laporan kunjungan sales area.']
     ];
 
     // State Split-Panel

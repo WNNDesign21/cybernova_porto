@@ -663,8 +663,9 @@
                             class="bg-slate-50 border-b border-slate-100 text-[10px] text-slate-400 uppercase tracking-wider">
                             <th class="py-3 px-6">#</th>
                             <th class="py-3 px-6">Judul Keluhan</th>
-                            <th class="py-3 px-6">Jabatan Penerima Default</th>
+                            <th class="py-3 px-6">Penerima Pesan (Otomatis)</th>
                             <th class="py-3 px-6">Deskripsi Keterangan</th>
+                            <th class="py-3 px-6">Template Pesan</th>
                             <th class="py-3 px-6 text-right">Aksi</th>
                         </tr>
                     </thead>
@@ -678,24 +679,44 @@
                                 <td class="py-3.5 px-6">
                                     @php
                                         $targetIds = $title->target_position_ids ?? [];
+                                        $targetUserIds = $title->target_user_ids ?? [];
                                         $assignedPositions = $positionsList->whereIn('id', $targetIds);
+                                        $assignedUsers = $usersList->whereIn('user_id', $targetUserIds);
                                     @endphp
-                                    @if($assignedPositions->isNotEmpty())
-                                        <div class="flex flex-wrap gap-1">
-                                            @foreach($assignedPositions as $pos)
-                                                <span class="bg-indigo-50 text-indigo-700 border border-indigo-100 px-2 py-0.5 rounded-lg text-[10px] font-extrabold">
-                                                    👔 {{ $pos->title }}
-                                                </span>
-                                            @endforeach
+                                    <div class="flex flex-wrap gap-1">
+                                        @foreach($assignedPositions as $pos)
+                                            <span class="bg-indigo-50 text-indigo-700 border border-indigo-100 px-2 py-0.5 rounded-lg text-[10px] font-extrabold">
+                                                👔 {{ $pos->title }}
+                                            </span>
+                                        @endforeach
+                                        @foreach($assignedUsers as $emp)
+                                            <span class="bg-emerald-50 text-emerald-700 border border-emerald-100 px-2 py-0.5 rounded-lg text-[10px] font-extrabold">
+                                                👤 {{ $emp->user->name ?? $emp->employee_code }}
+                                            </span>
+                                        @endforeach
+                                        @if($assignedPositions->isEmpty() && $assignedUsers->isEmpty())
+                                            <span class="text-slate-300 italic text-[11px]">Belum di-set (Manual)</span>
+                                        @endif
+                                    </div>
+                                </td>
+                                <td class="py-3.5 px-6 text-slate-500 max-w-[200px] truncate" title="{{ $title->description }}">
+                                    {{ $title->description ?: '-' }}
+                                </td>
+                                <td class="py-3.5 px-6 max-w-[220px]">
+                                    @if($title->message_template)
+                                        <div class="text-[10px] font-mono text-slate-600 bg-slate-50 border border-slate-200 p-1.5 rounded-xl truncate" title="{{ $title->message_template }}">
+                                            📝 {{ Str::limit($title->message_template, 45) }}
                                         </div>
                                     @else
-                                        <span class="text-slate-300 italic text-[11px]">Belum di-set (Manual)</span>
+                                        <span class="text-slate-300 italic text-[10px]">Tanpa Template</span>
                                     @endif
                                 </td>
-                                <td class="py-3.5 px-6 text-slate-500 max-w-[300px] truncate" title="{{ $title->description }}">
-                                    {{ $title->description ?: '-' }}</td>
                                 <td class="py-3.5 px-6 text-right">
                                     <div class="flex gap-1.5 justify-end">
+                                        <button type="button" wire:click="openComplaintTitleDetailModal({{ $title->id }})"
+                                            class="bg-emerald-50 hover:bg-emerald-100 text-emerald-700 px-2.5 py-1.5 rounded-xl text-[10px] font-black border border-emerald-200 transition-all cursor-pointer flex items-center gap-1">
+                                            👁️ Lihat
+                                        </button>
                                         <button type="button" wire:click="openComplaintTitleModal({{ $title->id }})"
                                             class="bg-blue-50 hover:bg-blue-100 text-blue-600 px-2.5 py-1.5 rounded-xl text-[10px] font-black border border-blue-100 transition-all cursor-pointer">
                                             Edit
@@ -1545,12 +1566,38 @@
                     </div>
 
                     <div>
+                        <label class="block text-[10px] font-black text-slate-500 uppercase tracking-wider mb-2">
+                            Personal Karyawan Penerima Pesan (Otomatis)
+                        </label>
+                        <select wire:model="complTitleUsers" multiple size="4"
+                            class="w-full bg-slate-50 border border-slate-200 focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-500/10 p-2.5 rounded-2xl font-semibold transition-all outline-none text-slate-800 text-xs">
+                            @foreach($usersList as $emp)
+                                <option value="{{ $emp->user_id ?: $emp->id }}">
+                                    👤 {{ $emp->user->name ?? $emp->employee_code }} ({{ $emp->position?->title ?? 'Staf' }} - {{ $emp->outlet?->name ?? 'Pusat' }})
+                                </option>
+                            @endforeach
+                        </select>
+                        <span class="text-[10px] text-slate-400 font-medium mt-1 block">Tahan Ctrl/Cmd untuk memilih lebih dari 1 Personal Karyawan Spesifik.</span>
+                        @error('complTitleUsers') <span class="text-red-500 text-[10px] font-bold mt-1 block">{{ $message }}</span> @enderror
+                    </div>
+
+                    <div>
                         <label class="block text-[10px] font-black text-slate-500 uppercase tracking-wider mb-2">Deskripsi /
                             Keterangan (Opsional)</label>
-                        <textarea wire:model="complTitleDesc" placeholder="Jelaskan deskripsi keluhan ini..." rows="3"
+                        <textarea wire:model="complTitleDesc" placeholder="Jelaskan deskripsi singkat keluhan ini..." rows="2"
                             class="w-full bg-slate-50 border border-slate-200 focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-500/10 p-3 rounded-2xl font-semibold transition-all outline-none text-slate-800"></textarea>
                         @error('complTitleDesc') <span
                         class="text-red-500 text-[10px] font-bold mt-1 block">{{ $message }}</span> @enderror
+                    </div>
+
+                    <div>
+                        <label class="block text-[10px] font-black text-blue-600 uppercase tracking-wider mb-2">
+                            📝 Template Pesan (Otomatis Terisi di Form Karyawan)
+                        </label>
+                        <textarea wire:model="complTitleTemplate" placeholder="Tuliskan format draft isian awal / poin-poin laporan yang otomatis muncul saat karyawan memilih judul ini..." rows="5"
+                            class="w-full bg-blue-50/40 border border-blue-200 focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-500/10 p-3 rounded-2xl font-semibold transition-all outline-none text-slate-800 text-xs font-mono"></textarea>
+                        <span class="text-[10px] text-slate-400 font-medium mt-1 block">Teks ini akan otomatis terisi di kolom "Isi Keluhan / Catatan *" pada halaman /employee/complaints ketika karyawan memilih judul ini.</span>
+                        @error('complTitleTemplate') <span class="text-red-500 text-[10px] font-bold mt-1 block">{{ $message }}</span> @enderror
                     </div>
                 </div>
                 <div class="p-4 bg-slate-50 border-t border-slate-100 flex justify-end gap-2">
@@ -1561,6 +1608,77 @@
                     <button type="button" wire:click="saveComplaintTitle"
                         class="bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white px-5 py-2.5 rounded-xl text-xs font-extrabold transition-all shadow-md cursor-pointer">
                         Simpan
+                    </button>
+                </div>
+            </div>
+        </div>
+    @endif
+
+    {{-- MODAL POPUP LIHAT DETAIL JUDUL KELUHAN & TEMPLATE PESAN --}}
+    @if($showComplaintTitleDetailModal)
+        <div class="fixed inset-0 bg-slate-900/40 backdrop-blur-md z-50 flex items-center justify-center p-4" wire:click.self="closeComplaintTitleDetailModal">
+            <div class="bg-white w-full rounded-3xl border border-slate-100 overflow-hidden shadow-2xl flex flex-col animate-in fade-in zoom-in-95 duration-200 max-w-xl max-h-[90vh]">
+                <div class="p-5 border-b border-slate-100 bg-slate-50 flex items-center justify-between flex-shrink-0">
+                    <div>
+                        <h3 class="text-sm font-black text-slate-900">Detail Judul Keluhan & Template Pesan</h3>
+                        <p class="text-[10px] font-bold text-slate-400">Rincian penerima otomatis dan format draft pesan laporan karyawan.</p>
+                    </div>
+                    <button type="button" wire:click="closeComplaintTitleDetailModal" class="w-8 h-8 rounded-full bg-white border border-slate-200 text-slate-400 hover:text-slate-700 font-bold flex items-center justify-center cursor-pointer transition-all">&times;</button>
+                </div>
+
+                <div class="p-6 space-y-4 overflow-y-auto flex-1 text-xs">
+                    <div>
+                        <span class="text-[9px] font-black text-slate-400 uppercase tracking-wider block mb-1">Judul Keluhan / Subjek</span>
+                        <span class="text-sm font-black text-slate-900 block">{{ $detailComplaintTitleText }}</span>
+                    </div>
+
+                    @if($detailComplaintTitleDesc)
+                        <div class="bg-slate-50 p-3 rounded-2xl border border-slate-100">
+                            <span class="text-[9px] font-black text-slate-400 uppercase tracking-wider block mb-1">Deskripsi Keterangan</span>
+                            <p class="text-slate-700 font-semibold leading-relaxed">{{ $detailComplaintTitleDesc }}</p>
+                        </div>
+                    @endif
+
+                    <div class="bg-slate-50 p-3.5 rounded-2xl border border-slate-100 space-y-2">
+                        <span class="text-[9px] font-black text-slate-400 uppercase tracking-wider block">Penerima Pesan Otomatis:</span>
+                        <div class="flex flex-wrap gap-1.5">
+                            @php
+                                $detailPositions = $positionsList->whereIn('id', $detailComplaintTitlePositions);
+                                $detailUsers = $usersList->whereIn('user_id', $detailComplaintTitleUsers);
+                            @endphp
+                            @foreach($detailPositions as $pos)
+                                <span class="bg-indigo-50 text-indigo-700 border border-indigo-100 px-2.5 py-1 rounded-xl text-[10px] font-black">
+                                    👔 {{ $pos->title }}
+                                </span>
+                            @endforeach
+                            @foreach($detailUsers as $emp)
+                                <span class="bg-emerald-50 text-emerald-700 border border-emerald-100 px-2.5 py-1 rounded-xl text-[10px] font-black">
+                                    👤 {{ $emp->user->name ?? $emp->employee_code }}
+                                </span>
+                            @endforeach
+                            @if($detailPositions->isEmpty() && $detailUsers->isEmpty())
+                                <span class="text-slate-400 italic text-[11px]">Belum di-set (Diisi manual oleh karyawan)</span>
+                            @endif
+                        </div>
+                    </div>
+
+                    <div class="bg-blue-50/50 p-4 rounded-2xl border border-blue-100 space-y-2">
+                        <span class="text-[9px] font-black text-blue-600 uppercase tracking-wider block">📝 Template Pesan (Draft Otomatis):</span>
+                        @if($detailComplaintTitleTemplate)
+                            <div class="bg-white p-3.5 rounded-xl border border-blue-200 text-slate-800 font-mono text-[11px] whitespace-pre-wrap leading-relaxed">
+                                {{ $detailComplaintTitleTemplate }}
+                            </div>
+                        @else
+                            <div class="text-slate-400 italic text-[11px] bg-white p-3 rounded-xl border border-slate-200 text-center font-medium">
+                                Belum ada template pesan yang di-set untuk judul keluhan ini.
+                            </div>
+                        @endif
+                    </div>
+                </div>
+
+                <div class="p-4 border-t border-slate-100 bg-slate-50 flex justify-end flex-shrink-0">
+                    <button type="button" wire:click="closeComplaintTitleDetailModal" class="bg-slate-900 hover:bg-slate-800 text-white px-5 py-2 rounded-xl font-bold text-xs cursor-pointer transition-all">
+                        Tutup
                     </button>
                 </div>
             </div>

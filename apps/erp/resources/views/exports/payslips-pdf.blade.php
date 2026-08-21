@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="id">
 <head>
     <meta charset="UTF-8">
@@ -304,7 +304,7 @@
             <!-- Header Logo -->
             <div class="header">
                 <div>
-                    <div class="company-title">PT MITRA SUBUR BERKAH</div>
+                    <div class="company-title">CyberNova Dev</div>
                     <div class="company-sub">Sistem Penggajian Mitra & Staff</div>
                 </div>
                 <div class="slip-title">
@@ -662,7 +662,7 @@
                     <span class="sig-name">{{ $payroll->employee->user->name ?? '-' }}</span>
                 </div>
                 <div>
-                    <span class="sig-title">Owner PT Mitra Subur Berkah</span>
+                    <span class="sig-title">Owner CyberNova Dev</span>
                     <span class="sig-name">Management</span>
                 </div>
             </div>

@@ -107,6 +107,7 @@ class AttendanceSettings extends Component
             'is_final' => true,
         ]);
 
+        ApprovalWorkflow::syncPermissions();
         $this->loadRules();
         $this->loadWorkflows();
         session()->flash('success', "Langkah persetujuan baru berhasil ditambahkan.");
@@ -137,6 +138,7 @@ class AttendanceSettings extends Component
                 ]);
             }
 
+            ApprovalWorkflow::syncPermissions();
             $this->loadRules();
             $this->loadWorkflows();
             session()->flash('success', "Langkah persetujuan berhasil dihapus.");
@@ -151,14 +153,24 @@ class AttendanceSettings extends Component
 
         $wf = ApprovalWorkflow::find($workflowId);
         if ($wf) {
-            $wf->update(['approver_role' => $role]);
-            
-            $posName = 'Jabatan Spesifik';
-            $pos = \App\Models\Position::find($role);
-            if ($pos) {
-                $posName = $pos->title;
+            if (is_numeric($role)) {
+                $pos = \App\Models\Position::find($role);
+                $wf->update([
+                    'approver_role'        => strtolower($pos?->title ?? 'position'),
+                    'approver_position_id' => (int) $role,
+                    'approver_user_id'     => null,
+                ]);
+                $posName = $pos?->title ?? 'Jabatan Spesifik';
+            } else {
+                $wf->update([
+                    'approver_role'        => $role,
+                    'approver_position_id' => null,
+                    'approver_user_id'     => null,
+                ]);
+                $posName = strtoupper($role);
             }
 
+            ApprovalWorkflow::syncPermissions();
             $this->loadRules();
             $this->loadWorkflows();
             session()->flash('success', "Pemberi persetujuan berhasil diubah ke: " . $posName);

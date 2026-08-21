@@ -510,8 +510,15 @@ class PayslipArchive extends Component
         $workingDaysLimit = $employee->working_days ?: 26;
         $dailyRate = $workingDaysLimit > 0 ? $baseSalary / $workingDaysLimit : 0;
         
-        // Paid workdays count
-        $paidDaysCount = collect($calendarDays)->where('paid', true)->count();
+        // Paid workdays count: Hari Libnas tidak dihitung ke HK reguler (karena dibayar via NH Pay)
+        $paidDaysCount = collect($calendarDays)->filter(function($d) {
+            if (!$d['paid']) return false;
+            $attn = $d['attendance'];
+            if ($attn && \App\Helpers\ShiftHelper::isNationalHolidayShift($attn->shift_name)) {
+                return false;
+            }
+            return true;
+        })->count();
         
         // Accumulated Base Salary
         $accumulatedBase = $dailyRate * $paidDaysCount;
@@ -520,18 +527,74 @@ class PayslipArchive extends Component
         $accumulatedMeal = $workingDaysLimit > 0 ? ($mealAllw / $workingDaysLimit) * $paidDaysCount : 0;
         $accumulatedTransport = $workingDaysLimit > 0 ? ($transportAllw / $workingDaysLimit) * $paidDaysCount : 0;
         
-        // Overtime Calculation
+        // Overtime & National Holiday Pay Calculation
         $totalOvertimeHours = 0;
         $totalOvertimePay = 0.0;
-        foreach ($calendarDays as $day) {
-            $attn = $day['attendance'];
-            if ($attn && $attn->approval_status === 'tier2_approved' && ($attn->status === 'present' || $attn->status === 'forgot')) {
-                $totalOvertimeHours += (float) ($attn->overtime_hours ?? 0);
-                $totalOvertimePay += \App\Helpers\ShiftHelper::calculateOvertimePay($attn->shift_name, $attn->clock_in, $attn->clock_out, $attn->overtime_hours);
-            }
-        }
+        $totalNhPay = 0.0;
+        $totalNhCount = 0;
 
-        $totalEarned = $accumulatedBase + $accumulatedMeal + $accumulatedTransport + $totalOvertimePay;
+        foreach ($calendarDays as &$day) {
+            $attn = $day['attendance'];
+            $dayOvertimePay = 0.0;
+            $dayNhPay = 0.0;
+            $isNh = false;
+
+            if ($attn && $attn->approval_status === 'tier2_approved' && ($attn->status === 'present' || $attn->status === 'forgot')) {
+                if (\App\Helpers\ShiftHelper::isNationalHolidayShift($attn->shift_name)) {
+                    $isNh = true;
+                    $sIn = $attn->nh_schedule_in;
+                    $sOut = $attn->nh_schedule_out;
+                    $dbShift = null;
+                    if (empty($sIn) || empty($sOut)) {
+                        $dbShift = \App\Models\Shift::where('shift_name', $attn->shift_name)->first();
+                        if ($dbShift) {
+                            $sIn = $sIn ?: substr($dbShift->schedule_in, 0, 5);
+                            $sOut = $sOut ?: substr($dbShift->schedule_out, 0, 5);
+                        }
+                    }
+                    $restMins = $attn->nh_rest_minutes ?? 0;
+                    if ($restMins === 0) {
+                        if (!$dbShift) {
+                            $dbShift = \App\Models\Shift::where('shift_name', $attn->shift_name)->first();
+                        }
+                        if ($dbShift) {
+                            $restMins = (int)($dbShift->default_rest_minutes ?? 0);
+                        }
+                    }
+                    $dayNhPay = \App\Helpers\ShiftHelper::calculateNationalHolidayPay(
+                        $attn->clock_in,
+                        $attn->clock_out,
+                        $employee,
+                        $sIn,
+                        $sOut,
+                        $attn->nh_hourly_rate,
+                        $attn->shift_name,
+                        $restMins
+                    );
+                    $totalNhPay += $dayNhPay;
+                    $totalNhCount++;
+                } else {
+                    $totalOvertimeHours += (float) ($attn->overtime_hours ?? 0);
+                    $dayOvertimePay = \App\Helpers\ShiftHelper::calculateOvertimePay(
+                        $attn->shift_name,
+                        $attn->clock_in,
+                        $attn->clock_out,
+                        null,
+                        $employee,
+                        null,
+                        $attn->overtime_hours
+                    );
+                    $totalOvertimePay += $dayOvertimePay;
+                }
+            }
+
+            $day['is_nh'] = $isNh;
+            $day['nh_pay'] = $dayNhPay;
+            $day['overtime_pay'] = $dayOvertimePay;
+        }
+        unset($day);
+
+        $totalEarned = $accumulatedBase + $accumulatedMeal + $accumulatedTransport + $totalOvertimePay + $totalNhPay;
 
         return [
             'employee' => $employee,
@@ -546,6 +609,8 @@ class PayslipArchive extends Component
             'accumulatedTransport' => $accumulatedTransport,
             'totalOvertimeHours' => $totalOvertimeHours,
             'totalOvertimePay' => $totalOvertimePay,
+            'totalNhPay' => $totalNhPay,
+            'totalNhCount' => $totalNhCount,
             'totalEarned' => $totalEarned,
             'calendarDays' => $calendarDays
         ];

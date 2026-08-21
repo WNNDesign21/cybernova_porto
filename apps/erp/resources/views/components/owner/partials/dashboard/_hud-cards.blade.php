@@ -47,9 +47,9 @@
 
 {{-- Detail Omset Penjualan Modal --}}
 @if($showLabaDetail)
-<div class="fixed inset-0 z-[60] overflow-y-auto flex items-start sm:items-center justify-center p-4" x-data x-init="document.body.style.overflow = 'hidden'" x-on:destroy="document.body.style.overflow = ''">
+<div class="fixed inset-0 z-[60] overflow-y-auto flex items-start sm:items-center justify-center p-4" x-data x-init="document.body.style.overflow = ''">
     <!-- Backdrop -->
-    <div class="fixed inset-0 bg-slate-950/45 backdrop-blur-sm transition-opacity animate-in fade-in duration-200" wire:click="$set('showLabaDetail', false)"></div>
+    <div class="fixed inset-0 bg-slate-950/45 backdrop-blur-sm transition-opacity animate-in fade-in duration-200" wire:click="$set('showLabaDetail', false)" x-on:click="document.body.style.overflow = ''"></div>
 
     <!-- Modal Wrapper -->
     <div class="relative bg-white rounded-3xl shadow-2xl border border-slate-100 w-full max-w-md my-auto overflow-hidden flex flex-col transform transition-all animate-in fade-in zoom-in-95 duration-200">
@@ -59,7 +59,7 @@
                 <h3 class="text-lg font-black text-slate-800 tracking-tight">Detail Omset Penjualan</h3>
                 <p class="text-xs font-bold text-slate-400 mt-0.5">Rincian Omset Penjualan periode {{ $period === 'monthly' ? 'Bulan Ini' : ($period === 'yearly' ? 'Tahun Ini' : ($period === 'date' ? 'Hari Ini' : 'Keseluruhan')) }}</p>
             </div>
-            <button type="button" wire:click="$set('showLabaDetail', false)" class="text-slate-400 hover:text-slate-600 bg-slate-50 hover:bg-slate-100 p-2 rounded-xl transition-all cursor-pointer">
+            <button type="button" wire:click="$set('showLabaDetail', false)" x-on:click="document.body.style.overflow = ''" class="text-slate-400 hover:text-slate-600 bg-slate-50 hover:bg-slate-100 p-2 rounded-xl transition-all cursor-pointer">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12"></path></svg>
             </button>
         </div>
@@ -109,7 +109,7 @@
 
         <!-- Footer Action Buttons -->
         <div class="px-6 py-4 border-t border-slate-100 bg-slate-50 flex items-center justify-end">
-            <button type="button" wire:click="$set('showLabaDetail', false)"
+            <button type="button" wire:click="$set('showLabaDetail', false)" x-on:click="document.body.style.overflow = ''"
                     class="px-4 py-2 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 rounded-xl text-xs font-bold transition-all cursor-pointer">
                 Tutup
             </button>

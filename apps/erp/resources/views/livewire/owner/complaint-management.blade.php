@@ -701,10 +701,21 @@
                                                 </span>
                                             </div>
                                         @else
+                                            @php
+                                                $authorUser = $reply->author;
+                                                $authorEmp = $authorUser?->employee;
+                                                $authorDeleted = !$authorUser || $authorUser->trashed() || ($authorEmp && $authorEmp->trashed());
+                                                $authorInactive = $authorEmp && !$authorEmp->is_active;
+                                            @endphp
                                             <div style="display:flex;width:100%;justify-content:{{ $isReporter ? 'flex-start' : 'flex-end' }};">
                                                 <div style="max-width:75%;display:flex;flex-direction:column;gap:0.15rem;">
-                                                    <span style="font-size:0.6rem;font-weight:900;color:#94a3b8;text-transform:uppercase;padding:0 0.25rem;">
-                                                        {{ $reply->author?->name ?? 'Responder' }}
+                                                    <span style="font-size:0.6rem;font-weight:900;color:#94a3b8;text-transform:uppercase;padding:0 0.25rem;display:flex;align-items:center;gap:0.3rem;">
+                                                        <span>{{ $authorUser->name ?? ($isReporter ? 'Pembuat' : 'Responder') }}</span>
+                                                        @if($authorDeleted)
+                                                            <span style="background:#fff1f2;color:#e11d48;border:1px solid #ffe4e6;font-size:0.5rem;font-weight:900;padding:0.05rem 0.3rem;border-radius:4px;text-transform:lowercase;">resign</span>
+                                                        @elseif($authorInactive)
+                                                            <span style="background:#fffbeb;color:#d97706;border:1px solid #fef3c7;font-size:0.5rem;font-weight:900;padding:0.05rem 0.3rem;border-radius:4px;text-transform:lowercase;">nonaktif</span>
+                                                        @endif
                                                     </span>
                                                     <div style="padding:0.75rem;border-radius:14px;font-size:0.78rem;font-weight:600;line-height:1.45;box-shadow:0 1px 3px rgba(0,0,0,0.05);word-break:break-word;
                                                                 background:{{ $isReporter ? 'white' : '#0f766e' }};color:{{ $isReporter ? '#334155' : 'white' }};border:1px solid {{ $isReporter ? '#e2e8f0' : '#0d9488' }};">

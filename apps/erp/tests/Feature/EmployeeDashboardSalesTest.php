@@ -1,4 +1,4 @@
-<?php
+﻿<?php
 
 namespace Tests\Feature;
 
@@ -35,7 +35,7 @@ class EmployeeDashboardSalesTest extends TestCase
 
         $this->outlet = Outlet::create([
             'code' => 'OUT001',
-            'name' => 'Mitra Subur Karawang',
+            'name' => 'CyberNova Dev Karawang',
             'target_monthly' => 100000000,
         ]);
 

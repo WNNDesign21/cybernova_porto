@@ -1,9 +1,9 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="id" class="h-full bg-slate-50">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>@yield('title', 'PT Mitra Subur Berkah Core V7.0') - PT Mitra Subur Berkah</title>
+    <title>@yield('title', 'CyberNova Dev Core V7.0') - CyberNova Dev</title>
     
     <!-- Google Fonts (Client Side) -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -68,9 +68,9 @@
          x-cloak>
         <div class="flex items-center justify-between mb-8">
             <div class="flex items-center gap-3">
-                <img src="/MitraSuburbg.png" alt="PT Mitra Subur Berkah Logo" class="h-10 w-auto object-contain">
+                <img src="/MitraSuburbg.png" alt="CyberNova Dev Logo" class="h-10 w-auto object-contain">
                 <div class="flex flex-col">
-                    <span class="font-black text-sm text-slate-900 tracking-tight leading-none">PT MITRA SUBUR BERKAH</span>
+                    <span class="font-black text-sm text-slate-900 tracking-tight leading-none">CyberNova Dev</span>
                     <span class="text-[9px] font-extrabold text-blue-600 tracking-widest uppercase mt-1">CORE SYSTEM</span>
                 </div>
             </div>
@@ -116,9 +116,9 @@
     <!-- Desktop Sidebar -->
     <aside class="hidden lg:flex lg:flex-col lg:fixed lg:inset-y-0 lg:z-40 lg:w-72 lg:bg-white lg:p-6 lg:border-r lg:border-slate-100 lg:shadow-md lg:shadow-slate-100/40">
         <div class="flex items-center gap-3 mb-8">
-            <img src="/MitraSuburbg.png" alt="PT Mitra Subur Berkah Logo" class="h-10 w-auto object-contain">
+            <img src="/MitraSuburbg.png" alt="CyberNova Dev Logo" class="h-10 w-auto object-contain">
             <div class="flex flex-col">
-                <span class="font-black text-sm text-slate-900 tracking-tight leading-none">PT MITRA SUBUR BERKAH</span>
+                <span class="font-black text-sm text-slate-900 tracking-tight leading-none">CyberNova Dev</span>
                 <span class="text-[9px] font-extrabold text-blue-600 tracking-widest uppercase mt-1">CORE SYSTEM</span>
             </div>
         </div>
@@ -166,8 +166,8 @@
                 <i data-lucide="menu" class="w-5 h-5"></i>
             </button>
             <div class="flex items-center gap-2">
-                <img src="/MitraSuburbg.png" alt="PT Mitra Subur Berkah Logo" class="h-7 w-auto object-contain">
-                <span class="font-extrabold text-xs text-slate-900 tracking-tight">PT MITRA SUBUR BERKAH</span>
+                <img src="/MitraSuburbg.png" alt="CyberNova Dev Logo" class="h-7 w-auto object-contain">
+                <span class="font-extrabold text-xs text-slate-900 tracking-tight">CyberNova Dev</span>
             </div>
             <div class="w-9"></div> <!-- Spacer to balance -->
         </header>
@@ -177,7 +177,7 @@
             <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-8">
                 <div>
                     <h1 class="text-2xl md:text-3xl font-black text-slate-900 tracking-tight">@yield('header', $header ?? 'Dashboard')</h1>
-                    <p class="text-xs md:text-sm text-slate-400 font-semibold mt-1">{{ now()->format('l, d F Y') }} • PT Mitra Subur Berkah Core Intelligence</p>
+                    <p class="text-xs md:text-sm text-slate-400 font-semibold mt-1">{{ now()->format('l, d F Y') }} • CyberNova Dev Core Intelligence</p>
                 </div>
                 <div class="flex items-center gap-3 self-start md:self-auto">
                     {{-- Quick Message Dropdown --}}

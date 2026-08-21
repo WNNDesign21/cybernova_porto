@@ -1,4 +1,4 @@
-<!-- Header Section -->
+﻿<!-- Header Section -->
 <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 bg-white p-6 rounded-3xl border border-slate-100 shadow-sm shadow-slate-100/40">
     <div>
         <div class="flex items-center gap-2 mb-1">
@@ -14,7 +14,7 @@
         </h2>
         <p class="text-xs font-semibold text-slate-400 mt-0.5">
             @if($activeTab === 'dashboard')
-                PT Mitra Subur Berkah — Ringkasan performa finansial seluruh outlet secara real-time
+                CyberNova Dev — Ringkasan performa finansial seluruh outlet secara real-time
                 @if($period === 'date')
                     pada periode tanggal {{ \Carbon\Carbon::parse($filterFromDate)->translatedFormat('d F Y') }} s.d {{ \Carbon\Carbon::parse($filterToDate)->translatedFormat('d F Y') }}.
                 @elseif($period === 'monthly')
@@ -24,9 +24,9 @@
                 @else
                     untuk Semua Waktu.
                 @endif
-            @elseif($activeTab === 'ledger') PT Mitra Subur Berkah — Rincian catatan mutasi debit dan kredit transaksi keuangan.
-            @elseif($activeTab === 'pl_statement') PT Mitra Subur Berkah — Laba rugi operasional berdasarkan penjualan dan beban.
-            @elseif($activeTab === 'cash_flow') PT Mitra Subur Berkah — Arus kas masuk dan keluar metode langsung (direct method).
+            @elseif($activeTab === 'ledger') CyberNova Dev — Rincian catatan mutasi debit dan kredit transaksi keuangan.
+            @elseif($activeTab === 'pl_statement') CyberNova Dev — Laba rugi operasional berdasarkan penjualan dan beban.
+            @elseif($activeTab === 'cash_flow') CyberNova Dev — Arus kas masuk dan keluar metode langsung (direct method).
             @endif
         </p>
     </div>

@@ -209,28 +209,38 @@
                                         </div>
 
                                         <!-- Segmented Slider Access Buttons -->
-                                        <div class="bg-slate-100 p-1.5 rounded-2xl flex items-center gap-1 self-start md:self-auto shrink-0 shadow-inner">
-                                            <button wire:click="setAccessLevel('{{ $item['menu_key'] }}', 'none')" 
-                                                    @click="simMenuLevel = 'none'"
-                                                    class="px-3 py-1.5 rounded-xl text-[10px] font-black transition-all cursor-pointer border-none outline-none {{ $item['current_level'] === 'none' ? 'bg-white text-slate-800 shadow-sm' : 'text-slate-400 hover:text-slate-600' }}">
-                                                None
-                                            </button>
-                                            <button wire:click="setAccessLevel('{{ $item['menu_key'] }}', 'view')" 
-                                                    @click="simMenuLevel = 'view'"
-                                                    class="px-3 py-1.5 rounded-xl text-[10px] font-black transition-all cursor-pointer border-none outline-none {{ $item['current_level'] === 'view' ? 'bg-blue-600 text-white shadow-md shadow-blue-500/10' : 'text-slate-400 hover:text-slate-600' }}">
-                                                View
-                                            </button>
-                                            <button wire:click="setAccessLevel('{{ $item['menu_key'] }}', 'edit')" 
-                                                    @click="simMenuLevel = 'edit'"
-                                                    class="px-3 py-1.5 rounded-xl text-[10px] font-black transition-all cursor-pointer border-none outline-none {{ $item['current_level'] === 'edit' ? 'bg-emerald-600 text-white shadow-md shadow-emerald-500/10' : 'text-slate-400 hover:text-slate-600' }}">
-                                                Edit
-                                            </button>
-                                            <button wire:click="setAccessLevel('{{ $item['menu_key'] }}', 'full')" 
-                                                    @click="simMenuLevel = 'full'"
-                                                    class="px-3 py-1.5 rounded-xl text-[10px] font-black transition-all cursor-pointer border-none outline-none {{ $item['current_level'] === 'full' ? 'bg-purple-600 text-white shadow-md shadow-purple-500/10' : 'text-slate-400 hover:text-slate-600' }}">
-                                                Full
-                                            </button>
-                                        </div>
+                                        @if($item['menu_key'] === 'approvals_attendance')
+                                            <div class="bg-blue-50/70 border border-blue-200/80 px-3.5 py-2 rounded-2xl flex items-center gap-2 text-blue-700 shadow-sm shrink-0">
+                                                <span class="text-xs">🔒</span>
+                                                <div class="flex flex-col text-[9px] font-extrabold">
+                                                    <span>Level: <span class="uppercase font-black text-indigo-700">{{ $item['current_level'] }}</span></span>
+                                                    <span class="text-[8px] font-semibold text-slate-500">Terkunci Otomatis (Diatur di /owner/attendance-settings)</span>
+                                                </div>
+                                            </div>
+                                        @else
+                                            <div class="bg-slate-100 p-1.5 rounded-2xl flex items-center gap-1 self-start md:self-auto shrink-0 shadow-inner">
+                                                <button wire:click="setAccessLevel('{{ $item['menu_key'] }}', 'none')" 
+                                                        @click="simMenuLevel = 'none'"
+                                                        class="px-3 py-1.5 rounded-xl text-[10px] font-black transition-all cursor-pointer border-none outline-none {{ $item['current_level'] === 'none' ? 'bg-white text-slate-800 shadow-sm' : 'text-slate-400 hover:text-slate-600' }}">
+                                                    None
+                                                </button>
+                                                <button wire:click="setAccessLevel('{{ $item['menu_key'] }}', 'view')" 
+                                                        @click="simMenuLevel = 'view'"
+                                                        class="px-3 py-1.5 rounded-xl text-[10px] font-black transition-all cursor-pointer border-none outline-none {{ $item['current_level'] === 'view' ? 'bg-blue-600 text-white shadow-md shadow-blue-500/10' : 'text-slate-400 hover:text-slate-600' }}">
+                                                    View
+                                                </button>
+                                                <button wire:click="setAccessLevel('{{ $item['menu_key'] }}', 'edit')" 
+                                                        @click="simMenuLevel = 'edit'"
+                                                        class="px-3 py-1.5 rounded-xl text-[10px] font-black transition-all cursor-pointer border-none outline-none {{ $item['current_level'] === 'edit' ? 'bg-emerald-600 text-white shadow-md shadow-emerald-500/10' : 'text-slate-400 hover:text-slate-600' }}">
+                                                    Edit
+                                                </button>
+                                                <button wire:click="setAccessLevel('{{ $item['menu_key'] }}', 'full')" 
+                                                        @click="simMenuLevel = 'full'"
+                                                        class="px-3 py-1.5 rounded-xl text-[10px] font-black transition-all cursor-pointer border-none outline-none {{ $item['current_level'] === 'full' ? 'bg-purple-600 text-white shadow-md shadow-purple-500/10' : 'text-slate-400 hover:text-slate-600' }}">
+                                                    Full
+                                                </button>
+                                            </div>
+                                        @endif
                                     </div>
                                 @endforeach
                             </div>

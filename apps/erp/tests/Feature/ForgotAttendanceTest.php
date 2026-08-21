@@ -1,4 +1,4 @@
-<?php
+﻿<?php
 
 namespace Tests\Feature;
 
@@ -31,7 +31,7 @@ class ForgotAttendanceTest extends TestCase
         
         $outlet = Outlet::create([
             'code' => 'OUT001',
-            'name' => 'Mitra Subur Karawang',
+            'name' => 'CyberNova Dev Karawang',
             'address' => 'Karawang',
         ]);
         
@@ -123,7 +123,7 @@ class ForgotAttendanceTest extends TestCase
         
         $outlet = Outlet::create([
             'code' => 'OUT001',
-            'name' => 'Mitra Subur Karawang',
+            'name' => 'CyberNova Dev Karawang',
         ]);
         
         $emp1 = Employee::create([
@@ -173,7 +173,7 @@ class ForgotAttendanceTest extends TestCase
     {
         $employeeUser = User::factory()->create(['role' => 'employee']);
         $position = Position::create(['title' => 'Staff Toko', 'base_salary' => 3000000]);
-        $outlet = Outlet::create(['code' => 'OUT001', 'name' => 'Mitra Subur Karawang']);
+        $outlet = Outlet::create(['code' => 'OUT001', 'name' => 'CyberNova Dev Karawang']);
         $employee = Employee::create([
             'user_id' => $employeeUser->id,
             'position_id' => $position->id,

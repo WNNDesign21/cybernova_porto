@@ -6,7 +6,7 @@
             <h2 style="font-size:1.5rem;font-weight:800;margin:0;color:#0f172a;">Stock Opname Harian</h2>
             <p style="color:#64748b;font-size:0.85rem;margin-top:0.25rem;">Isi laporan kas harian toko Anda setiap hari kerja.</p>
         </div>
-        <button wire:click="$set('showForm', true)"
+        <button wire:click="openCreateForm"
             style="background:#0f172a;color:#fff;border:none;padding:0.65rem 1.25rem;border-radius:12px;font-weight:700;font-size:0.85rem;cursor:pointer;display:flex;align-items:center;gap:0.5rem;">
             <svg style="width:1rem;height:1rem;" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
             Isi Stock Opname
@@ -64,11 +64,27 @@
                                 {{ (float)$report->hasil >= 0 ? '+' : '' }}Rp {{ number_format($report->hasil ?? 0, 0, ',', '.') }}
                             </td>
                             <td style="padding:0.75rem 1rem;text-align:center;">
-                                <span style="background:{{ $sBg }};color:{{ $sColor }};padding:0.25rem 0.6rem;border-radius:6px;font-size:0.72rem;font-weight:800;">
+                                <span style="background:{{ $sBg }};color:{{ $sColor }};padding:0.25rem 0.6rem;border-radius:6px;font-size:0.72rem;font-weight:800;display:inline-block;">
                                     {{ $report->status_label }}
                                 </span>
+                                @if($report->revisions->count() > 1)
+                                <div style="font-size:0.68rem;color:#0369a1;background:#e0f2fe;border:1px solid #bae6fd;padding:0.15rem 0.4rem;border-radius:4px;font-weight:800;margin-top:0.25rem;display:inline-block;">
+                                    📜 {{ $report->revisions->count() }} Versi (Revisi)
+                                </div>
+                                @endif
+                                @if($report->owner_notes)
+                                <div style="font-size:0.7rem;color:#b45309;background:#fffbeb;border:1px solid #fde68a;padding:0.25rem 0.5rem;border-radius:6px;margin-top:0.35rem;max-width:180px;text-align:left;line-height:1.2;">
+                                    💬 <strong>Catatan:</strong> {{ Str::limit($report->owner_notes, 40) }}
+                                </div>
+                                @endif
                             </td>
-                            <td style="padding:0.75rem 1rem;text-align:center;">
+                            <td style="padding:0.75rem 1rem;text-align:center;display:flex;justify-content:center;gap:0.4rem;">
+                                @if($report->status === 'flagged')
+                                <button wire:click="editReport({{ $report->id }})"
+                                    style="background:#fef3c7;color:#92400e;border:1px solid #fde68a;padding:0.3rem 0.75rem;border-radius:8px;font-size:0.75rem;font-weight:800;cursor:pointer;">
+                                    Revisi
+                                </button>
+                                @endif
                                 <button wire:click="openDetail({{ $report->id }})"
                                     style="background:#f1f5f9;color:#475569;border:1px solid #e2e8f0;padding:0.3rem 0.75rem;border-radius:8px;font-size:0.75rem;font-weight:700;cursor:pointer;">
                                     Detail
@@ -99,14 +115,85 @@
             {{-- Modal Header --}}
             <div style="padding:1.5rem;border-bottom:1px solid #f1f5f9;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;background:white;z-index:10;border-radius:20px 20px 0 0;">
                 <div>
-                    <h3 style="margin:0;font-size:1.1rem;font-weight:800;color:#0f172a;">📋 Isi Stock Opname Harian</h3>
-                    <p style="margin:0.25rem 0 0;font-size:0.8rem;color:#64748b;">Masukkan data kas harian toko Anda hari ini.</p>
+                    <h3 style="margin:0;font-size:1.1rem;font-weight:800;color:#0f172a;">
+                        {{ $editingReportId ? '✏️ Revisi Stock Opname Harian' : '📋 Isi Stock Opname Harian' }}
+                    </h3>
+                    <p style="margin:0.25rem 0 0;font-size:0.8rem;color:#64748b;">
+                        {{ $editingReportId ? 'Perbarui data laporan kas harian Anda.' : 'Masukkan data kas harian toko Anda hari ini.' }}
+                    </p>
                 </div>
                 <button wire:click="$set('showForm',false)" style="background:#f1f5f9;border:none;width:2rem;height:2rem;border-radius:50%;cursor:pointer;font-size:1.1rem;font-weight:700;color:#64748b;">×</button>
             </div>
 
             {{-- Form Body --}}
             <div style="padding:1.5rem;display:flex;flex-direction:column;gap:1rem;">
+
+                {{-- Catatan Owner jika sedang Revisi --}}
+                @if($editingReportId && ($editingReportObj = \App\Models\StockOpnameReport::with(['revisions.user'])->find($editingReportId)))
+                    @if($editingReportObj->owner_notes)
+                    <div style="background:#fffbeb;border:1px solid #fde68a;border-left:4px solid #f59e0b;padding:0.9rem 1rem;border-radius:12px;">
+                        <div style="font-size:0.72rem;font-weight:800;color:#b45309;text-transform:uppercase;margin-bottom:0.25rem;display:flex;align-items:center;gap:0.35rem;">
+                            <svg style="width:0.9rem;height:0.9rem;color:#f59e0b;" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 8h10M7 12h4m1 8l-4-4H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-3l-4 4z"/></svg>
+                            Catatan Revisi / Instruksi Perbaikan {{ $editingReportObj->reviewer ? '(' . $editingReportObj->reviewer->name . ')' : '' }}
+                        </div>
+                        <div style="font-size:0.85rem;color:#92400e;font-weight:700;">{{ $editingReportObj->owner_notes }}</div>
+                    </div>
+                    @endif
+
+                    {{-- Riwayat Versi & Perubahan --}}
+                    @if($editingReportObj->revisions && $editingReportObj->revisions->count() > 0)
+                    <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:1rem;">
+                        <p style="font-size:0.75rem;font-weight:800;color:#0f172a;text-transform:uppercase;letter-spacing:.05em;margin:0 0 0.75rem;display:flex;align-items:center;gap:0.4rem;">
+                            <svg style="width:1rem;height:1rem;color:#3b82f6;" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                            Riwayat Perubahan Versi Sebelumnya ({{ $editingReportObj->revisions->count() }} Versi)
+                        </p>
+                        <div style="display:flex;flex-direction:column;gap:0.6rem;">
+                            @php
+                                $revisionsList = $editingReportObj->revisions->sortBy('version')->values();
+                            @endphp
+                            @foreach($revisionsList as $idx => $rev)
+                                @php
+                                    $prevRev = $idx > 0 ? $revisionsList[$idx - 1] : null;
+                                    $changes = $rev->getChangesComparedTo($prevRev);
+                                @endphp
+                                <div style="background:white;border:1px solid #e2e8f0;border-radius:10px;padding:0.75rem;">
+                                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.35rem;">
+                                        <span style="font-weight:800;font-size:0.72rem;background:#e0f2fe;color:#0369a1;padding:0.15rem 0.5rem;border-radius:6px;">
+                                            Versi {{ $rev->version }} ({{ $rev->action_type === 'revision' ? 'Revisi Karyawan' : ($rev->action_type === 'initial' ? 'Laporan Awal' : ($rev->action_type === 'flagged' ? 'Perlu Tindak Lanjut' : $rev->action_type)) }})
+                                        </span>
+                                        <span style="font-size:0.68rem;color:#94a3b8;font-weight:600;">
+                                            {{ $rev->created_at ? $rev->created_at->format('d/m/Y H:i') : '' }} oleh {{ $rev->user?->name ?? 'User' }}
+                                        </span>
+                                    </div>
+                                    @if($rev->owner_notes)
+                                        <div style="font-size:0.72rem;color:#92400e;background:#fffbeb;border:1px solid #fde68a;padding:0.3rem 0.5rem;border-radius:6px;margin-bottom:0.35rem;font-weight:600;">
+                                            💬 <strong>Catatan Revisi ({{ $rev->user?->name ?? 'Approver' }}):</strong> {{ $rev->owner_notes }}
+                                        </div>
+                                    @endif
+                                    @if(count($changes) > 0)
+                                        <div style="display:flex;flex-direction:column;gap:0.2rem;margin-top:0.3rem;">
+                                            @foreach($changes as $ch)
+                                                <div style="font-size:0.72rem;color:#334155;background:#f8fafc;padding:0.3rem 0.5rem;border-radius:6px;border:1px solid #f1f5f9;display:flex;justify-content:space-between;align-items:center;">
+                                                    <span style="font-weight:700;color:#475569;">{{ $ch['label'] }}</span>
+                                                    <span style="font-weight:700;color:#0f172a;">
+                                                        <span style="color:#ef4444;text-decoration:line-through;margin-right:0.3rem;">{{ $ch['old'] }}</span>
+                                                        ➔
+                                                        <span style="color:#10b981;margin-left:0.3rem;">{{ $ch['new'] }}</span>
+                                                    </span>
+                                                </div>
+                                            @endforeach
+                                        </div>
+                                    @elseif($idx === 0)
+                                        <p style="font-size:0.7rem;color:#64748b;margin:0;font-weight:600;">Data laporan pertama kali diajukan.</p>
+                                    @else
+                                        <p style="font-size:0.7rem;color:#94a3b8;margin:0;font-style:italic;">Status / catatan diperbarui tanpa perubahan angka kas.</p>
+                                    @endif
+                                </div>
+                            @endforeach
+                        </div>
+                    </div>
+                    @endif
+                @endif
 
                 {{-- Validation errors --}}
                 @if($errors->any())
@@ -118,8 +205,8 @@
                 {{-- Tanggal Kerja --}}
                 <div>
                     <label style="display:block;font-size:0.72rem;font-weight:800;color:#64748b;text-transform:uppercase;letter-spacing:.05em;margin-bottom:0.4rem;">Tanggal Kerja</label>
-                    <input type="date" wire:model="work_date" max="{{ date('Y-m-d') }}"
-                        style="width:100%;background:#f8fafc;border:1px solid #e2e8f0;padding:0.65rem 0.9rem;border-radius:10px;font-size:0.85rem;font-weight:600;color:#0f172a;outline:none;box-sizing:border-box;">
+                    <input type="date" wire:model="work_date" max="{{ date('Y-m-d') }}" @if($editingReportId) disabled @endif
+                        style="width:100%;background:#f8fafc;border:1px solid #e2e8f0;padding:0.65rem 0.9rem;border-radius:10px;font-size:0.85rem;font-weight:600;color:#0f172a;outline:none;box-sizing:border-box;@if($editingReportId)opacity:0.75;cursor:not-allowed;@endif">
                 </div>
 
                 {{-- Fields vertical stack --}}
@@ -171,7 +258,7 @@
                 </button>
                 <button wire:click="submitStockOpname" wire:loading.attr="disabled"
                     style="background:#0f172a;color:#fff;border:none;padding:0.65rem 1.5rem;border-radius:10px;font-weight:800;font-size:0.85rem;cursor:pointer;">
-                    <span wire:loading.remove wire:target="submitStockOpname">Kirim Laporan</span>
+                    <span wire:loading.remove wire:target="submitStockOpname">{{ $editingReportId ? 'Kirim Revisi' : 'Kirim Laporan' }}</span>
                     <span wire:loading wire:target="submitStockOpname">Menyimpan...</span>
                 </button>
             </div>
@@ -223,13 +310,77 @@
                 @endif
 
                 @if($detail->owner_notes)
-                <div style="padding:0.75rem;background:#f8fafc;border-radius:10px;border-left:3px solid #3b82f6;">
-                    <p style="font-size:0.72rem;font-weight:800;color:#64748b;text-transform:uppercase;margin:0 0 0.4rem;">Catatan Owner</p>
-                    <p style="font-size:0.85rem;color:#0f172a;margin:0;font-weight:500;">{{ $detail->owner_notes }}</p>
+                <div style="padding:0.9rem 1rem;background:#fffbeb;border-radius:12px;border:1px solid #fde68a;border-left:4px solid #f59e0b;">
+                    <p style="font-size:0.75rem;font-weight:800;color:#b45309;text-transform:uppercase;margin:0 0 0.3rem;display:flex;align-items:center;gap:0.35rem;">
+                        <svg style="width:0.9rem;height:0.9rem;color:#f59e0b;" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 8h10M7 12h4m1 8l-4-4H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-3l-4 4z"/></svg>
+                        Catatan Revisi {{ $detail->reviewer ? '(' . $detail->reviewer->name . ')' : '' }}
+                    </p>
+                    <p style="font-size:0.85rem;color:#92400e;margin:0;font-weight:700;">{{ $detail->owner_notes }}</p>
                 </div>
                 @endif
+
+                {{-- Riwayat Revisi & Perubahan --}}
+                @if($detail->revisions && $detail->revisions->count() > 0)
+                <div style="margin-top:0.75rem;padding-top:0.75rem;border-top:1px dashed #e2e8f0;">
+                    <p style="font-size:0.75rem;font-weight:800;color:#0f172a;text-transform:uppercase;letter-spacing:.05em;margin:0 0 0.75rem;display:flex;align-items:center;gap:0.4rem;">
+                        <svg style="width:1rem;height:1rem;color:#3b82f6;" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                        Riwayat Versi & Perubahan ({{ $detail->revisions->count() }} Versi)
+                    </p>
+                    <div style="display:flex;flex-direction:column;gap:0.6rem;">
+                        @php
+                            $revisionsList = $detail->revisions->sortBy('version')->values();
+                        @endphp
+                        @foreach($revisionsList as $idx => $rev)
+                            @php
+                                $prevRev = $idx > 0 ? $revisionsList[$idx - 1] : null;
+                                $changes = $rev->getChangesComparedTo($prevRev);
+                            @endphp
+                            <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:0.75rem;">
+                                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.4rem;">
+                                    <span style="font-weight:800;font-size:0.75rem;background:#e0f2fe;color:#0369a1;padding:0.15rem 0.5rem;border-radius:6px;">
+                                        Versi {{ $rev->version }} ({{ $rev->action_type === 'revision' ? 'Revisi Karyawan' : ($rev->action_type === 'initial' ? 'Laporan Awal' : $rev->action_type) }})
+                                    </span>
+                                    <span style="font-size:0.7rem;color:#94a3b8;font-weight:600;">
+                                        {{ $rev->created_at ? $rev->created_at->format('d/m/Y H:i') : '' }} oleh {{ $rev->user?->name ?? 'Karyawan' }}
+                                    </span>
+                                </div>
+                                @if($rev->owner_notes)
+                                    <div style="font-size:0.75rem;color:#92400e;background:#fffbeb;border:1px solid #fde68a;padding:0.35rem 0.6rem;border-radius:6px;margin-bottom:0.4rem;font-weight:600;">
+                                        💬 <strong>Catatan Revisi ({{ $rev->user?->name ?? 'Approver' }}):</strong> {{ $rev->owner_notes }}
+                                    </div>
+                                @endif
+                                @if(count($changes) > 0)
+                                    <div style="display:flex;flex-direction:column;gap:0.25rem;margin-top:0.4rem;">
+                                        @foreach($changes as $ch)
+                                            <div style="font-size:0.75rem;color:#334155;background:white;padding:0.35rem 0.6rem;border-radius:6px;border:1px solid #f1f5f9;display:flex;justify-content:space-between;align-items:center;">
+                                                <span style="font-weight:700;color:#475569;">{{ $ch['label'] }}</span>
+                                                <span style="font-weight:700;color:#0f172a;">
+                                                    <span style="color:#ef4444;text-decoration:line-through;margin-right:0.3rem;">{{ $ch['old'] }}</span>
+                                                    ➔
+                                                    <span style="color:#10b981;margin-left:0.3rem;">{{ $ch['new'] }}</span>
+                                                </span>
+                                            </div>
+                                        @endforeach
+                                    </div>
+                                @elseif($idx === 0)
+                                    <p style="font-size:0.72rem;color:#64748b;margin:0;font-weight:600;">Data laporan pertama kali diajukan.</p>
+                                @else
+                                    <p style="font-size:0.72rem;color:#94a3b8;margin:0;font-style:italic;">Tidak ada nilai angka yang berubah pada versi ini.</p>
+                                @endif
+                            </div>
+                        @endforeach
+                    </div>
+                </div>
+                @endif
+
             </div>
-            <div style="padding:1rem 1.5rem;border-top:1px solid #f1f5f9;display:flex;justify-content:flex-end;">
+            <div style="padding:1rem 1.5rem;border-top:1px solid #f1f5f9;display:flex;gap:0.75rem;justify-content:flex-end;">
+                @if($detail->status === 'flagged')
+                <button wire:click="editReport({{ $detail->id }})"
+                    style="background:#fef3c7;color:#92400e;border:1px solid #fde68a;padding:0.65rem 1.25rem;border-radius:10px;font-weight:800;font-size:0.85rem;cursor:pointer;">
+                    ✏️ Revisi Laporan Ini
+                </button>
+                @endif
                 <button wire:click="closeDetail" style="background:#f1f5f9;color:#475569;border:1px solid #e2e8f0;padding:0.65rem 1.25rem;border-radius:10px;font-weight:700;font-size:0.85rem;cursor:pointer;">Tutup</button>
             </div>
         </div>

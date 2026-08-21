@@ -1,4 +1,4 @@
-@php use Carbon\Carbon; @endphp
+﻿@php use Carbon\Carbon; @endphp
 <div x-data="{
     activeTab: @entangle('activeTab'),
     trendChart: null,
@@ -184,7 +184,7 @@ class="space-y-6">
             <div class="p-6 border-b border-slate-100 flex flex-col xl:flex-row xl:items-center justify-between gap-4 bg-white">
                 <div>
                     <h3 class="text-xs font-black text-slate-800 uppercase tracking-widest">Catatan Buku Besar</h3>
-                    <p class="text-[10px] text-slate-400 font-semibold mt-0.5">Daftar pencatatan jurnal keuangan PT Mitra Subur Berkah.</p>
+                    <p class="text-[10px] text-slate-400 font-semibold mt-0.5">Daftar pencatatan jurnal keuangan CyberNova Dev.</p>
                 </div>
                 <div class="flex flex-wrap items-center gap-3 text-right justify-start xl:justify-end">
                     <div class="bg-rose-50 border border-rose-100 px-3 py-1.5 rounded-2xl">
@@ -658,7 +658,7 @@ class="space-y-6">
         <div class="bg-white rounded-3xl border border-slate-100 shadow-sm shadow-slate-100/40 p-8 max-w-3xl mx-auto">
             <div class="text-center pb-6 border-b border-slate-100">
                 <h3 class="text-lg font-black text-slate-800 tracking-tight">LAPORAN ARUS KAS</h3>
-                <p class="text-xs font-bold text-slate-400 uppercase tracking-widest mt-1">PT MITRA SUBUR BERKAH</p>
+                <p class="text-xs font-bold text-slate-400 uppercase tracking-widest mt-1">CyberNova Dev</p>
                 <p class="text-[10px] font-semibold text-slate-400 mt-1">
                     Metode Langsung (Direct Method) - Periode: 
                     @if($period === 'date')

@@ -1,4 +1,4 @@
-<?php
+﻿<?php
 
 namespace App\Services;
 
@@ -198,7 +198,7 @@ class LeaveRequestService
             return 0;
         }
 
-        // Di Mitra Subur Berkah, seluruh hari (termasuk Sabtu & Minggu) dianggap hari kerja potensial
+        // Di CyberNova Dev, seluruh hari (termasuk Sabtu & Minggu) dianggap hari kerja potensial
         return (int) $startDate->diffInDays($endDate) + 1;
     }
 

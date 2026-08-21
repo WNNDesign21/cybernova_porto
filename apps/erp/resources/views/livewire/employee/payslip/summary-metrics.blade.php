@@ -65,6 +65,12 @@
                     <span class="text-slate-400">Uang Lembur Terakumulasi</span>
                     <span class="font-black text-emerald-600 font-mono">Rp {{ number_format($data['totalOvertimePay'], 0, ',', '.') }} ({{ $data['totalOvertimeHours'] }} Jam)</span>
                 </div>
+                @if(!empty($data['totalNhPay']) && $data['totalNhPay'] > 0)
+                <div class="flex justify-between items-center">
+                    <span class="text-slate-400">Ekstra Libur Nasional ({{ $data['totalNhCount'] }} Hari)</span>
+                    <span class="font-black text-rose-600 font-mono">Rp {{ number_format($data['totalNhPay'], 0, ',', '.') }}</span>
+                </div>
+                @endif
             </div>
         </div>
 

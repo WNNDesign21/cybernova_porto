@@ -1,4 +1,4 @@
-<!-- Download Buttons & View Mode -->
+﻿<!-- Download Buttons & View Mode -->
 <div class="flex justify-between items-center gap-3 max-w-4xl mx-auto mb-4">
     <div>
         <h4 class="text-xs font-black text-slate-800 uppercase tracking-widest">Detail Laporan Laba Rugi (P&L)</h4>
@@ -20,7 +20,7 @@
 <div id="pl-statement-card" class="bg-white rounded-3xl border border-slate-100 shadow-sm shadow-slate-100/40 p-8 max-w-4xl mx-auto">
     <div class="text-center pb-6 border-b border-slate-100">
         <h3 class="text-lg font-black text-slate-800 tracking-tight">LAPORAN LABA RUGI COMPREHENSIVE</h3>
-        <p class="text-xs font-bold text-slate-400 uppercase tracking-widest mt-1">PT MITRA SUBUR BERKAH</p>
+        <p class="text-xs font-bold text-slate-400 uppercase tracking-widest mt-1">CyberNova Dev</p>
         <p class="text-[10px] font-semibold text-slate-400 mt-1">
             Periode: 
             @if($period === 'date')
@@ -100,12 +100,18 @@
             </div>
 
             {{-- LAIN-LAIN --}}
-            @if(($labaLainLain ?? 0) > 0)
+            @if(($labaLainLain ?? 0) > 0 || count($detailedOtherIncome ?? []) > 0)
             <div class="bg-slate-50/50 p-2.5 rounded-xl space-y-1">
-                <div class="flex justify-between font-bold text-slate-800">
+                <div class="flex justify-between font-bold text-slate-800 border-b border-slate-200/50 pb-1">
                     <span>D. PENDAPATAN LAIN-LAIN</span>
                     <span class="font-bold text-slate-700">Rp {{ number_format($labaLainLain ?? 0, 2, ',', '.') }}</span>
                 </div>
+                @foreach($detailedOtherIncome ?? [] as $inc)
+                    <div class="flex justify-between pl-4 text-slate-500 text-[11px]">
+                        <span>{{ $inc->category_name ?? $inc->category ?? 'Pendapatan Lain-Lain' }}</span>
+                        <span class="font-bold text-emerald-600">Rp {{ number_format($inc->total, 2, ',', '.') }}</span>
+                    </div>
+                @endforeach
             </div>
             @endif
 

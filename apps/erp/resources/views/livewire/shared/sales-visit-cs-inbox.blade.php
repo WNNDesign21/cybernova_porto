@@ -35,6 +35,10 @@
                 style="padding:1.25rem 1.5rem;font-weight:800;font-size:0.85rem;border:none;cursor:pointer;background:transparent;transition:all 0.2s;display:flex;align-items:center;gap:0.5rem;border-bottom:3px solid {{ $activeTab==='pending_inbox' ? '#3b82f6' : 'transparent' }};color:{{ $activeTab==='pending_inbox' ? '#1e293b' : '#94a3b8' }};">
                 ⏳ Antrean Validasi
             </button>
+            <button wire:click="$set('activeTab','cs_history')"
+                style="padding:1.25rem 1.5rem;font-weight:800;font-size:0.85rem;border:none;cursor:pointer;background:transparent;transition:all 0.2s;display:flex;align-items:center;gap:0.5rem;border-bottom:3px solid {{ $activeTab==='cs_history' ? '#059669' : 'transparent' }};color:{{ $activeTab==='cs_history' ? '#1e293b' : '#94a3b8' }};">
+                📜 Riwayat Eksekusi CS
+            </button>
             <button wire:click="$set('activeTab','approved')"
                 style="padding:1.25rem 1.5rem;font-weight:800;font-size:0.85rem;border:none;cursor:pointer;background:transparent;transition:all 0.2s;display:flex;align-items:center;gap:0.5rem;border-bottom:3px solid {{ $activeTab==='approved' ? '#10b981' : 'transparent' }};color:{{ $activeTab==='approved' ? '#1e293b' : '#94a3b8' }};">
                 ✅ Disetujui (Approved)
@@ -113,7 +117,7 @@
                          <div style="position:relative;height:165px;background:#f1f5f9;flex-shrink:0;overflow:hidden;border-bottom:1px solid #f1f5f9;display:flex;align-items:center;justify-content:center;">
                              {{-- Overlay Status --}}
                              <span style="position:absolute;top:0.5rem;right:0.5rem;z-index:10;background:{{ $statusBgs[$visit->status] ?? '#f1f5f9' }};color:{{ $statusColors[$visit->status] ?? '#64748b' }};font-size:0.62rem;font-weight:900;padding:0.25rem 0.55rem;border-radius:6px;box-shadow:0 2px 4px rgba(0,0,0,0.04);border:1px solid rgba(0,0,0,0.05);">
-                                 {{ $statusLabels[$visit->status] ?? $visit->status }}
+                                 {{ str_contains($visit->status, 'pending') ? $visit->current_approval_badge : ($statusLabels[$visit->status] ?? $visit->status) }}
                              </span>
 
                              @if($hasPhotos)
@@ -348,45 +352,53 @@
                     </div>
                 </div>
 
+                @php
+                    $pendingLogForVisit = \App\Models\ApprovalLog::where('approvable_type', \App\Models\SalesVisit::class)
+                        ->where('approvable_id', $selectedVisit->id)
+                        ->where('status', 'pending')
+                        ->first();
+                    $approverPosName = strtolower($pendingLogForVisit?->position?->title ?? '');
+                    $isCsStep = str_contains($approverPosName, 'customer service') || Auth::user()->role === 'cs';
+                    $canApproveCurrentStep = \App\Services\UniversalApprovalService::canUserApprove(Auth::user(), $selectedVisit, 'sales_visit');
+                @endphp
+
                 <div style="display:grid;grid-template-columns:1fr;gap:1rem;">
                     {{-- Bukti Transfer CS --}}
                     <div style="border:1px solid #a7f3d0;padding:0.75rem;border-radius:12px;background:#f0fdf4;display:flex;flex-direction:column;justify-content:space-between;">
                         <div>
-                            <strong style="display:block;margin-bottom:0.5rem;color:#047857;">2. Keterangan / Referensi Transfer Saldo (CS):</strong>
-                            @if($selectedVisit->cs_transfer_proof_img && ($selectedVisit->status !== 'pending_cs' || Auth::user()->isSalesManager()))
-                                <div style="padding:0.75rem; background:white; border-radius:8px; border:1px solid #a7f3d0; font-weight:700; color:#0f172a; font-family:monospace; font-size:0.9rem;">
+                            <strong style="display:block;margin-bottom:0.5rem;color:#047857;">2. Keterangan / Referensi Transfer Saldo (Tugas CS):</strong>
+                            @if($selectedVisit->cs_transfer_proof_img)
+                                <div style="padding:0.75rem; background:white; border-radius:8px; border:1px solid #a7f3d0; font-weight:700; color:#0f172a; font-family:monospace; font-size:0.9rem; margin-bottom:0.5rem;">
                                     {{ $selectedVisit->cs_transfer_proof_img }}
                                 </div>
-                            @else
+                            @endif
+
+                            @if($selectedVisit->status === 'pending' && $isCsStep && $canApproveCurrentStep)
                                 {{-- Field input teks untuk CS --}}
-                                @php
-                                    $isUserCS = Auth::user()->role === 'cs' || (!Auth::user()->isSalesManager() && !Auth::user()->isOwner());
-                                @endphp
-                                @if($selectedVisit->status === 'pending_cs' && $isUserCS)
-                                    <div style="display:flex;flex-direction:column;gap:0.5rem;">
-                                        <textarea wire:model="cs_transfer_proof_img" rows="2" placeholder="Tuliskan nomor referensi transfer, nama bank tujuan, dan nominal transfer..." style="width:100%;padding:0.5rem;border-radius:8px;border:1px solid #cbd5e1;font-size:0.8rem;box-sizing:border-box;"></textarea>
-                                        @error('cs_transfer_proof_img') <span style="color:#ef4444;font-size:0.75rem;font-weight:700;">{{ $message }}</span> @enderror
-                                        <span style="font-size:0.65rem;color:#64748b;">(Wajib diisi sebelum verifikasi)</span>
-                                    </div>
-                                @else
-                                    <div style="padding:1.5rem;text-align:center;color:#94a3b8;font-style:italic;">Belum ada keterangan transfer CS</div>
-                                @endif
+                                <div style="display:flex;flex-direction:column;gap:0.5rem;">
+                                    <textarea wire:model="cs_transfer_proof_img" rows="2" placeholder="Tuliskan nomor referensi transfer, nama bank tujuan, dan nominal transfer..." style="width:100%;padding:0.5rem;border-radius:8px;border:1px solid #cbd5e1;font-size:0.8rem;box-sizing:border-box;"></textarea>
+                                    @error('cs_transfer_proof_img') <span style="color:#ef4444;font-size:0.75rem;font-weight:700;">{{ $message }}</span> @enderror
+                                    <span style="font-size:0.65rem;color:#64748b;">(Wajib diisi oleh CS pada step verifikasi transfer saldo)</span>
+                                </div>
+                            @elseif(!$selectedVisit->cs_transfer_proof_img)
+                                <div style="padding:1rem;text-align:center;color:#94a3b8;font-style:italic;font-size:0.8rem;">
+                                    {{ $isCsStep ? 'Menunggu pengisian keterangan transfer saldo oleh CS' : 'Keterangan transfer saldo akan diisi pada Step CS' }}
+                                </div>
                             @endif
                         </div>
-                        <div style="margin-top:0.5rem;display:flex;justify-content:between;align-items:center;font-size:0.75rem;">
-                            @if($selectedVisit->status === 'pending_cs' && $isUserCS)
+                        @if($isCsStep && $canApproveCurrentStep && $selectedVisit->status === 'pending')
+                            <div style="margin-top:0.5rem;display:flex;justify-content:flex-end;align-items:center;font-size:0.75rem;">
                                 <a href="{{ $selectedVisit->whatsapp_kirim_url }}" target="_blank" style="background:#10b981;color:white;text-decoration:none;padding:0.35rem 0.6rem;border-radius:6px;font-weight:800;font-size:0.7rem;display:inline-flex;align-items:center;gap:0.25rem;">
                                     💬 Kirim Saldo via WA
                                 </a>
-                            @endif
-                        </div>
+                            </div>
+                        @endif
                     </div>
                 </div>
 
                 {{-- Inisialisasi Role & Action State --}}
                 @php
-                    $isUserCS = Auth::user()->role === 'cs' || (!Auth::user()->isSalesManager() && !Auth::user()->isOwner());
-                    $showActionButtons = ($selectedVisit->status === 'pending_cs' && $isUserCS) || ($selectedVisit->status === 'pending_manager' && Auth::user()->isSalesManager());
+                    $canApproveCurrentStep = \App\Services\UniversalApprovalService::canUserApprove(Auth::user(), $selectedVisit, 'sales_visit');
                 @endphp
 
                 {{-- Catatan Disposisi Dinamis --}}
@@ -415,7 +427,7 @@
                 {{-- Kolom Catatan CS / Manager (Wajib Diisi) --}}
                 <div style="border-top:1px solid #e2e8f0;padding-top:0.75rem;">
                     <label style="display:block;font-weight:800;color:#0f172a;margin-bottom:0.25rem;">Catatan Review <span style="color:#ef4444;">*Wajib</span></label>
-                    @if($showActionButtons)
+                    @if($canApproveCurrentStep)
                         <textarea wire:model="cs_notes" rows="2" placeholder="Tulis catatan persetujuan atau alasan penolakan/rollback/verifikasi..." style="width:100%;padding:0.5rem;border-radius:8px;border:1px solid #cbd5e1;box-sizing:border-box;font-size:0.8rem;"></textarea>
                         @error('cs_notes') <span style="color:#ef4444;font-size:0.75rem;font-weight:700;">{{ $message }}</span> @enderror
                     @else
@@ -443,7 +455,7 @@
                 @endif
 
                 {{-- Action Buttons --}}
-                @if($showActionButtons)
+                @if($canApproveCurrentStep)
                     <div style="display:flex;justify-content:space-between;align-items:center;border-top:1px solid #f1f5f9;padding-top:1rem;margin-top:0.5rem;">
                         {{-- Rollback & Reject buttons on left --}}
                         <div style="display:flex;gap:0.5rem;">
@@ -458,7 +470,7 @@
                         <div style="display:flex;gap:0.5rem;">
                             <button type="button" wire:click="$set('showDetailModal',false)" style="background:#f1f5f9;color:#475569;border:none;padding:0.55rem 1.1rem;border-radius:8px;font-weight:700;cursor:pointer;font-size:0.8rem;">Tutup</button>
                             <button type="button" wire:click="verifyVisit({{ $selectedVisit->id }})" style="background:#10b981;color:white;border:none;padding:0.55rem 1.25rem;border-radius:8px;font-weight:800;cursor:pointer;font-size:0.8rem;box-shadow:0 4px 12px rgba(16,185,129,0.25);">
-                                {{ Auth::user()->isSalesManager() ? '✅ Setujui & Kirim ke Owner' : '✅ Verifikasi Selesai & Kirim' }}
+                                {{ $isCsStep ? '✅ Verifikasi & Transfer Saldo CS' : '✅ Setujui Laporan' }}
                             </button>
                         </div>
                     </div>

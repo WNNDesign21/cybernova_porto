@@ -36,6 +36,9 @@ class SystemAccessMiddleware
                 $cleanSub = str_replace('_attendance', '', $subName);
                 return 'my_attendance_' . $cleanSub;
             }
+            if ($sub === 'recruitment-requests' || $sub === 'recruitment-request') {
+                return 'my_recruitment_request';
+            }
             return 'my_' . str_replace('-', '_', $sub);
         }
 
@@ -173,6 +176,12 @@ class SystemAccessMiddleware
         // CS Sales Visit
         if ($path === 'cs/sales-visit') {
             return 'cs_sales_visit';
+        }
+
+        // Universal Approval routes: e.g. approvals/expense -> approvals_expense
+        if (str_starts_with($path, 'approvals/')) {
+            $sub = substr($path, 10);
+            return 'approvals_' . str_replace('-', '_', $sub);
         }
 
         return null;

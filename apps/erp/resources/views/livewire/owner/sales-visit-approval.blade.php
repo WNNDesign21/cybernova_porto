@@ -412,34 +412,10 @@
                     @endif
                 </div>
 
-                {{-- Action Buttons --}}
-                @if($selectedVisit->status === 'pending_owner')
-                    <div style="display:flex;justify-content:space-between;align-items:center;border-top:1px solid #f1f5f9;padding-top:1rem;margin-top:0.5rem;">
-                        {{-- Rollback & Reject buttons on left --}}
-                        <div style="display:flex;gap:0.5rem;">
-                            <button type="button" wire:click="rollbackToSales({{ $selectedVisit->id }})" style="background:#ec4899;color:white;border:none;padding:0.55rem 1.1rem;border-radius:8px;font-weight:700;cursor:pointer;font-size:0.8rem;">
-                                ↩️ Rollback ke Sales
-                            </button>
-                            <button type="button" wire:click="rollbackToCS({{ $selectedVisit->id }})" style="background:#f59e0b;color:white;border:none;padding:0.55rem 1.1rem;border-radius:8px;font-weight:700;cursor:pointer;font-size:0.8rem;">
-                                ↩️ Rollback ke CS
-                            </button>
-                            <button type="button" wire:click="rejectVisit({{ $selectedVisit->id }})" style="background:#ef4444;color:white;border:none;padding:0.55rem 1.1rem;border-radius:8px;font-weight:700;cursor:pointer;font-size:0.8rem;">
-                                ❌ Tolak Laporan
-                            </button>
-                        </div>
-                        {{-- Verify button on right --}}
-                        <div style="display:flex;gap:0.5rem;">
-                            <button type="button" wire:click="$set('showDetailModal',false)" style="background:#f1f5f9;color:#475569;border:none;padding:0.55rem 1.1rem;border-radius:8px;font-weight:700;cursor:pointer;font-size:0.8rem;">Tutup</button>
-                            <button type="button" wire:click="approveVisit({{ $selectedVisit->id }})" style="background:#10b981;color:white;border:none;padding:0.55rem 1.25rem;border-radius:8px;font-weight:800;cursor:pointer;font-size:0.8rem;box-shadow:0 4px 12px rgba(16,185,129,0.25);">
-                                ✅ Setujui & Approve
-                            </button>
-                        </div>
-                    </div>
-                @else
-                    <div style="display:flex;justify-content:flex-end;border-top:1px solid #f1f5f9;padding-top:1rem;margin-top:0.5rem;">
-                        <button type="button" wire:click="$set('showDetailModal',false)" style="background:#f1f5f9;color:#475569;border:none;padding:0.55rem 1.1rem;border-radius:8px;font-weight:700;cursor:pointer;font-size:0.8rem;">Tutup</button>
-                    </div>
-                @endif
+                {{-- Action Buttons (Pure Read-Only Dashboard) --}}
+                <div style="display:flex;justify-content:flex-end;border-top:1px solid #f1f5f9;padding-top:1rem;margin-top:0.5rem;">
+                    <button type="button" wire:click="$set('showDetailModal',false)" style="background:#f1f5f9;color:#475569;border:none;padding:0.55rem 1.1rem;border-radius:8px;font-weight:700;cursor:pointer;font-size:0.8rem;">Tutup</button>
+                </div>
             </div>
         </div>
     </div>

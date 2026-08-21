@@ -70,7 +70,9 @@ class EmployeeManagement extends Component
     public $filterEmploymentStatus = '';
     public $filterWorkingDays = '';
     public $perPage = 25;
-    public $showHidden = false;
+    public $activeTab = 'active'; // 'active', 'inactive', 'deleted', 'hidden'
+    public string $sortField = 'created_at';
+    public string $sortDirection = 'desc';
 
     protected $queryString = [
         'search' => ['except' => ''],
@@ -80,8 +82,27 @@ class EmployeeManagement extends Component
         'filterContractStatus' => ['except' => ''],
         'filterEmploymentStatus' => ['except' => ''],
         'filterWorkingDays' => ['except' => ''],
-        'showHidden' => ['except' => false],
+        'activeTab' => ['except' => 'active'],
+        'sortField' => ['except' => 'created_at'],
+        'sortDirection' => ['except' => 'desc'],
     ];
+
+    public function sortBy(string $field): void
+    {
+        if ($this->sortField === $field) {
+            $this->sortDirection = $this->sortDirection === 'asc' ? 'desc' : 'asc';
+        } else {
+            $this->sortField = $field;
+            $this->sortDirection = 'asc';
+        }
+        $this->resetPage();
+    }
+
+    public function setTab($tab)
+    {
+        $this->activeTab = $tab;
+        $this->resetPage();
+    }
 
     // Modal states
     public $showModal   = false;
@@ -613,14 +634,16 @@ class EmployeeManagement extends Component
     public function exportExcel()
     {
         $filters = [
-            'search' => $this->search,
-            'filterOutlet' => $this->filterOutlet,
-            'filterStatus' => $this->filterStatus,
-            'filterPosition' => $this->filterPosition,
-            'filterContractStatus' => $this->filterContractStatus,
+            'search'                 => $this->search,
+            'filterOutlet'           => $this->filterOutlet,
+            'filterStatus'           => $this->filterStatus,
+            'filterPosition'         => $this->filterPosition,
+            'filterContractStatus'   => $this->filterContractStatus,
             'filterEmploymentStatus' => $this->filterEmploymentStatus,
-            'filterWorkingDays' => $this->filterWorkingDays,
-            'showHidden' => $this->showHidden,
+            'filterWorkingDays'      => $this->filterWorkingDays,
+            'activeTab'              => $this->activeTab,
+            'sortField'              => $this->sortField,
+            'sortDirection'          => $this->sortDirection,
         ];
 
         return \Maatwebsite\Excel\Facades\Excel::download(
@@ -630,16 +653,35 @@ class EmployeeManagement extends Component
     }
 
 
+    public function restoreEmployee(int $id)
+    {
+        $emp = Employee::withTrashed()->findOrFail($id);
+        if ($emp->user) {
+            $emp->user->restore();
+        }
+        $emp->restore();
+        $emp->update(['is_active' => false]);
+
+        session()->flash('success', "Karyawan {$emp->user->name} berhasil dipulihkan (status di-set Nonaktif).");
+    }
+
     public function render()
     {
-        $employees = Employee::with(['user', 'outlet', 'position'])
-            ->when($this->showHidden, function ($q) {
+        $query = Employee::with(['user', 'outlet', 'position']);
+
+        if ($this->activeTab === 'deleted') {
+            $query->onlyTrashed();
+        }
+
+        $employees = $query
+            // Filter Karyawan Sembunyikan (Hidden)
+            ->when($this->activeTab === 'hidden', function ($q) {
                 $q->where(function ($sub) {
                     $sub->where('employee_code', 'like', 'TKCAB%')
                         ->orWhere('nik', 'like', 'TT-%');
                 });
             })
-            ->when(!$this->showHidden, function ($q) {
+            ->when($this->activeTab !== 'hidden', function ($q) {
                 $q->where(function ($sub) {
                     $sub->whereNull('employee_code')
                         ->orWhere('employee_code', 'not like', 'TKCAB%');
@@ -649,18 +691,23 @@ class EmployeeManagement extends Component
                         ->orWhere('nik', 'not like', 'TT-%');
                 });
             })
+            // Filter Status Aktif vs Non-Aktif
+            ->when($this->activeTab === 'active', fn($q) => $q->where('is_active', true))
+            ->when($this->activeTab === 'inactive', fn($q) => $q->where('is_active', false))
+
+            // Filter Pencarian & Tambahan
             ->when($this->search, function($q) {
                 $term = "%{$this->search}%";
                 $q->where(function($query) use ($term) {
                     $query->where('employee_code', 'like', $term)
-                          ->orWhere('nik', 'like', $term)
                           ->orWhere('phone_number', 'like', $term)
-                          ->orWhere('npwp', 'like', $term)
                           ->orWhere('religion', 'like', $term)
                           ->orWhere('employment_status', 'like', $term)
                           ->orWhereHas('user', function($u) use ($term) {
                               $u->where('name', 'like', $term)
-                                ->orWhere('email', 'like', $term);
+                                ->orWhere('email', 'like', $term)
+                                ->orWhereRaw('LOWER(name) LIKE ?', [strtolower($term)])
+                                ->orWhereRaw('UPPER(name) LIKE ?', [strtoupper($term)]);
                           })
                           ->orWhereHas('position', function($p) use ($term) {
                               $p->where('title', 'like', $term);
@@ -671,16 +718,40 @@ class EmployeeManagement extends Component
                 });
             })
             ->when($this->filterOutlet, fn($q) => $q->where('outlet_id', $this->filterOutlet))
-            ->when($this->filterStatus !== '', fn($q) => $q->where('is_active', (bool) $this->filterStatus))
+            ->when($this->filterStatus !== '' && !in_array($this->activeTab, ['active', 'inactive']), fn($q) => $q->where('is_active', (bool) $this->filterStatus))
             ->when($this->filterPosition, fn($q) => $q->where('position_id', $this->filterPosition))
             ->when($this->filterContractStatus === 'expired', fn($q) => $q->where('contract_end', '<', now()))
             ->when($this->filterContractStatus === 'soon', fn($q) => $q->whereBetween('contract_end', [now(), now()->addDays(30)]))
             ->when($this->filterContractStatus === 'active', fn($q) => $q->where('contract_end', '>', now()->addDays(30)))
             ->when($this->filterContractStatus === 'none', fn($q) => $q->whereNull('contract_end'))
             ->when($this->filterEmploymentStatus, fn($q) => $q->where('employment_status', $this->filterEmploymentStatus))
-            ->when($this->filterWorkingDays !== '', fn($q) => $q->where('working_days', (int) $this->filterWorkingDays))
-            ->latest()
-            ->paginate($this->perPage);
+            ->when($this->filterWorkingDays !== '', fn($q) => $q->where('working_days', (int) $this->filterWorkingDays));
+
+        // Pengurutan Dinamis Berdasarkan Kolom yang Dipilih
+        $direction = strtolower($this->sortDirection) === 'asc' ? 'asc' : 'desc';
+
+        if ($this->sortField === 'name') {
+            $query->orderBy(
+                User::select('name')->whereColumn('users.id', 'employees.user_id'),
+                $direction
+            );
+        } elseif ($this->sortField === 'outlet') {
+            $query->orderBy(
+                Outlet::select('name')->whereColumn('outlets.id', 'employees.outlet_id'),
+                $direction
+            );
+        } elseif ($this->sortField === 'position') {
+            $query->orderBy(
+                Position::select('title')->whereColumn('positions.id', 'employees.position_id'),
+                $direction
+            );
+        } elseif (in_array($this->sortField, ['employee_code', 'employment_status', 'working_days', 'join_date', 'contract_end', 'is_active', 'created_at'])) {
+            $query->orderBy($this->sortField, $direction);
+        } else {
+            $query->latest();
+        }
+
+        $employees = $query->paginate($this->perPage);
 
         // Non-Owner tidak boleh melihat departemen Pemilik (Owner)
         $isOwner = auth()->user()->isOwner();

@@ -65,12 +65,12 @@ class Complaint extends Model
 
     public function reporter(): BelongsTo
     {
-        return $this->belongsTo(Employee::class, 'reporter_employee_id');
+        return $this->belongsTo(Employee::class, 'reporter_employee_id')->withTrashed();
     }
 
     public function outlet(): BelongsTo
     {
-        return $this->belongsTo(Outlet::class, 'reporter_outlet_id');
+        return $this->belongsTo(Outlet::class, 'reporter_outlet_id')->withTrashed();
     }
 
     public function replies(): HasMany
@@ -82,22 +82,22 @@ class Complaint extends Model
 
     public function targetPosition(): BelongsTo
     {
-        return $this->belongsTo(Position::class, 'target_id');
+        return $this->belongsTo(Position::class, 'target_id')->withTrashed();
     }
 
     public function targetDepartment(): BelongsTo
     {
-        return $this->belongsTo(Department::class, 'target_id');
+        return $this->belongsTo(Department::class, 'target_id')->withTrashed();
     }
 
     public function targetEmployee(): BelongsTo
     {
-        return $this->belongsTo(Employee::class, 'target_id');
+        return $this->belongsTo(Employee::class, 'target_id')->withTrashed();
     }
 
     public function targetOutlet(): BelongsTo
     {
-        return $this->belongsTo(Outlet::class, 'target_id');
+        return $this->belongsTo(Outlet::class, 'target_id')->withTrashed();
     }
 
     public function destinations(): HasMany

@@ -23,14 +23,23 @@ class EmployeeExport implements FromArray, WithHeadings, WithTitle, ShouldAutoSi
     {
         $rows = [];
         
-        $query = Employee::with(['user', 'outlet', 'position'])
-            ->when($this->filters['showHidden'], function ($q) {
+        $activeTab = $this->filters['activeTab'] ?? 'active';
+
+        $query = Employee::with(['user', 'outlet', 'position']);
+
+        if ($activeTab === 'deleted') {
+            $query->onlyTrashed();
+        }
+
+        $query
+            // Filter Karyawan Sembunyikan (Hidden)
+            ->when($activeTab === 'hidden', function ($q) {
                 $q->where(function ($sub) {
                     $sub->where('employee_code', 'like', 'TKCAB%')
                         ->orWhere('nik', 'like', 'TT-%');
                 });
             })
-            ->when(!$this->filters['showHidden'], function ($q) {
+            ->when($activeTab !== 'hidden', function ($q) {
                 $q->where(function ($sub) {
                     $sub->whereNull('employee_code')
                         ->orWhere('employee_code', 'not like', 'TKCAB%');
@@ -40,6 +49,9 @@ class EmployeeExport implements FromArray, WithHeadings, WithTitle, ShouldAutoSi
                         ->orWhere('nik', 'not like', 'TT-%');
                 });
             })
+            // Filter Status Aktif vs Non-Aktif
+            ->when($activeTab === 'active', fn($q) => $q->where('is_active', true))
+            ->when($activeTab === 'inactive', fn($q) => $q->where('is_active', false))
             ->when($this->filters['search'], function($q) {
                 $term = "%{$this->filters['search']}%";
                 $q->where(function($query) use ($term) {
@@ -69,8 +81,31 @@ class EmployeeExport implements FromArray, WithHeadings, WithTitle, ShouldAutoSi
             ->when($this->filters['filterContractStatus'] === 'active', fn($q) => $q->where('contract_end', '>', now()->addDays(30)))
             ->when($this->filters['filterContractStatus'] === 'none', fn($q) => $q->whereNull('contract_end'))
             ->when($this->filters['filterEmploymentStatus'], fn($q) => $q->where('employment_status', $this->filters['filterEmploymentStatus']))
-            ->when($this->filters['filterWorkingDays'] !== '', fn($q) => $q->where('working_days', (int) $this->filters['filterWorkingDays']))
-            ->latest();
+            ->when($this->filters['filterWorkingDays'] !== '', fn($q) => $q->where('working_days', (int) $this->filters['filterWorkingDays']));
+
+        $sortField = $this->filters['sortField'] ?? 'created_at';
+        $direction = strtolower($this->filters['sortDirection'] ?? 'desc') === 'asc' ? 'asc' : 'desc';
+
+        if ($sortField === 'name') {
+            $query->orderBy(
+                \App\Models\User::select('name')->whereColumn('users.id', 'employees.user_id'),
+                $direction
+            );
+        } elseif ($sortField === 'outlet') {
+            $query->orderBy(
+                \App\Models\Outlet::select('name')->whereColumn('outlets.id', 'employees.outlet_id'),
+                $direction
+            );
+        } elseif ($sortField === 'position') {
+            $query->orderBy(
+                \App\Models\Position::select('title')->whereColumn('positions.id', 'employees.position_id'),
+                $direction
+            );
+        } elseif (in_array($sortField, ['employee_code', 'employment_status', 'working_days', 'join_date', 'contract_end', 'is_active', 'created_at'])) {
+            $query->orderBy($sortField, $direction);
+        } else {
+            $query->latest();
+        }
 
         $employees = $query->get();
 

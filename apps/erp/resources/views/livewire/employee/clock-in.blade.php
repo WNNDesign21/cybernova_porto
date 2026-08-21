@@ -1,4 +1,4 @@
-<div x-data="attendanceForm()" class="max-w-xl mx-auto space-y-6 pb-20 text-xs" style="font-family: 'Plus Jakarta Sans', sans-serif;">
+﻿<div x-data="attendanceForm()" class="max-w-xl mx-auto space-y-6 pb-20 text-xs" style="font-family: 'Plus Jakarta Sans', sans-serif;">
     <!-- Profile Photo for Face-API Matching -->
     <img id="profilePhotoImg" src="{{ $profilePhotoBase64 }}" class="hidden" style="display: none;" wire:ignore>
     <!-- Leaflet.js Resources -->
@@ -10,7 +10,7 @@
         <!-- Header Section -->
         <div class="bg-gradient-to-br from-slate-950 to-slate-900 py-8 px-6 text-center text-white relative overflow-hidden">
             <div class="absolute -top-12 -right-12 w-48 h-48 bg-white/5 rounded-full blur-2xl"></div>
-            <h2 class="text-xl font-black tracking-tight">Presensi Mitra Subur</h2>
+            <h2 class="text-xl font-black tracking-tight">Presensi CyberNova Dev</h2>
             <p class="text-[10px] font-bold text-slate-400 mt-1 uppercase tracking-wider">{{ \Carbon\Carbon::now()->format('l, d F Y') }}</p>
             
             <div class="mt-6 text-5xl font-black font-mono tracking-tighter flex justify-center items-baseline gap-1">

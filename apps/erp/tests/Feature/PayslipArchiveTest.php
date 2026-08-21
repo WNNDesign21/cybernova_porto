@@ -1,4 +1,4 @@
-<?php
+﻿<?php
 
 namespace Tests\Feature;
 
@@ -25,7 +25,7 @@ class PayslipArchiveTest extends TestCase
         ]);
         $outlet = Outlet::create([
             'code' => 'OUT001',
-            'name' => 'Mitra Subur Karawang',
+            'name' => 'CyberNova Dev Karawang',
             'address' => 'Karawang',
         ]);
         $employee = Employee::create([
@@ -60,7 +60,7 @@ class PayslipArchiveTest extends TestCase
         ]);
         $outlet = Outlet::create([
             'code' => 'OUT001',
-            'name' => 'Mitra Subur Karawang',
+            'name' => 'CyberNova Dev Karawang',
             'address' => 'Karawang',
         ]);
         $employee = Employee::create([

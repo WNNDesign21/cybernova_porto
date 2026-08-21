@@ -101,11 +101,21 @@ class ExpenseMasterManager extends Component
 
     // Complaint Title CRUD
     public $showComplaintTitleModal = false;
+    public $showComplaintTitleDetailModal = false;
     public $searchComplaintTitle = '';
     public $complTitleId = null;
     public $complTitleText = '';
     public $complTitleDesc = '';
+    public $complTitleTemplate = '';
     public array $complTitlePositions = [];
+    public array $complTitleUsers = [];
+
+    // Complaint Title Detail Modal Properties
+    public string $detailComplaintTitleText = '';
+    public string $detailComplaintTitleDesc = '';
+    public string $detailComplaintTitleTemplate = '';
+    public array $detailComplaintTitlePositions = [];
+    public array $detailComplaintTitleUsers = [];
 
     // Reset pagination on search change
     public function updatedSearchBrand()
@@ -405,12 +415,16 @@ class ExpenseMasterManager extends Component
             $this->complTitleId = $title->id;
             $this->complTitleText = $title->title;
             $this->complTitleDesc = $title->description;
+            $this->complTitleTemplate = $title->message_template;
             $this->complTitlePositions = array_map('intval', $title->target_position_ids ?? []);
+            $this->complTitleUsers = array_map('intval', $title->target_user_ids ?? []);
         } else {
             $this->complTitleId = null;
             $this->complTitleText = '';
             $this->complTitleDesc = '';
+            $this->complTitleTemplate = '';
             $this->complTitlePositions = [];
+            $this->complTitleUsers = [];
         }
         $this->showComplaintTitleModal = true;
     }
@@ -425,27 +439,48 @@ class ExpenseMasterManager extends Component
         $this->validate([
             'complTitleText'      => 'required|string|max:255|unique:complaint_titles,title,' . ($this->complTitleId ?? 'NULL'),
             'complTitleDesc'      => 'nullable|string|max:500',
+            'complTitleTemplate'  => 'nullable|string|max:2000',
             'complTitlePositions' => 'nullable|array',
+            'complTitleUsers'     => 'nullable|array',
         ], [
             'complTitleText.required' => 'Judul keluhan wajib diisi.',
             'complTitleText.unique'   => 'Judul keluhan sudah terdaftar.',
         ]);
 
         $positions = array_values(array_map('intval', array_filter($this->complTitlePositions)));
+        $users     = array_values(array_map('intval', array_filter($this->complTitleUsers)));
 
         ComplaintTitle::updateOrCreate(
             ['id' => $this->complTitleId],
             [
                 'title'               => trim($this->complTitleText),
                 'description'         => $this->complTitleDesc,
+                'message_template'    => $this->complTitleTemplate,
                 'target_position_ids' => $positions,
+                'target_user_ids'     => $users,
             ]
         );
 
         $this->showComplaintTitleModal = false;
-        $this->reset(['complTitleId', 'complTitleText', 'complTitleDesc', 'complTitlePositions']);
-        $this->dispatch('notify', message: 'Judul keluhan & pemetaan jabatan penerima berhasil disimpan.', type: 'success');
+        $this->reset(['complTitleId', 'complTitleText', 'complTitleDesc', 'complTitleTemplate', 'complTitlePositions', 'complTitleUsers']);
+        $this->dispatch('notify', message: 'Judul keluhan & template pesan berhasil disimpan.', type: 'success');
         $this->resetPage('complaintTitlePage');
+    }
+
+    public function openComplaintTitleDetailModal($id)
+    {
+        $title = ComplaintTitle::findOrFail($id);
+        $this->detailComplaintTitleText = $title->title;
+        $this->detailComplaintTitleDesc = $title->description ?? '';
+        $this->detailComplaintTitleTemplate = $title->message_template ?? '';
+        $this->detailComplaintTitlePositions = array_map('intval', $title->target_position_ids ?? []);
+        $this->detailComplaintTitleUsers = array_map('intval', $title->target_user_ids ?? []);
+        $this->showComplaintTitleDetailModal = true;
+    }
+
+    public function closeComplaintTitleDetailModal()
+    {
+        $this->showComplaintTitleDetailModal = false;
     }
 
     public function deleteComplaintTitle($id)
@@ -715,6 +750,10 @@ class ExpenseMasterManager extends Component
         }
         $complaintTitlesList = $complaintTitlesQuery->orderBy('title')->paginate(15, pageName: 'complaintTitlePage');
 
+        $usersList = \App\Models\Employee::with(['user', 'outlet', 'position'])
+            ->where('is_active', true)
+            ->get();
+
         return view('livewire.owner.expense-master-manager', [
             'categories' => $categories,
             'brands' => $brands,
@@ -723,6 +762,7 @@ class ExpenseMasterManager extends Component
             'suppliersList' => $suppliersList,
             'complaintTitlesList' => $complaintTitlesList,
             'positionsList' => \App\Models\Position::orderBy('title')->get(['id', 'title']),
+            'usersList' => $usersList,
         ]);
     }
 

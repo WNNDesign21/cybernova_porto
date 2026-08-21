@@ -3,16 +3,134 @@
         <div class="overflow-x-auto">
             <table class="w-full text-left border-collapse">
                 <thead>
-                    <tr class="bg-slate-50 text-[10px] font-bold text-slate-400 uppercase tracking-wider border-b border-slate-100">
-                        <th class="py-3.5 px-4 hidden sm:table-cell">ID Karyawan</th>
-                        <th class="py-3.5 px-5">Karyawan</th>
-                        <th class="py-3.5 px-4">Outlet</th>
-                        <th class="py-3.5 px-4">Jabatan</th>
-                        <th class="py-3.5 px-4 hidden sm:table-cell">Status</th>
-                        <th class="py-3.5 px-4 hidden sm:table-cell">Hari Kerja</th>
-                        <th class="py-3.5 px-4 hidden md:table-cell">Bergabung</th>
-                        <th class="py-3.5 px-4 hidden md:table-cell">Kontrak Habis</th>
-                        <th class="py-3.5 px-4 hidden sm:table-cell">Aktif</th>
+                    <tr class="bg-slate-50 text-[10px] font-bold text-slate-400 uppercase tracking-wider border-b border-slate-100 select-none">
+                        {{-- ID Karyawan --}}
+                        <th wire:click="sortBy('employee_code')" class="py-3.5 px-4 hidden sm:table-cell cursor-pointer hover:bg-slate-100/80 hover:text-slate-700 transition-colors group">
+                            <div class="flex items-center gap-1.5">
+                                <span>ID Karyawan</span>
+                                <span class="text-xs transition-opacity {{ $sortField === 'employee_code' ? 'text-blue-600 font-black' : 'text-slate-300 opacity-40 group-hover:opacity-100' }}">
+                                    @if($sortField === 'employee_code')
+                                        {{ $sortDirection === 'asc' ? '▲' : '▼' }}
+                                    @else
+                                        ⇅
+                                    @endif
+                                </span>
+                            </div>
+                        </th>
+
+                        {{-- Karyawan --}}
+                        <th wire:click="sortBy('name')" class="py-3.5 px-5 cursor-pointer hover:bg-slate-100/80 hover:text-slate-700 transition-colors group">
+                            <div class="flex items-center gap-1.5">
+                                <span>Karyawan</span>
+                                <span class="text-xs transition-opacity {{ $sortField === 'name' ? 'text-blue-600 font-black' : 'text-slate-300 opacity-40 group-hover:opacity-100' }}">
+                                    @if($sortField === 'name')
+                                        {{ $sortDirection === 'asc' ? '▲' : '▼' }}
+                                    @else
+                                        ⇅
+                                    @endif
+                                </span>
+                            </div>
+                        </th>
+
+                        {{-- Outlet --}}
+                        <th wire:click="sortBy('outlet')" class="py-3.5 px-4 cursor-pointer hover:bg-slate-100/80 hover:text-slate-700 transition-colors group">
+                            <div class="flex items-center gap-1.5">
+                                <span>Outlet</span>
+                                <span class="text-xs transition-opacity {{ $sortField === 'outlet' ? 'text-blue-600 font-black' : 'text-slate-300 opacity-40 group-hover:opacity-100' }}">
+                                    @if($sortField === 'outlet')
+                                        {{ $sortDirection === 'asc' ? '▲' : '▼' }}
+                                    @else
+                                        ⇅
+                                    @endif
+                                </span>
+                            </div>
+                        </th>
+
+                        {{-- Jabatan --}}
+                        <th wire:click="sortBy('position')" class="py-3.5 px-4 cursor-pointer hover:bg-slate-100/80 hover:text-slate-700 transition-colors group">
+                            <div class="flex items-center gap-1.5">
+                                <span>Jabatan</span>
+                                <span class="text-xs transition-opacity {{ $sortField === 'position' ? 'text-blue-600 font-black' : 'text-slate-300 opacity-40 group-hover:opacity-100' }}">
+                                    @if($sortField === 'position')
+                                        {{ $sortDirection === 'asc' ? '▲' : '▼' }}
+                                    @else
+                                        ⇅
+                                    @endif
+                                </span>
+                            </div>
+                        </th>
+
+                        {{-- Status Kepegawaian --}}
+                        <th wire:click="sortBy('employment_status')" class="py-3.5 px-4 hidden sm:table-cell cursor-pointer hover:bg-slate-100/80 hover:text-slate-700 transition-colors group">
+                            <div class="flex items-center gap-1.5">
+                                <span>Status</span>
+                                <span class="text-xs transition-opacity {{ $sortField === 'employment_status' ? 'text-blue-600 font-black' : 'text-slate-300 opacity-40 group-hover:opacity-100' }}">
+                                    @if($sortField === 'employment_status')
+                                        {{ $sortDirection === 'asc' ? '▲' : '▼' }}
+                                    @else
+                                        ⇅
+                                    @endif
+                                </span>
+                            </div>
+                        </th>
+
+                        {{-- Hari Kerja --}}
+                        <th wire:click="sortBy('working_days')" class="py-3.5 px-4 hidden sm:table-cell cursor-pointer hover:bg-slate-100/80 hover:text-slate-700 transition-colors group">
+                            <div class="flex items-center gap-1.5">
+                                <span>Hari Kerja</span>
+                                <span class="text-xs transition-opacity {{ $sortField === 'working_days' ? 'text-blue-600 font-black' : 'text-slate-300 opacity-40 group-hover:opacity-100' }}">
+                                    @if($sortField === 'working_days')
+                                        {{ $sortDirection === 'asc' ? '▲' : '▼' }}
+                                    @else
+                                        ⇅
+                                    @endif
+                                </span>
+                            </div>
+                        </th>
+
+                        {{-- Bergabung --}}
+                        <th wire:click="sortBy('join_date')" class="py-3.5 px-4 hidden md:table-cell cursor-pointer hover:bg-slate-100/80 hover:text-slate-700 transition-colors group">
+                            <div class="flex items-center gap-1.5">
+                                <span>Bergabung</span>
+                                <span class="text-xs transition-opacity {{ $sortField === 'join_date' ? 'text-blue-600 font-black' : 'text-slate-300 opacity-40 group-hover:opacity-100' }}">
+                                    @if($sortField === 'join_date')
+                                        {{ $sortDirection === 'asc' ? '▲' : '▼' }}
+                                    @else
+                                        ⇅
+                                    @endif
+                                </span>
+                            </div>
+                        </th>
+
+                        {{-- Kontrak Habis --}}
+                        <th wire:click="sortBy('contract_end')" class="py-3.5 px-4 hidden md:table-cell cursor-pointer hover:bg-slate-100/80 hover:text-slate-700 transition-colors group">
+                            <div class="flex items-center gap-1.5">
+                                <span>Kontrak Habis</span>
+                                <span class="text-xs transition-opacity {{ $sortField === 'contract_end' ? 'text-blue-600 font-black' : 'text-slate-300 opacity-40 group-hover:opacity-100' }}">
+                                    @if($sortField === 'contract_end')
+                                        {{ $sortDirection === 'asc' ? '▲' : '▼' }}
+                                    @else
+                                        ⇅
+                                    @endif
+                                </span>
+                            </div>
+                        </th>
+
+                        {{-- Aktif --}}
+                        <th wire:click="sortBy('is_active')" class="py-3.5 px-4 hidden sm:table-cell cursor-pointer hover:bg-slate-100/80 hover:text-slate-700 transition-colors group">
+                            <div class="flex items-center gap-1.5">
+                                <span>Aktif</span>
+                                <span class="text-xs transition-opacity {{ $sortField === 'is_active' ? 'text-blue-600 font-black' : 'text-slate-300 opacity-40 group-hover:opacity-100' }}">
+                                    @if($sortField === 'is_active')
+                                        {{ $sortDirection === 'asc' ? '▲' : '▼' }}
+                                    @else
+                                        ⇅
+                                    @endif
+                                </span>
+                            </div>
+                        </th>
+
+                        {{-- Aksi --}}
                         <th class="py-3.5 px-4 text-center">Aksi</th>
                     </tr>
                 </thead>
@@ -113,7 +231,13 @@
                                     <span>Edit</span>
                                 </button>
                                 @endif
-                                @if(auth()->user()->hasAccess('mgmt_employees', 'full'))
+                                @if($activeTab === 'deleted')
+                                 <button wire:click="restoreEmployee({{ $emp->id }})" class="bg-emerald-50 hover:bg-emerald-100 text-emerald-600 border border-emerald-100 hover:border-emerald-200 px-2.5 py-1.5 rounded-xl text-[10px] font-black transition-all cursor-pointer flex items-center gap-1">
+                                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+                                     <span>Pulihkan</span>
+                                 </button>
+                                 @else
+                                 @if(auth()->user()->hasAccess('mgmt_employees', 'full'))
                                 <button onclick="confirm('Apakah Anda yakin ingin menghapus data karyawan {{ $emp->user->name ?? '' }}?') || event.stopImmediatePropagation()" wire:click="deleteEmployee({{ $emp->id }})" class="bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-100 hover:border-rose-200 px-2.5 py-1.5 rounded-xl text-[10px] font-black transition-all cursor-pointer flex items-center gap-1">
                                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
                                     <span>Hapus</span>
@@ -122,6 +246,7 @@
                                     class="px-2.5 py-1.5 rounded-xl text-[10px] font-black cursor-pointer transition-all border {{ $emp->is_active ? 'bg-red-50 hover:bg-red-100 text-red-500 border-red-100 hover:border-red-200' : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-500 border-emerald-100 hover:border-emerald-200' }}">
                                     {{ $emp->is_active ? 'Nonaktifkan' : 'Aktifkan' }}
                                 </button>
+                                @endif
                                 @endif
                             </div>
                         </td>

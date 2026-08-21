@@ -360,6 +360,12 @@
                             async startWebcam() {
                                 this.compressingProof = true;
                                 this.proofStatus = 'Mengaktifkan kamera...';
+                                if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                                    this.compressingProof = false;
+                                    this.proofStatus = 'Membuka kamera native...';
+                                    this.$refs.nativeCameraProof.click();
+                                    return;
+                                }
                                 try {
                                     this.stream = await navigator.mediaDevices.getUserMedia({
                                         video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } },
@@ -370,8 +376,9 @@
                                     this.showWebcam = true;
                                     this.proofStatus = 'Kamera Aktif';
                                 } catch (err) {
-                                    alert('Gagal mengakses kamera: ' + err.message);
-                                    this.proofStatus = 'Gagal mengakses kamera.';
+                                    this.compressingProof = false;
+                                    this.proofStatus = 'Membuka kamera native...';
+                                    this.$refs.nativeCameraProof.click();
                                 } finally {
                                     this.compressingProof = false;
                                 }
@@ -601,6 +608,12 @@
                     async startWebcam() {
                         this.processing = true;
                         this.gpsStatus = 'Mengaktifkan kamera...';
+                        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                            this.processing = false;
+                            this.gpsStatus = 'Membuka kamera native...';
+                            this.$refs.nativeCameraPhoto.click();
+                            return;
+                        }
                         try {
                             this.stream = await navigator.mediaDevices.getUserMedia({
                                 video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } },
@@ -611,8 +624,9 @@
                             this.showWebcam = true;
                             this.gpsStatus = 'Kamera Aktif';
                         } catch (err) {
-                            alert('Gagal mengakses kamera: ' + err.message);
-                            this.gpsStatus = 'Gagal mengakses kamera.';
+                            this.processing = false;
+                            this.gpsStatus = 'Membuka kamera native...';
+                            this.$refs.nativeCameraPhoto.click();
                         } finally {
                             this.processing = false;
                         }

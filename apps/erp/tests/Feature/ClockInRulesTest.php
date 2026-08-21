@@ -1,4 +1,4 @@
-<?php
+﻿<?php
 
 namespace Tests\Feature;
 
@@ -31,7 +31,7 @@ class ClockInRulesTest extends TestCase
         
         $outlet = Outlet::create([
             'code' => 'OUT001',
-            'name' => 'Mitra Subur Karawang',
+            'name' => 'CyberNova Dev Karawang',
             'coord_lat' => -6.301,
             'coord_long' => 107.301,
             'radius_check' => 100,
@@ -83,7 +83,7 @@ class ClockInRulesTest extends TestCase
         
         $outlet = Outlet::create([
             'code' => 'OUT001',
-            'name' => 'Mitra Subur Karawang',
+            'name' => 'CyberNova Dev Karawang',
         ]);
         
         $employee = Employee::create([
@@ -133,7 +133,7 @@ class ClockInRulesTest extends TestCase
         
         $outlet = Outlet::create([
             'code' => 'OUT001',
-            'name' => 'Mitra Subur Karawang',
+            'name' => 'CyberNova Dev Karawang',
             'coord_lat' => -6.301,
             'coord_long' => 107.301,
             'radius_check' => 100,

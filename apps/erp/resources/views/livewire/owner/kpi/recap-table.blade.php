@@ -57,7 +57,10 @@
                         Karyawan {!! $sortField === 'name' ? ($sortDirection === 'asc' ? '▲' : '▼') : '↕' !!}
                     </th>
                     <th wire:click="sortBy('outlet')" style="padding: 1rem 1.25rem; cursor: pointer; user-select: none;" class="hidden md:table-cell">
-                        Cabang {!! $sortField === 'outlet' ? ($sortDirection === 'asc' ? '▲' : '▼') : '↕' !!}
+                        Cabang Utama {!! $sortField === 'outlet' ? ($sortDirection === 'asc' ? '▲' : '▼') : '↕' !!}
+                    </th>
+                    <th style="padding: 1rem 1.25rem; user-select: none;" class="hidden md:table-cell">
+                        Cabang Penjualan (Kontribusi)
                     </th>
                     {{-- QTY Columns (Hanya dirender jika melihat produk target dinamis) --}}
                     @if(!in_array($targetType, ['all', 'otomax', 'ipos', 'tarik_tunai', 'wook', 'anti_gores'], true))
@@ -111,6 +114,23 @@
                             <span style="background: #eff6ff; color: #1d4ed8; font-size: 0.7rem; font-weight: 800; padding: 0.25rem 0.6rem; border-radius: 8px; border: 1px solid #dbeafe;">
                                 {{ $row['outlet_code'] }}
                             </span>
+                        </td>
+                        <td style="padding: 0.85rem 1.25rem;" class="hidden md:table-cell">
+                            @php
+                                $empId = $row['employee']->id;
+                                $contribOutlets = $employeeOutletsMap[$empId] ?? [];
+                            @endphp
+                            @if(!empty($contribOutlets))
+                                <div style="display: flex; flex-wrap: wrap; gap: 0.25rem;">
+                                    @foreach($contribOutlets as $cOt)
+                                        <span style="background: #f0fdf4; color: #166534; font-size: 0.68rem; font-weight: 800; padding: 0.2rem 0.55rem; border-radius: 6px; border: 1px solid #bbf7d0;">
+                                            {{ $cOt }}
+                                        </span>
+                                    @endforeach
+                                </div>
+                            @else
+                                <span style="font-size: 0.7rem; color: #94a3b8; font-weight: 600;">-</span>
+                            @endif
                         </td>
                         {{-- Qty Cells (Hanya dirender jika melihat produk target dinamis) --}}
                         @if(!in_array($targetType, ['all', 'otomax', 'ipos', 'tarik_tunai', 'wook', 'anti_gores'], true))

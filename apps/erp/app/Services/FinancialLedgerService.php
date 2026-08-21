@@ -148,7 +148,9 @@ class FinancialLedgerService
             ->leftJoin('employees', 'expenses.employee_id', '=', 'employees.id')
             ->leftJoin('users', 'employees.user_id', '=', 'users.id')
             ->where('expenses.status', 'paid')
-            ->whereBetween('expenses.date', [$startDate->toDateString(), $endDate->toDateString()]);
+            ->where(function($q) use ($startDate, $endDate) {
+                $q->whereBetween(DB::raw('DATE(COALESCE(expenses.paid_at, expenses.date))'), [$startDate->toDateString(), $endDate->toDateString()]);
+            });
 
         if ($outletId) {
             if (is_array($outletId)) {

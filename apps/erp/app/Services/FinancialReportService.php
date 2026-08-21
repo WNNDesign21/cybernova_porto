@@ -307,6 +307,47 @@ class FinancialReportService
     }
 
     /**
+     * Get detailed breakdown of other income grouped by category or department.
+     */
+    public function getDetailedOtherIncome(
+        Carbon $startDate,
+        Carbon $endDate,
+        $outletId = null
+    ) {
+        $q = OtherIncome::selectRaw("COALESCE(NULLIF(category, ''), 'Lainnya') as category_name, SUM(amount) as total")
+            ->whereBetween('date', [
+                $startDate->toDateString(),
+                $endDate->toDateString(),
+            ]);
+
+        if ($outletId) {
+            if (is_array($outletId)) {
+                $outlets = Outlet::whereIn('id', $outletId)->get();
+                if ($outlets->isNotEmpty()) {
+                    $q->where(function ($sub) use ($outlets) {
+                        foreach ($outlets as $outlet) {
+                            $sub->orWhere('department', 'like', '%' . $outlet->code . '%')
+                                ->orWhere('department', 'like', '%' . $outlet->name . '%');
+                        }
+                    });
+                }
+            } else {
+                $outlet = Outlet::find($outletId);
+                if ($outlet) {
+                    $q->where(function ($sub) use ($outlet) {
+                        $sub->where('department', 'like', '%' . $outlet->code . '%')
+                            ->orWhere('department', 'like', '%' . $outlet->name . '%');
+                    });
+                }
+            }
+        }
+
+        return $q->groupBy('category_name')
+            ->orderByDesc('total')
+            ->get();
+    }
+
+    /**
      * Calculate derived financial metrics from raw values.
      *
      * @return array{hppAmount: float, grossProfit: float, netProfit: float, profitMargin: int, grossMargin: int, operatingExpenses: float, totalLaba: float}

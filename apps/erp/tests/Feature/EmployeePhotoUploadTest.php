@@ -1,4 +1,4 @@
-<?php
+﻿<?php
 
 namespace Tests\Feature;
 
@@ -23,7 +23,7 @@ class EmployeePhotoUploadTest extends TestCase
 
         $owner = User::factory()->create(['role' => 'owner']);
         $position = Position::create(['title' => 'Staff Toko', 'base_salary' => 3000000]);
-        $outlet = Outlet::create(['code' => 'CAB51', 'name' => 'Mitra Subur Cabang 51']);
+        $outlet = Outlet::create(['code' => 'CAB51', 'name' => 'CyberNova Dev Cabang 51']);
 
         $photo = UploadedFile::fake()->create('employee_photo.jpg', 100, 'image/jpeg');
 
@@ -53,7 +53,7 @@ class EmployeePhotoUploadTest extends TestCase
 
         $owner = User::factory()->create(['role' => 'owner']);
         $position = Position::create(['title' => 'Staff Toko', 'base_salary' => 3000000]);
-        $outlet = Outlet::create(['code' => 'CAB51', 'name' => 'Mitra Subur Cabang 51']);
+        $outlet = Outlet::create(['code' => 'CAB51', 'name' => 'CyberNova Dev Cabang 51']);
 
         $employeeUser = User::factory()->create([
             'name' => 'Jane Doe',

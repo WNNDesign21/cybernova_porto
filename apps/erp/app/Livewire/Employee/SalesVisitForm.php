@@ -1,9 +1,10 @@
-<?php
+﻿<?php
 
 namespace App\Livewire\Employee;
 
 use App\Models\SalesVisit;
 use App\Models\Outlet;
+use App\Services\UniversalApprovalService;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Component;
 use Livewire\WithFileUploads;
@@ -242,6 +243,7 @@ class SalesVisitForm extends Component {
                 $updateData['deposit_proof_img'] = $proofPath;
             }
             $visit->update($updateData);
+            UniversalApprovalService::initApproval($visit, 'sales_visit');
             $this->editingVisitId = null;
         } else {
             $visit = SalesVisit::create([
@@ -277,8 +279,10 @@ class SalesVisitForm extends Component {
                 'warehouse_dept_notes' => $this->warehouse_dept_notes,
                 'sales_manager_notes' => $this->sales_manager_notes,
                 'trainer_notes' => $this->trainer_notes,
-                'status' => 'pending_cs',
+                'status' => 'pending',
+                'current_step_order' => 1,
             ]);
+            UniversalApprovalService::initApproval($visit, 'sales_visit');
         }
 
         // AUTO-CREATE KELUH KESAH (COMPLAINT) SECARA DINAMIS & TEPAT SASARAN
@@ -378,7 +382,7 @@ class SalesVisitForm extends Component {
 
         // Generate HTML Table for premium Excel design
         $html = '
-        <h3>LAPORAN KUNJUNGAN SALES - PT MITRA SUBUR BERKAH</h3>
+        <h3>LAPORAN KUNJUNGAN SALES - CyberNova Dev</h3>
         <p><b>Karyawan:</b> ' . Auth::user()->name . '<br><b>Periode:</b> ' . $periode . '<br><b>Cabang/Outlet:</b> ' . $outletName . '<br><b>Tanggal Unduh:</b> ' . now()->translatedFormat('d M Y H:i') . '</p>
         <table border="1" style="border-collapse:collapse; font-family:sans-serif; font-size:11px;">
             <thead>

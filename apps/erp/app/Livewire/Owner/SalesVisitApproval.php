@@ -1,4 +1,4 @@
-<?php
+﻿<?php
 
 namespace App\Livewire\Owner;
 
@@ -201,6 +201,7 @@ class SalesVisitApproval extends Component {
 
     public function mount() {
         $this->filterMonth = now()->month;
+        \App\Services\UniversalApprovalService::syncSalesVisitApprovalLogs();
     }
 
     public function exportExcel() {
@@ -243,7 +244,7 @@ class SalesVisitApproval extends Component {
 
         // Generate HTML Table for premium Excel design
         $html = '
-        <h3>LAPORAN KUNJUNGAN SALES - PT MITRA SUBUR BERKAH</h3>
+        <h3>LAPORAN KUNJUNGAN SALES - CyberNova Dev</h3>
         <p><b>Periode:</b> ' . $periode . '<br><b>Cabang/Outlet:</b> ' . $outletName . '<br><b>Tanggal Unduh:</b> ' . now()->translatedFormat('d M Y H:i') . '</p>
         <table border="1" style="border-collapse:collapse; font-family:sans-serif; font-size:11px;">
             <thead>
@@ -342,15 +343,15 @@ class SalesVisitApproval extends Component {
 
         // Filter tab status
         if ($this->activeTab === 'pending_owner') {
-            $query->where('status', 'pending_owner');
+            $query->whereIn('status', ['pending', 'pending_owner']);
         } elseif ($this->activeTab === 'pending_cs') {
-            $query->where('status', 'pending_cs');
+            $query->whereIn('status', ['pending', 'pending_cs']);
         } elseif ($this->activeTab === 'approved') {
             $query->where('status', 'approved');
         } elseif ($this->activeTab === 'rejected') {
             $query->where('status', 'rejected');
         } else {
-            $query->whereIn('status', ['pending_cs', 'pending_manager', 'pending_owner', 'approved', 'rejected', 'rollback', 'rollback_sales']);
+            $query->whereIn('status', ['pending', 'pending_cs', 'pending_manager', 'pending_owner', 'approved', 'rejected', 'rollback', 'rollback_sales']);
         }
 
         // Filter dinamis tanggal & bulan & cabang

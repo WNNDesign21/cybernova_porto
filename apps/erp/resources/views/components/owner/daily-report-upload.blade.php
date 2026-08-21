@@ -534,7 +534,7 @@ new class extends Component {
                     $this->reportDate = $inferredDate;
                 }
                 
-                $employees = \App\Models\Employee::with('user')->get()->keyBy(function($emp) {
+                $employees = \App\Models\Employee::withTrashed()->with(['user' => fn($q) => $q->withTrashed()])->get()->keyBy(function($emp) {
                     return strtolower($emp->employee_code);
                 });
                 $outlets = \App\Models\Outlet::all()->keyBy(function($o) {
@@ -702,7 +702,7 @@ new class extends Component {
                 $this->reportDate = $inferredDate;
             }
             
-            $employees = \App\Models\Employee::with('user')->get()->keyBy(function($emp) {
+            $employees = \App\Models\Employee::withTrashed()->with(['user' => fn($q) => $q->withTrashed()])->get()->keyBy(function($emp) {
                 return strtolower($emp->employee_code);
             });
             $outlets = \App\Models\Outlet::all()->keyBy(function($o) {
@@ -744,12 +744,7 @@ new class extends Component {
                             $empCode = 'MS' . str_pad($m[1], 3, '0', STR_PAD_LEFT);
                         }
                     }
-                    if (!$empCode && !empty($inboxText)) {
-                        if (preg_match('/(?:ms|mst|mz)(\d+)/i', $inboxText, $m)) {
-                            $empCode = 'MS' . str_pad($m[1], 3, '0', STR_PAD_LEFT);
-                        }
-                    }
-                    if (!$empCode && !empty($ketText)) {
+                    if (!$empCode && !empty($ketText) && strtolower($ketText) !== '<null>') {
                         if (preg_match('/(?:ms|mst|mz)(\d+)/i', $ketText, $m)) {
                             $empCode = 'MS' . str_pad($m[1], 3, '0', STR_PAD_LEFT);
                         }
@@ -1438,7 +1433,7 @@ new class extends Component {
                 ]);
             }
 
-            $employees = \App\Models\Employee::with('user')->get()->keyBy(function($emp) {
+            $employees = \App\Models\Employee::withTrashed()->with(['user' => fn($q) => $q->withTrashed()])->get()->keyBy(function($emp) {
                 return strtolower($emp->employee_code);
             });
 
@@ -1458,7 +1453,6 @@ new class extends Component {
             if ($isTrxx) {
                 $transactionsByDate = [];
                 foreach ($dataRows as $row) {
-                    $inboxText = $inboxColIndex !== -1 ? ($row[$inboxColIndex] ?? '') : '';
                     $ketText = $ketColIndex !== -1 ? ($row[$ketColIndex] ?? '') : '';
                     $empText = '';
                     if ($empColIndex !== -1) {
@@ -1486,12 +1480,7 @@ new class extends Component {
                             $empCode = 'MS' . str_pad($m[1], 3, '0', STR_PAD_LEFT);
                         }
                     }
-                    if (!$empCode && !empty($inboxText)) {
-                        if (preg_match('/(?:ms|mst|mz)(\d+)/i', $inboxText, $m)) {
-                            $empCode = 'MS' . str_pad($m[1], 3, '0', STR_PAD_LEFT);
-                        }
-                    }
-                    if (!$empCode && !empty($ketText)) {
+                    if (!$empCode && !empty($ketText) && strtolower($ketText) !== '<null>') {
                         if (preg_match('/(?:ms|mst|mz)(\d+)/i', $ketText, $m)) {
                             $empCode = 'MS' . str_pad($m[1], 3, '0', STR_PAD_LEFT);
                         }
@@ -1501,6 +1490,34 @@ new class extends Component {
                         if ($price > 0 || $laba > 0) {
                             $empCode = 'MS000';
                         }
+                    }
+
+                    $lowerCode = strtolower($empCode);
+                    $emp = $employees->get($lowerCode);
+                    if (!$emp && $empCode !== 'MS000') {
+                        $pelayanPos = \App\Models\Position::where('title', 'LIKE', '%pelayan toko%')->first() ?: \App\Models\Position::first();
+                        $lowerOut = strtolower(trim($resellerCode));
+                        $targetOt = $outlets->get($lowerOut) ?: \App\Models\Outlet::first();
+
+                        $newUser = \App\Models\User::create([
+                            'name' => 'Mantan Karyawan ' . strtoupper($empCode),
+                            'email' => strtolower($empCode) . '_former@mitrasubur.com',
+                            'password' => bcrypt('MitraSuburFormerEmployeePassword2026'),
+                            'role' => 'Employee',
+                        ]);
+
+                        $emp = \App\Models\Employee::create([
+                            'user_id' => $newUser->id,
+                            'outlet_id' => $targetOt ? $targetOt->id : null,
+                            'position_id' => $pelayanPos ? $pelayanPos->id : null,
+                            'nik' => '999' . str_replace('MS', '', strtoupper($empCode)),
+                            'join_date' => now(),
+                            'employment_status' => 'contract',
+                            'is_active' => false,
+                            'employee_code' => strtoupper($empCode),
+                        ]);
+
+                        $employees->put($lowerCode, $emp);
                     }
 
                     $outletId = null;

@@ -12,13 +12,19 @@ class StockOpnameManagement extends Component
 {
     use WithPagination;
 
-    public string  $activeTab    = 'pending';
+    public string  $activeTab    = 'all'; // 'all', 'pending', 'flagged', 'reviewed', 'resolved'
+    public string  $viewMode     = 'grid';
     public ?int    $detailId     = null;
     public string  $ownerNotes   = '';
     public string  $filterOutlet = '';
     public string  $filterDate   = '';
     public string  $filterMonth  = '';
-    public string  $filterStatus = 'pending';
+    public string  $filterStatus = ''; // empty string means all reports
+
+    public function mount(): void
+    {
+        \App\Services\UniversalApprovalService::syncStockOpnameApprovalLogs();
+    }
 
     protected $listeners = ['refreshList' => '$refresh'];
 
@@ -37,12 +43,18 @@ class StockOpnameManagement extends Component
     public function markReviewed(): void
     {
         $report = StockOpnameReport::findOrFail($this->detailId);
+        if ($report->revisions()->count() === 0) {
+            $report->recordRevision('initial', $report->employee?->user_id ?? Auth::id());
+        }
+
         $report->update([
             'status'      => 'reviewed',
             'owner_notes' => $this->ownerNotes ?: null,
             'reviewed_by' => Auth::id(),
             'reviewed_at' => now(),
         ]);
+        $report->recordRevision('reviewed', Auth::id());
+
         session()->flash('success', 'Laporan berhasil ditandai Sudah Ditinjau.');
         $this->closeDetail();
     }
@@ -51,12 +63,18 @@ class StockOpnameManagement extends Component
     {
         $this->validate(['ownerNotes' => 'required|string|min:5'], [], ['ownerNotes' => 'Catatan']);
         $report = StockOpnameReport::findOrFail($this->detailId);
+        if ($report->revisions()->count() === 0) {
+            $report->recordRevision('initial', $report->employee?->user_id ?? Auth::id());
+        }
+
         $report->update([
             'status'      => 'flagged',
             'owner_notes' => $this->ownerNotes,
             'reviewed_by' => Auth::id(),
             'reviewed_at' => now(),
         ]);
+        $report->recordRevision('flagged', Auth::id());
+
         session()->flash('success', 'Laporan berhasil ditandai Perlu Tindak Lanjut.');
         $this->closeDetail();
     }
@@ -64,12 +82,18 @@ class StockOpnameManagement extends Component
     public function markResolved(): void
     {
         $report = StockOpnameReport::findOrFail($this->detailId);
+        if ($report->revisions()->count() === 0) {
+            $report->recordRevision('initial', $report->employee?->user_id ?? Auth::id());
+        }
+
         $report->update([
             'status'      => 'resolved',
             'owner_notes' => $this->ownerNotes ?: $report->owner_notes,
             'reviewed_by' => Auth::id(),
             'reviewed_at' => now(),
         ]);
+        $report->recordRevision('resolved', Auth::id());
+
         session()->flash('success', 'Laporan telah ditandai Selesai.');
         $this->closeDetail();
     }
@@ -77,10 +101,16 @@ class StockOpnameManagement extends Component
     public function resetToStatus(string $status): void
     {
         $report = StockOpnameReport::findOrFail($this->detailId);
+        if ($report->revisions()->count() === 0) {
+            $report->recordRevision('initial', $report->employee?->user_id ?? Auth::id());
+        }
+
         $report->update([
             'status'      => $status,
             'owner_notes' => $this->ownerNotes ?: $report->owner_notes,
         ]);
+        $report->recordRevision($status, Auth::id());
+
         session()->flash('success', 'Status laporan diubah.');
         $this->closeDetail();
     }
@@ -212,7 +242,7 @@ class StockOpnameManagement extends Component
         ];
 
         // Main list query
-        $query = StockOpnameReport::with(['employee.user', 'outlet', 'reviewer'])
+        $query = StockOpnameReport::with(['employee.user', 'outlet', 'reviewer', 'approvalLogs.position', 'approvalLogs.approverUser'])
             ->when($this->filterOutlet, fn($q) => $q->where('outlet_id', $this->filterOutlet))
             ->when($this->filterDate,   fn($q) => $q->whereDate('work_date', $this->filterDate))
             ->when($this->filterMonth,  fn($q) => $q->whereRaw('DATE_FORMAT(work_date, "%Y-%m") = ?', [$this->filterMonth]))
@@ -225,7 +255,7 @@ class StockOpnameManagement extends Component
         $outlets = Outlet::orderBy('code')->get();
 
         $detail = $this->detailId
-            ? StockOpnameReport::with(['employee.user', 'outlet', 'reviewer'])->find($this->detailId)
+            ? StockOpnameReport::with(['employee.user', 'outlet', 'reviewer', 'revisions.user', 'approvalLogs.position', 'approvalLogs.approverUser'])->find($this->detailId)
             : null;
 
         return view('livewire.owner.stock-opname-management', compact(

@@ -1,4 +1,4 @@
-<?php
+﻿<?php
 
 namespace App\Services;
 
@@ -28,7 +28,7 @@ class FinancialExportService
         $sheet->mergeCells('A1:C1');
         $sheet->getStyle('A1')->getFont()->setBold(true)->setSize(14);
 
-        $sheet->setCellValue('A2', 'PT MITRA SUBUR BERKAH');
+        $sheet->setCellValue('A2', 'CyberNova Dev');
         $sheet->mergeCells('A2:C2');
         $sheet->getStyle('A2')->getFont()->setBold(true)->setSize(11);
 

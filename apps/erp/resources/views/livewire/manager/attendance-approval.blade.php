@@ -58,11 +58,9 @@
             </div>
             @endif
 
-            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div class="att-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:1.25rem;">
                 @foreach($this->pendingAttendances as $attendance)
-                    <div wire:key="attendance-{{ $attendance->id }}">
-                        @include('livewire.manager.attendance.table-row')
-                    </div>
+                    @include('livewire.manager.attendance.table-row')
                 @endforeach
             </div>
             
@@ -80,6 +78,32 @@
         @endif
         
     </div>
+
+    {{-- Lightbox overlay --}}
+    <div id="ms-lightbox"
+         onclick="this.style.display='none'"
+         style="display:none;position:fixed;inset:0;z-index:9999999;background:rgba(0,0,0,0.92);backdrop-filter:blur(6px);align-items:center;justify-content:center;cursor:zoom-out;">
+        <button onclick="document.getElementById('ms-lightbox').style.display='none'"
+                style="position:absolute;top:1.25rem;right:1.25rem;background:rgba(255,255,255,0.15);border:none;color:white;font-size:1.5rem;width:2.5rem;height:2.5rem;border-radius:50%;cursor:pointer;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(4px);">&times;</button>
+        <img id="ms-lightbox-img"
+             style="max-width:92vw;max-height:90vh;border-radius:12px;object-fit:contain;box-shadow:0 30px 60px rgba(0,0,0,0.5);user-select:none;"
+             onclick="event.stopPropagation()"
+             alt="Preview">
+    </div>
+    <script>
+    function msLightbox(src) {
+        var lb = document.getElementById('ms-lightbox');
+        var img = document.getElementById('ms-lightbox-img');
+        img.src = src;
+        lb.style.display = 'flex';
+    }
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape') {
+            var lb = document.getElementById('ms-lightbox');
+            if (lb) lb.style.display = 'none';
+        }
+    });
+    </script>
 
     @include('livewire.manager.attendance.detail-modal')
 </div>

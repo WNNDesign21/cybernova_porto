@@ -61,6 +61,12 @@ class AttendanceRecap extends Component
     public $historyAttendanceId = null;
     public $attendanceHistories = [];
 
+    // Recalculate Modal States
+    public $showRecalculateModal = false;
+    public $recalculatedItems = [];
+    public $recalculatedTotalCount = 0;
+    public $recalculatedPeriodLabel = '';
+
     // Import Shift Excel States
     public $showImportShiftModal = false;
     public $importShiftFile;
@@ -68,6 +74,12 @@ class AttendanceRecap extends Component
     public $importShiftErrors = [];
     public $importShiftSuccessCount = 0;
     public $importShiftFailCount = 0;
+
+    public function closeRecalculateModal()
+    {
+        $this->showRecalculateModal = false;
+        $this->recalculatedItems = [];
+    }
 
     public function mount()
     {
@@ -130,6 +142,298 @@ class AttendanceRecap extends Component
         $this->employeeAttendances = [];
         $this->trashedAttendanceDates = [];
         $this->daysInMonth = [];
+    }
+
+    /**
+     * Hitung Ulang Lembur Otomatis untuk 1 Karyawan pada periode aktif.
+     */
+    public function recalculateEmployeeOvertime($employeeId)
+    {
+        if (!auth()->user()->hasPageAction('mgmt_attendance_recap', 'edit')) {
+            abort(403, 'Unauthorized');
+        }
+
+        if ($this->filterType === 'range') {
+            $start = Carbon::parse($this->startDate)->startOfDay();
+            $end = Carbon::parse($this->endDate)->endOfDay();
+        } else {
+            $start = Carbon::create($this->year, $this->month, 1)->startOfMonth();
+            $end = Carbon::create($this->year, $this->month, 1)->endOfMonth();
+        }
+
+        $attendances = Attendance::where('employee_id', $employeeId)
+            ->where(function($q) use ($start, $end) {
+                $q->whereBetween('clock_in', [$start, $end])
+                  ->orWhere(function($sub) use ($start, $end) {
+                      $sub->whereNull('clock_in')
+                          ->whereBetween('created_at', [$start, $end]);
+                  });
+            })
+            ->whereIn('status', ['present', 'forgot'])
+            ->whereNotNull('clock_in')
+            ->whereNotNull('clock_out')
+            ->get();
+
+        $employee = $this->selectedEmployee ?: \App\Models\Employee::with('outlet')->find($employeeId);
+        $updatedCount = 0;
+        $diffList = [];
+
+        foreach ($attendances as $att) {
+            if (!$att->shift_name || !$att->clock_in || !$att->clock_out) {
+                continue;
+            }
+
+            // Ambil definisi shift dinamis dari database (Case-Insensitive Cascade)
+            $dbShift = \App\Helpers\ShiftHelper::resolveShift($att->shift_name);
+            $isNh = \App\Helpers\ShiftHelper::isNationalHolidayShift($att->shift_name);
+            $calcOvt = 0.0;
+            $nhData = [];
+
+            if ($isNh) {
+                // 1. Shift Libur Nasional: Hitung jam kerja efektif libnas berdasarkan jadwal shift di DB
+                $sIn = $att->nh_schedule_in ?: ($dbShift?->schedule_in ? substr($dbShift->schedule_in, 0, 5) : '08:00');
+                $sOut = $att->nh_schedule_out ?: ($dbShift?->schedule_out ? substr($dbShift->schedule_out, 0, 5) : '17:00');
+                $restMins = $att->nh_rest_minutes > 0 ? (int)$att->nh_rest_minutes : (int)($dbShift?->default_rest_minutes ?? 0);
+                $hourlyRate = $att->nh_hourly_rate ?: (int)($dbShift?->default_overtime_rate ?: $this->getDefaultNhHourlyRate());
+
+                $in = Carbon::parse($att->clock_in);
+                $out = Carbon::parse($att->clock_out);
+                $dateStr = $in->toDateString();
+
+                $schedIn = Carbon::parse($dateStr . ' ' . $sIn);
+                $schedOut = Carbon::parse($dateStr . ' ' . $sOut);
+                if ($schedOut->lt($schedIn)) {
+                    $schedOut->addDay();
+                }
+
+                $calcStart = $in->gt($schedIn) ? $in : $schedIn;
+                $calcEnd = $out->lt($schedOut) ? $out : $schedOut;
+
+                if ($calcEnd->gt($calcStart)) {
+                    $actualMinutes = (int) $calcStart->diffInMinutes($calcEnd);
+                    $calcOvt = round(max(0, $actualMinutes - $restMins) / 60, 2);
+                }
+
+                $nhData = [
+                    'nh_schedule_in'   => $sIn,
+                    'nh_schedule_out'  => $sOut,
+                    'nh_rest_minutes'  => $restMins,
+                    'nh_hourly_rate'   => $hourlyRate,
+                ];
+            } elseif ($dbShift && (int)$dbShift->max_overtime > 0) {
+                // 2. Shift Biasa yang MEMILIKI jatah lembur (max_overtime > 0 di database): Hitung lembur dinamis
+                $calcOvt = (float) \App\Helpers\ShiftHelper::getQualifiedOvertime($att->shift_name, $att->clock_in, $att->clock_out);
+            } else {
+                // 3. Shift Biasa TANPA jatah lembur (max_overtime == 0 di database): Lembur WAJIB 0
+                $calcOvt = 0.0;
+            }
+
+            // Cek apakah ada perubahan data
+            $needUpdate = false;
+            $oldOvt = (float)($att->overtime_hours ?? 0);
+            if ($oldOvt !== (float)$calcOvt) {
+                $needUpdate = true;
+            }
+            if ($isNh && (empty($att->nh_schedule_in) || empty($att->nh_schedule_out))) {
+                $needUpdate = true;
+            }
+
+            if ($needUpdate) {
+                $att->snapshotToHistory('Auto Recalculate Overtime', auth()->id());
+                $updatePayload = array_merge($nhData, [
+                    'overtime_hours' => $calcOvt,
+                    'overtime_notes' => $isNh ? ($att->overtime_notes ?: 'Lembur Libur Nasional (' . $att->shift_name . ')') : ($calcOvt > 0 ? ('Lembur Otomatis Sesuai Jadwal Shift (' . $att->shift_name . ')') : null),
+                ]);
+                $att->update($updatePayload);
+
+                $diffList[] = [
+                    'employee_name' => $employee?->user?->name ?? 'Karyawan',
+                    'employee_code' => $employee?->employee_code ?? '-',
+                    'outlet_name'   => $employee?->outlet?->name ?? ($att->outlet?->name ?? '-'),
+                    'date'          => Carbon::parse($att->clock_in)->translatedFormat('d M Y (D)'),
+                    'shift_name'    => $att->shift_name,
+                    'is_nh'         => $isNh,
+                    'clock_in_out'  => Carbon::parse($att->clock_in)->format('H:i') . ' - ' . Carbon::parse($att->clock_out)->format('H:i'),
+                    'old_ovt'       => $oldOvt,
+                    'new_ovt'       => $calcOvt,
+                ];
+                $updatedCount++;
+            }
+        }
+
+        if ($this->selectedEmployee && $this->selectedEmployee->id == $employeeId) {
+            $this->showEmployeeDetails($employeeId);
+        }
+
+        if ($updatedCount > 0) {
+            $this->recalculatedItems = $diffList;
+            $this->recalculatedTotalCount = $updatedCount;
+            $this->recalculatedPeriodLabel = ($employee?->user?->name ?? 'Karyawan') . ' (' . ($this->filterType === 'range' 
+                ? Carbon::parse($start)->translatedFormat('d M Y') . ' s/d ' . Carbon::parse($end)->translatedFormat('d M Y')
+                : Carbon::create($this->year, $this->month, 1)->translatedFormat('F Y')) . ')';
+            $this->showRecalculateModal = true;
+        }
+
+        session()->flash('success', "⚡ Berhasil menghitung ulang lembur dinamis untuk {$updatedCount} data absensi karyawan ini.");
+    }
+
+    /**
+     * Preview Rekalkulasi Lembur Otomatis Massal (Hanya memindai perbedaan, TIDAK LANGSUNG MENULIS KE DB).
+     */
+    public function recalculateBatchOvertime()
+    {
+        if (!auth()->user()->hasPageAction('mgmt_attendance_recap', 'edit')) {
+            abort(403, 'Unauthorized');
+        }
+
+        if ($this->filterType === 'range') {
+            $start = Carbon::parse($this->startDate)->startOfDay();
+            $end = Carbon::parse($this->endDate)->endOfDay();
+        } else {
+            $start = Carbon::create($this->year, $this->month, 1)->startOfMonth();
+            $end = Carbon::create($this->year, $this->month, 1)->endOfMonth();
+        }
+
+        $query = Attendance::with(['employee.user', 'employee.outlet', 'outlet'])
+            ->where(function($q) use ($start, $end) {
+                $q->whereBetween('clock_in', [$start, $end])
+                  ->orWhere(function($sub) use ($start, $end) {
+                      $sub->whereNull('clock_in')
+                          ->whereBetween('created_at', [$start, $end]);
+                  });
+            })
+            ->whereIn('status', ['present', 'forgot'])
+            ->whereNotNull('clock_in')
+            ->whereNotNull('clock_out');
+
+        if (!empty($this->selectedOutletId)) {
+            $query->where('outlet_id', $this->selectedOutletId);
+        }
+
+        $attendances = $query->get();
+        $diffList = [];
+
+        foreach ($attendances as $att) {
+            if (!$att->shift_name || !$att->clock_in || !$att->clock_out) {
+                continue;
+            }
+
+            // Gunakan Smart Cascade Resolver (Case-Insensitive) dari ShiftHelper
+            $dbShift = \App\Helpers\ShiftHelper::resolveShift($att->shift_name);
+            $isNh = \App\Helpers\ShiftHelper::isNationalHolidayShift($att->shift_name);
+            $calcOvt = 0.0;
+            $nhData = [];
+
+            if ($isNh) {
+                // 1. Shift Libur Nasional: Ambil aturan jam masuk/keluar dari database
+                $sIn = $att->nh_schedule_in ?: ($dbShift?->schedule_in ? substr($dbShift->schedule_in, 0, 5) : '08:00');
+                $sOut = $att->nh_schedule_out ?: ($dbShift?->schedule_out ? substr($dbShift->schedule_out, 0, 5) : '17:00');
+                $restMins = $att->nh_rest_minutes > 0 ? (int)$att->nh_rest_minutes : (int)($dbShift?->default_rest_minutes ?? 0);
+                
+                $emp = $att->employee;
+                $hourlyRate = $att->nh_hourly_rate ?: (int)($dbShift?->default_overtime_rate ?: 5000);
+                if (!$att->nh_hourly_rate && $emp && $emp->outlet) {
+                    $otCode = strtoupper(trim($emp->outlet->code ?? ''));
+                    $isOff = ($otCode === 'OFFICE' || str_starts_with($otCode, 'TKOFFICE'));
+                    $hourlyRate = $isOff ? 12500 : 5000;
+                }
+
+                $in = Carbon::parse($att->clock_in);
+                $out = Carbon::parse($att->clock_out);
+                $dateStr = $in->toDateString();
+
+                $schedIn = Carbon::parse($dateStr . ' ' . $sIn);
+                $schedOut = Carbon::parse($dateStr . ' ' . $sOut);
+                if ($schedOut->lt($schedIn)) {
+                    $schedOut->addDay();
+                }
+
+                $calcStart = $in->gt($schedIn) ? $in : $schedIn;
+                $calcEnd = $out->lt($schedOut) ? $out : $schedOut;
+
+                if ($calcEnd->gt($calcStart)) {
+                    $actualMinutes = (int) $calcStart->diffInMinutes($calcEnd);
+                    $calcOvt = round(max(0, $actualMinutes - $restMins) / 60, 2);
+                }
+
+                $nhData = [
+                    'nh_schedule_in'   => $sIn,
+                    'nh_schedule_out'  => $sOut,
+                    'nh_rest_minutes'  => $restMins,
+                    'nh_hourly_rate'   => $hourlyRate,
+                ];
+            } elseif ($dbShift && (int)$dbShift->max_overtime > 0) {
+                // 2. Shift Biasa dengan jatah lembur (max_overtime > 0): Hitung lembur dinamis
+                $calcOvt = (float) \App\Helpers\ShiftHelper::getQualifiedOvertime($att->shift_name, $att->clock_in, $att->clock_out);
+            } else {
+                // 3. Shift Biasa TANPA jatah lembur (max_overtime == 0): Lembur WAJIB 0
+                $calcOvt = 0.0;
+            }
+
+            // Cek apakah ada perubahan data
+            $needUpdate = false;
+            $oldOvt = (float)($att->overtime_hours ?? 0);
+            if ($oldOvt !== (float)$calcOvt) {
+                $needUpdate = true;
+            }
+            if ($isNh && (empty($att->nh_schedule_in) || empty($att->nh_schedule_out))) {
+                $needUpdate = true;
+            }
+
+            if ($needUpdate) {
+                $diffList[] = [
+                    'attendance_id' => $att->id,
+                    'employee_name' => $att->employee?->user?->name ?? 'Karyawan',
+                    'employee_code' => $att->employee?->employee_code ?? '-',
+                    'outlet_name'   => $att->employee?->outlet?->name ?? ($att->outlet?->name ?? '-'),
+                    'date'          => Carbon::parse($att->clock_in)->translatedFormat('d M Y (D)'),
+                    'shift_name'    => $att->shift_name,
+                    'is_nh'         => $isNh,
+                    'clock_in_out'  => Carbon::parse($att->clock_in)->format('H:i') . ' - ' . Carbon::parse($att->clock_out)->format('H:i'),
+                    'old_ovt'       => $oldOvt,
+                    'new_ovt'       => $calcOvt,
+                    'nh_data'       => $nhData,
+                ];
+            }
+        }
+
+        $this->recalculatedItems = $diffList;
+        $this->recalculatedTotalCount = count($diffList);
+        $this->recalculatedPeriodLabel = $this->filterType === 'range' 
+            ? Carbon::parse($start)->translatedFormat('d M Y') . ' s/d ' . Carbon::parse($end)->translatedFormat('d M Y')
+            : Carbon::create($this->year, $this->month, 1)->translatedFormat('F Y');
+        $this->showRecalculateModal = true;
+    }
+
+    /**
+     * Konfirmasi Eksekusi Terapkan Perubahan Rekalkulasi ke Database.
+     */
+    public function applyRecalculation()
+    {
+        if (!auth()->user()->hasPageAction('mgmt_attendance_recap', 'edit')) {
+            abort(403, 'Unauthorized');
+        }
+
+        $appliedCount = 0;
+        foreach ($this->recalculatedItems as $item) {
+            $att = Attendance::find($item['attendance_id']);
+            if ($att) {
+                $att->snapshotToHistory('Batch Recalculate Applied', auth()->id());
+                $payload = array_merge($item['nh_data'] ?? [], [
+                    'overtime_hours' => $item['new_ovt'],
+                    'overtime_notes' => $item['is_nh'] 
+                        ? ($att->overtime_notes ?: 'Lembur Libur Nasional (' . $att->shift_name . ')') 
+                        : ($item['new_ovt'] > 0 ? ('Lembur Otomatis Sesuai Jadwal Shift (' . $att->shift_name . ')') : null),
+                ]);
+                $att->update($payload);
+                $appliedCount++;
+            }
+        }
+
+        $this->showRecalculateModal = false;
+        $this->recalculatedItems = [];
+
+        session()->flash('success', "⚡ Berhasil menerapkan rekalkulasi lembur untuk {$appliedCount} data absensi.");
     }
 
     public function getDefaultNhHourlyRate()
@@ -263,7 +567,23 @@ class AttendanceRecap extends Component
                     $this->editClockOut = Carbon::parse($dateStr . ' ' . $timePart)->format('Y-m-d\TH:i');
                 }
                 
-                $this->editNhRestMinutes = $shift->default_rest_minutes ?? 0;
+                // Jika shift yang dipilih adalah Shift Libur Nasional, otomatis isi Schedule Masuk & Keluar Nasional
+                if (\App\Helpers\ShiftHelper::isNationalHolidayShift($value)) {
+                    if (empty($this->editNhScheduleIn) || $this->editNhScheduleIn === '00:00') {
+                        $this->editNhScheduleIn = $shift->schedule_in ? substr($shift->schedule_in, 0, 5) : '';
+                    }
+                    if (empty($this->editNhScheduleOut) || $this->editNhScheduleOut === '00:00') {
+                        $this->editNhScheduleOut = $shift->schedule_out ? substr($shift->schedule_out, 0, 5) : '';
+                    }
+                    if (empty($this->editNhRestMinutes)) {
+                        $this->editNhRestMinutes = $shift->default_rest_minutes ?? 0;
+                    }
+                    if (empty($this->editNhHourlyRate)) {
+                        $this->editNhHourlyRate = (int)($shift->default_overtime_rate ?: $this->getDefaultNhHourlyRate());
+                    }
+                }
+
+                $this->editNhRestMinutes = $shift->default_rest_minutes ?? $this->editNhRestMinutes;
                 $this->recalculateOvertimeHours();
             }
         } else {

@@ -489,8 +489,14 @@ class ClockIn extends Component
                 'overtimeNotes.required' => 'Keterangan/aktivitas lembur wajib diisi.',
             ]);
         } else {
-            $this->overtimeHours = 0;
-            $this->overtimeNotes = 'Tidak mengajukan lembur';
+            // Jika shift mengandung lembur bawaan (max_overtime > 0 / longshift) dan memenuhi syarat durasi lembur
+            if ($maxOvt > 0) {
+                $this->overtimeHours = $maxOvt;
+                $this->overtimeNotes = 'Lembur Otomatis Sesuai Jadwal Shift (' . ($this->selectedShiftName ?: 'Longshift') . ')';
+            } else {
+                $this->overtimeHours = 0;
+                $this->overtimeNotes = 'Tidak mengajukan lembur';
+            }
         }
 
         $clockOutPhotoPath = ($this->clockOutPhoto && $rule && $rule->requires_camera) ? $this->clockOutPhoto->store('attendances/clock_outs', 'public') : null;
