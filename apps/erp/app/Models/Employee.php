@@ -57,12 +57,6 @@ class Employee extends Model
     protected $casts = [
         'doc_others'     => 'array',
         'warning_letters'=> 'array',
-        'nik'            => 'encrypted',
-        'bank_acc'       => 'encrypted',
-        'npwp'           => 'encrypted',
-        'custom_salary'  => 'encrypted',
-        'custom_position_allw' => 'encrypted',
-        'custom_transport_allw' => 'encrypted',
         'is_active'      => 'boolean',
         'has_bpjs'       => 'boolean',
         'bpjs_deduction' => 'decimal:2',
@@ -71,6 +65,86 @@ class Employee extends Model
         'contract_pkwt_1'=> 'date',
         'contract_end'   => 'date',
     ];
+
+    public function getNikAttribute($value)
+    {
+        return $this->safeDecrypt($value);
+    }
+
+    public function setNikAttribute($value)
+    {
+        $this->attributes['nik'] = $this->safeEncrypt($value);
+    }
+
+    public function getBankAccAttribute($value)
+    {
+        return $this->safeDecrypt($value);
+    }
+
+    public function setBankAccAttribute($value)
+    {
+        $this->attributes['bank_acc'] = $this->safeEncrypt($value);
+    }
+
+    public function getNpwpAttribute($value)
+    {
+        return $this->safeDecrypt($value);
+    }
+
+    public function setNpwpAttribute($value)
+    {
+        $this->attributes['npwp'] = $this->safeEncrypt($value);
+    }
+
+    public function getCustomSalaryAttribute($value)
+    {
+        return $this->safeDecrypt($value);
+    }
+
+    public function setCustomSalaryAttribute($value)
+    {
+        $this->attributes['custom_salary'] = $this->safeEncrypt($value);
+    }
+
+    public function getCustomPositionAllwAttribute($value)
+    {
+        return $this->safeDecrypt($value);
+    }
+
+    public function setCustomPositionAllwAttribute($value)
+    {
+        $this->attributes['custom_position_allw'] = $this->safeEncrypt($value);
+    }
+
+    public function getCustomTransportAllwAttribute($value)
+    {
+        return $this->safeDecrypt($value);
+    }
+
+    public function setCustomTransportAllwAttribute($value)
+    {
+        $this->attributes['custom_transport_allw'] = $this->safeEncrypt($value);
+    }
+
+    protected function safeDecrypt($value)
+    {
+        if (empty($value)) return $value;
+        try {
+            return \Illuminate\Support\Facades\Crypt::decryptString($value);
+        } catch (\Throwable $e) {
+            return $value;
+        }
+    }
+
+    protected function safeEncrypt($value)
+    {
+        if (empty($value)) return $value;
+        try {
+            return \Illuminate\Support\Facades\Crypt::encryptString($value);
+        } catch (\Throwable $e) {
+            return $value;
+        }
+    }
 
     protected static function booted()
     {
