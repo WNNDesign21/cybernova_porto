@@ -82,57 +82,52 @@
         .member-card:nth-child(2) .card-float-wrap { animation: floatA 6.4s ease-in-out infinite 0.6s; }
         .member-card:nth-child(3) .card-float-wrap { animation: floatC 5.2s ease-in-out infinite 1.2s; }
 
-        /* Photo card (rectangular, rounded) */
+        /* Photo cutout — no border, no box, pure PNG */
         .member-photo-card {
-            border-radius: 24px;
-            overflow: hidden;
             position: relative;
-            box-shadow: 0 24px 60px -12px rgba(15,23,42,0.22), 0 0 0 1px rgba(255,255,255,0.7);
-            transition: box-shadow 0.5s ease, transform 0.5s cubic-bezier(0.16,1,0.3,1);
+            transition: transform 0.5s cubic-bezier(0.16,1,0.3,1);
         }
         .member-card:hover .member-photo-card {
-            box-shadow: 0 32px 80px -12px rgba(15,23,42,0.30), 0 0 0 1px rgba(255,255,255,0.9);
-            transform: scale(1.03);
+            transform: scale(1.04);
         }
 
         .member-photo-card img {
-            width: 100%; height: 100%; object-fit: cover; display: block;
+            width: 100%; height: 100%; object-fit: contain; display: block;
             transition: transform 0.6s cubic-bezier(0.16,1,0.3,1);
+            /* drop-shadow replaces box-shadow for PNG cutout */
+            filter: drop-shadow(0 20px 40px rgba(15,23,42,0.18));
         }
-        .member-card:hover .member-photo-card img { transform: scale(1.06); }
-
-        /* Gradient overlay */
-        .photo-overlay {
-            position: absolute; inset: 0;
-            background: linear-gradient(to top, rgba(15,23,42,0.72) 0%, rgba(15,23,42,0.15) 45%, transparent 100%);
-            pointer-events: none;
-            transition: opacity 0.4s ease;
+        .member-card:hover .member-photo-card img {
+            filter: drop-shadow(0 28px 52px rgba(15,23,42,0.28));
         }
 
-        /* Name inside photo */
+        /* No overlay needed — photo is transparent PNG */
+        .photo-overlay { display: none; }
+
+        /* Name below photo, not inside */
         .photo-name {
-            position: absolute; bottom: 0; left: 0; right: 0;
-            padding: 18px 16px 14px; pointer-events: none; z-index: 2;
+            text-align: center;
+            padding: 12px 8px 0;
+            pointer-events: none;
         }
 
-        /* Aura glow */
+        /* Aura glow — radial drop behind the cutout */
         .card-aura {
-            position: absolute; inset: -16px; border-radius: 40px;
-            opacity: 0; filter: blur(28px); z-index: -1;
+            position: absolute; inset: -20px; border-radius: 50%;
+            opacity: 0; filter: blur(35px); z-index: -1;
             transition: opacity 0.5s ease;
             pointer-events: none;
         }
-        .member-card:hover .card-aura { opacity: 0.6; }
-        .member-card.is-selected .card-aura { opacity: 0.85; }
+        .member-card:hover .card-aura { opacity: 0.5; }
+        .member-card.is-selected .card-aura { opacity: 0.75; }
 
-        /* Featured/Founder badge */
+        /* Founder badge — subtle, above name */
         .founder-badge {
-            position: absolute; top: 12px; left: 12px; z-index: 5;
-            padding: 4px 10px; border-radius: 20px;
-            font-size: 9px; font-weight: 900; letter-spacing: 0.08em; text-transform: uppercase;
-            background: rgba(15,23,42,0.65); backdrop-filter: blur(8px);
-            border: 1px solid rgba(255,255,255,0.2); color: white;
-            display: flex; align-items: center; gap: 4px;
+            display: inline-flex; align-items: center; gap: 4px;
+            padding: 3px 9px; border-radius: 20px; margin-bottom: 4px;
+            font-size: 8.5px; font-weight: 900; letter-spacing: 0.08em; text-transform: uppercase;
+            background: rgba(37,99,235,0.12);
+            border: 1px solid rgba(37,99,235,0.22); color: #1d4ed8;
         }
 
         /* DIM non-selected */
@@ -183,20 +178,13 @@
         }
 
         #focus-photo-card {
-            border-radius: 28px; overflow: hidden;
-            position: relative; width: 100%; aspect-ratio: 3/4;
-            box-shadow: 0 32px 80px -16px rgba(15,23,42,0.28), 0 0 0 1px rgba(255,255,255,0.8);
+            position: relative; width: 100%;
             transform-style: preserve-3d;
             transition: transform 0.12s ease-out;
         }
         #focus-photo-card img {
-            width: 100%; height: 100%; object-fit: cover; display: block;
-        }
-        #focus-photo-card::after {
-            content: '';
-            position: absolute; inset: 0;
-            background: linear-gradient(to top, rgba(15,23,42,0.60) 0%, transparent 55%);
-            pointer-events: none;
+            width: 100%; height: auto; object-fit: contain; display: block;
+            filter: drop-shadow(0 28px 56px rgba(15,23,42,0.20));
         }
 
         #focus-aura {
@@ -206,12 +194,12 @@
         }
 
         #focus-active-badge {
-            position: absolute; bottom: 14px; left: 12px; right: 12px; z-index: 10;
-            display: flex; align-items: center; gap: 7px;
-            background: rgba(15,23,42,0.72);
-            backdrop-filter: blur(12px);
-            border: 1px solid rgba(255,255,255,0.16);
-            border-radius: 16px; padding: 8px 13px;
+            display: inline-flex; align-items: center; gap: 7px; margin-top: 14px;
+            background: rgba(15,23,42,0.08);
+            backdrop-filter: blur(8px);
+            border: 1px solid rgba(15,23,42,0.10);
+            border-radius: 16px; padding: 7px 13px;
+            width: fit-content;
         }
 
         /* Detail col */
@@ -480,17 +468,16 @@
 
                 <div class="card-aura" style="background:${identity.aura};"></div>
 
-                <div class="card-float-wrap">
+                <div class="card-float-wrap flex flex-col items-center">
                     <div class="member-photo-card" style="width:${w}px;height:${h}px;">
-                        ${isFounder ? `<div class="founder-badge"><span>👑</span><span>Founder</span></div>` : ''}
                         <img src="${photo}" alt="${m.name}"
                             onerror="this.src='https://ui-avatars.com/api/?name=${encodeURIComponent(m.name)}&size=500&background=1e40af&color=fff'"
                             loading="lazy">
-                        <div class="photo-overlay"></div>
-                        <div class="photo-name">
-                            <p class="text-white font-black text-sm leading-tight drop-shadow-sm">${m.name}</p>
-                            <p class="text-white/65 text-[9px] font-bold tracking-wide mt-0.5 uppercase">${identity.icon} ${identity.roleShort}</p>
-                        </div>
+                    </div>
+                    <div class="photo-name flex flex-col items-center">
+                        ${isFounder ? `<div class="founder-badge"><span>👑</span><span>Founder</span></div>` : ''}
+                        <p class="text-slate-900 font-extrabold text-sm leading-tight text-center">${m.name}</p>
+                        <p class="text-slate-500 text-[10px] font-bold tracking-wide mt-0.5 uppercase text-center">${identity.icon} ${identity.roleShort}</p>
                     </div>
                 </div>
 
