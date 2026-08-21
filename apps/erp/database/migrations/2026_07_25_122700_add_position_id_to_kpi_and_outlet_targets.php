@@ -17,8 +17,10 @@ return new class extends Migration
             $table->foreign('scope_position_id')->references('id')->on('positions')->nullOnDelete();
         });
 
-        // Ubah enum scope_type untuk memasukkan 'position' lewat DB statement
-        \Illuminate\Support\Facades\DB::statement("ALTER TABLE kpi_product_targets MODIFY COLUMN scope_type ENUM('global', 'outlet', 'employee', 'position') DEFAULT 'global'");
+        // Ubah enum scope_type untuk memasukkan 'position' lewat DB statement jika MySQL
+        if (\Illuminate\Support\Facades\DB::getDriverName() === 'mysql') {
+            \Illuminate\Support\Facades\DB::statement("ALTER TABLE kpi_product_targets MODIFY COLUMN scope_type ENUM('global', 'outlet', 'employee', 'position') DEFAULT 'global'");
+        }
 
         // 2. Tambahkan position_id pada outlet_product_targets
         Schema::table('outlet_product_targets', function (Blueprint $table) {

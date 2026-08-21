@@ -10,13 +10,15 @@ return new class extends Migration
     public function up(): void
     {
         if (Schema::hasTable('kpi_results')) {
-            // 1. Eksekusi RAW ALTER TABLE untuk menjamin metric_id menjadi NULLABLE (tanpa Doctrine DBAL)
-            if (Schema::hasColumn('kpi_results', 'metric_id')) {
+            // 1. Eksekusi RAW ALTER TABLE untuk menjamin metric_id menjadi NULLABLE jika di MySQL
+            if (Schema::hasColumn('kpi_results', 'metric_id') && DB::getDriverName() === 'mysql') {
                 try {
                     DB::statement("ALTER TABLE `kpi_results` MODIFY `metric_id` BIGINT UNSIGNED NULL;");
                 } catch (\Throwable $e) {
                     // Fallback jika tipe data metric_id di DB produksi sedikit berbeda
-                    DB::statement("ALTER TABLE `kpi_results` CHANGE `metric_id` `metric_id` BIGINT UNSIGNED NULL;");
+                    try {
+                        DB::statement("ALTER TABLE `kpi_results` CHANGE `metric_id` `metric_id` BIGINT UNSIGNED NULL;");
+                    } catch (\Throwable $ex) {}
                 }
             }
 
