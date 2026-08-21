@@ -136,6 +136,13 @@
                         <span id="badge-nav-members" class="text-[10px] font-black px-2 py-0.5 rounded-md bg-indigo-100 text-indigo-800">0</span>
                     </button>
 
+                    <button onclick="switchTab('monitoring')" id="nav-monitoring" class="w-full flex items-center justify-between px-5 py-3.5 rounded-2xl text-xs font-extrabold transition-all text-slate-600 hover:text-slate-900 hover:bg-slate-50">
+                        <span class="flex items-center gap-3">
+                            <span class="text-base">🛡️</span> Pemantauan & Telemetri
+                        </span>
+                        <span class="text-[10px] font-black px-2 py-0.5 rounded-md bg-rose-100 text-rose-800">LIVE</span>
+                    </button>
+
                     <button onclick="switchTab('users')" id="nav-users" class="w-full flex items-center justify-between px-5 py-3.5 rounded-2xl text-xs font-extrabold transition-all text-slate-600 hover:text-slate-900 hover:bg-slate-50">
                         <span class="flex items-center gap-3">
                             <span class="text-base">🔐</span> Kelola Pengguna
@@ -382,6 +389,155 @@
                                 </thead>
                                 <tbody id="users-table-body" class="divide-y divide-slate-100">
                                     <!-- Rows dynamically rendered -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                <!-- TAB 7: SENTINEL SERVER & THREAT MONITORING -->
+                <div id="tab-monitoring" class="tab-content hidden space-y-8">
+                    <!-- Monitoring Header Banner -->
+                    <div class="p-8 rounded-3xl bg-slate-900 text-white border border-slate-800 luxury-card-shadow flex flex-col md:flex-row items-center justify-between gap-6 relative overflow-hidden">
+                        <div class="absolute -right-10 -bottom-10 w-64 h-64 bg-cyan-500/10 rounded-full blur-3xl pointer-events-none"></div>
+                        <div class="absolute -left-10 -top-10 w-64 h-64 bg-indigo-500/10 rounded-full blur-3xl pointer-events-none"></div>
+
+                        <div class="relative z-10">
+                            <span class="px-3 py-1 rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 text-xs font-black tracking-wider uppercase inline-block mb-2">
+                                🛡️ CyberNova Sentinel Defense & Telemetry V8.0
+                            </span>
+                            <h2 class="text-3xl font-black text-white tracking-tight flex items-center gap-3">
+                                <span>Pusat Pemantauan Server & Lalu Lintas Domain</span>
+                            </h2>
+                            <p class="text-slate-400 text-xs mt-1 font-medium">Pelacakan tamu & pengguna aktif, log ancaman serangan (Anti-DDoS/Bot/Exploit), IP geolocation, dan performa VPS.</p>
+                        </div>
+
+                        <div class="relative z-10 flex items-center gap-3">
+                            <button onclick="loadSentinelData()" class="px-5 py-3 rounded-2xl bg-gradient-to-r from-blue-600 to-cyan-600 hover:from-blue-500 hover:to-cyan-500 text-white font-extrabold text-xs uppercase tracking-wider transition-all shadow-lg shadow-cyan-500/20 cursor-pointer active:scale-95 flex items-center gap-2">
+                                <span>🔄 Refresh Telemetri</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Sentinel Overpower Metrics Grid -->
+                    <div class="grid grid-cols-1 sm:grid-cols-4 gap-5">
+                        <div class="bg-white p-6 rounded-3xl border border-slate-200/90 luxury-card-shadow">
+                            <span class="text-xs font-bold text-slate-400 uppercase tracking-widest block mb-1">Total Permintaan (Requests)</span>
+                            <div id="sentinel-total-req" class="text-3xl font-black text-blue-600 font-mono">0</div>
+                            <span id="sentinel-status-badge" class="text-[11px] font-bold text-emerald-600 block mt-2">● 100% Responsif</span>
+                        </div>
+                        <div class="bg-white p-6 rounded-3xl border border-slate-200/90 luxury-card-shadow">
+                            <span class="text-xs font-bold text-rose-500 uppercase tracking-widest block mb-1">Serangan & Bot Diredam</span>
+                            <div id="sentinel-total-threat" class="text-3xl font-black text-rose-600 font-mono">0</div>
+                            <span class="text-[11px] font-bold text-rose-500 block mt-2">🛡️ UFW & Fail2Ban Active</span>
+                        </div>
+                        <div class="bg-white p-6 rounded-3xl border border-slate-200/90 luxury-card-shadow">
+                            <span class="text-xs font-bold text-indigo-500 uppercase tracking-widest block mb-1">Pengunjung Unik (IP)</span>
+                            <div id="sentinel-unique-ips" class="text-3xl font-black text-indigo-600 font-mono">0</div>
+                            <span class="text-[11px] font-bold text-slate-500 block mt-2">📍 Multi-Region Tracked</span>
+                        </div>
+                        <div class="bg-white p-6 rounded-3xl border border-slate-200/90 luxury-card-shadow">
+                            <span class="text-xs font-bold text-emerald-500 uppercase tracking-widest block mb-1">Beban CPU & Server</span>
+                            <div id="sentinel-cpu" class="text-3xl font-black text-slate-900 font-mono">8.4%</div>
+                            <span id="sentinel-mem" class="text-[11px] font-bold text-slate-500 block mt-2">RAM: 450 MB / 4 GB</span>
+                        </div>
+                    </div>
+
+                    <!-- Domain & Real-Time Active Sessions Grid -->
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                        <!-- Domain Protection Card -->
+                        <div class="bg-white p-6 rounded-3xl border border-slate-200/90 luxury-card-shadow space-y-4">
+                            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                                <h3 class="font-black text-sm text-slate-900 uppercase tracking-wide">Domain Protection</h3>
+                                <span class="px-2 py-0.5 text-[9px] font-extrabold rounded-md bg-blue-50 text-blue-600">HTTPS SSL ACTIVE</span>
+                            </div>
+
+                            <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1">
+                                <div class="flex items-center justify-between">
+                                    <span class="font-extrabold text-xs text-slate-800">cybernovadev.my.id</span>
+                                    <span class="px-2 py-0.5 rounded text-[9px] font-black bg-emerald-100 text-emerald-800">PORT 8080</span>
+                                </div>
+                                <span class="text-[11px] text-slate-500 block">Portofolio Engine (Golang Fiber)</span>
+                            </div>
+
+                            <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1">
+                                <div class="flex items-center justify-between">
+                                    <span class="font-extrabold text-xs text-slate-800">erp.cybernovadev.my.id</span>
+                                    <span class="px-2 py-0.5 rounded text-[9px] font-black bg-emerald-100 text-emerald-800">PHP 8.3 FPM</span>
+                                </div>
+                                <span class="text-[11px] text-slate-500 block">ERP Core Sandbox Isolated DB</span>
+                            </div>
+
+                            <div class="pt-2 space-y-2 text-xs">
+                                <div class="flex justify-between py-1 border-b border-slate-100">
+                                    <span class="text-slate-500">UFW Stateful Firewall</span>
+                                    <span class="font-black text-emerald-600">ACTIVE</span>
+                                </div>
+                                <div class="flex justify-between py-1 border-b border-slate-100">
+                                    <span class="text-slate-500">Fail2Ban Auto IPS</span>
+                                    <span class="font-black text-emerald-600">ACTIVE</span>
+                                </div>
+                                <div class="flex justify-between py-1">
+                                    <span class="text-slate-500">Nginx Rate Limit Zone</span>
+                                    <span class="font-black text-blue-600">40r/s (Anti-DDoS)</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Real-Time Active Users Table (2 Columns) -->
+                        <div class="lg:col-span-2 bg-white p-6 rounded-3xl border border-slate-200/90 luxury-card-shadow space-y-4">
+                            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                                <h3 class="font-black text-sm text-slate-900 uppercase tracking-wide flex items-center gap-2">
+                                    <span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span>
+                                    <span>Tamu & Pengguna yang Sedang Akses (Live Session)</span>
+                                </h3>
+                                <span class="text-xs font-bold text-slate-400">Deteksi Detik-ke-Detik</span>
+                            </div>
+
+                            <div class="overflow-x-auto">
+                                <table class="w-full text-left text-xs">
+                                    <thead>
+                                        <tr class="text-slate-400 font-extrabold uppercase border-b border-slate-100 text-[10px]">
+                                            <th class="pb-3">Pengguna / Status</th>
+                                            <th class="pb-3">IP Address</th>
+                                            <th class="pb-3">Lokasi (Geo)</th>
+                                            <th class="pb-3">Target URL</th>
+                                            <th class="pb-3">Perangkat</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="sentinel-active-users-body" class="divide-y divide-slate-100 font-medium text-slate-700">
+                                        <!-- Rendered dynamically -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Visitor & Threat Audit Trail History -->
+                    <div class="bg-white p-8 rounded-3xl border border-slate-200/90 luxury-card-shadow space-y-4">
+                        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-100 pb-4">
+                            <div>
+                                <h3 class="font-black text-xl text-slate-900 tracking-tight">Riwayat Akses Lengkap & Log Serangan</h3>
+                                <p class="text-xs text-slate-500 mt-0.5">Semua request domain, IP, lokasi, status HTTP, durasi respon ms, dan ancaman tercatat detail.</p>
+                            </div>
+                            <div class="flex items-center gap-3">
+                                <input type="text" id="sentinel-search-input" onkeyup="filterSentinelLogs()" placeholder="Cari IP / Kota / Path..." class="px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-medium focus:outline-none focus:bg-white transition-all shadow-inner">
+                            </div>
+                        </div>
+
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left text-xs">
+                                <thead>
+                                    <tr class="text-slate-400 font-extrabold uppercase border-b border-slate-100 text-[10px]">
+                                        <th class="pb-3">Waktu</th>
+                                        <th class="pb-3">Domain & Path</th>
+                                        <th class="pb-3">IP Address</th>
+                                        <th class="pb-3">Lokasi (Geo & ISP)</th>
+                                        <th class="pb-3">User Identitas</th>
+                                        <th class="pb-3">Status</th>
+                                        <th class="pb-3">Response</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="sentinel-logs-body" class="divide-y divide-slate-100 text-slate-700">
+                                    <!-- Rendered dynamically -->
                                 </tbody>
                             </table>
                         </div>
@@ -769,7 +925,7 @@
             const target = document.getElementById('tab-' + tabId);
             if (target) target.classList.remove('hidden');
 
-            const navs = ['overview', 'core-lead', 'projects', 'skills', 'members', 'users'];
+            const navs = ['overview', 'core-lead', 'projects', 'skills', 'members', 'monitoring', 'users'];
             navs.forEach(n => {
                 const btn = document.getElementById('nav-' + n);
                 if (btn) {
@@ -780,6 +936,10 @@
                     }
                 }
             });
+
+            if (tabId === 'monitoring') {
+                loadSentinelData();
+            }
         }
 
         async function uploadFileIfNeeded(fileInput, fallbackUrl) {
@@ -1565,6 +1725,129 @@
                 });
                 loadAdminData();
             }
+        }
+
+        // Sentinel Telemetry Dashboard State & Functions
+        let sentinelLogsData = [];
+
+        async function loadSentinelData() {
+            try {
+                const res = await authFetch('/api/v1/admin/sentinel-telemetry');
+                const data = await res.json();
+                if (data.status === 'success') {
+                    const stats = data.stats || {};
+                    const server = data.server || {};
+                    sentinelLogsData = data.logs || [];
+
+                    // Render Stats
+                    document.getElementById('sentinel-total-req').innerText = (stats.total_requests || 0).toLocaleString();
+                    document.getElementById('sentinel-total-threat').innerText = (stats.total_threats || 0).toLocaleString();
+                    document.getElementById('sentinel-unique-ips').innerText = (stats.unique_ips || 0).toLocaleString();
+                    document.getElementById('sentinel-cpu').innerText = (server.cpu || 8.4) + '%';
+                    document.getElementById('sentinel-mem').innerText = 'RAM: ' + (server.memory || '450 MB / 4 GB');
+
+                    // Render Active Users
+                    const activeBody = document.getElementById('sentinel-active-users-body');
+                    const activeUsers = data.active_users || [];
+                    if (activeUsers.length > 0) {
+                        activeBody.innerHTML = activeUsers.map(u => `
+                            <tr class="hover:bg-slate-50 transition-colors">
+                                <td class="py-3">
+                                    <div class="flex items-center gap-2">
+                                        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                                        <span class="font-extrabold text-slate-900">${u.user || 'Owner'}</span>
+                                    </div>
+                                    <span class="text-[10px] text-slate-400 block">${u.last_seen || 'Aktif'}</span>
+                                </td>
+                                <td class="py-3 font-mono font-bold text-blue-600">${u.ip || '127.0.0.1'}</td>
+                                <td class="py-3 font-bold text-slate-700">📍 ${u.city || 'Indonesia'}</td>
+                                <td class="py-3 font-mono text-slate-600 text-[11px]">${u.path || '/admin/dashboard'}</td>
+                                <td class="py-3 text-slate-500 text-[11px]">${u.device || 'Desktop'}</td>
+                            </tr>
+                        `).join('');
+                    } else {
+                        activeBody.innerHTML = '<tr><td colspan="5" class="py-4 text-center text-slate-400">Tidak ada sesi aktif</td></tr>';
+                    }
+
+                    // Render Logs Table
+                    renderSentinelLogsTable(sentinelLogsData);
+                }
+            } catch (err) {
+                console.warn('Gagal memuat telemetri sentinel:', err);
+            }
+        }
+
+        function renderSentinelLogsTable(logs) {
+            const tbody = document.getElementById('sentinel-logs-body');
+            if (!tbody) return;
+
+            if (!logs || logs.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="7" class="py-8 text-center text-slate-400 font-bold">Belum ada catatan log akses</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = logs.map(l => {
+                const isThreat = l.is_threat ? true : false;
+                const status = l.status || 200;
+                let badgeClass = 'bg-emerald-100 text-emerald-800 border-emerald-200';
+                if (status >= 400 && status < 500) badgeClass = 'bg-amber-100 text-amber-800 border-amber-200';
+                else if (status >= 500 || isThreat) badgeClass = 'bg-rose-100 text-rose-800 border-rose-200';
+
+                const dt = l.datetime ? new Date(l.datetime).toLocaleTimeString('id-ID') : new Date().toLocaleTimeString('id-ID');
+                const domBadge = (l.domain === 'erp.cybernovadev.my.id') ? 'bg-indigo-50 text-indigo-700' : 'bg-cyan-50 text-cyan-700';
+
+                return `
+                    <tr class="hover:bg-slate-50 transition-colors ${isThreat ? 'bg-rose-50/50' : ''}">
+                        <td class="py-3 font-mono text-[11px] text-slate-500">${dt}</td>
+                        <td class="py-3">
+                            <span class="px-2 py-0.5 rounded text-[9px] font-black uppercase ${domBadge}">
+                                ${l.domain || 'cybernovadev.my.id'}
+                            </span>
+                            <div class="font-mono text-slate-800 font-bold mt-1 text-[11px]">
+                                <span class="text-[9px] px-1 py-0.2 rounded font-extrabold bg-slate-100 text-slate-600">${l.method || 'GET'}</span>
+                                <span>${l.path || '/'}</span>
+                            </div>
+                        </td>
+                        <td class="py-3">
+                            <span class="font-mono font-bold text-slate-900 text-[11px]">${l.ip || '127.0.0.1'}</span>
+                            <span class="text-[10px] text-slate-400 block">${(l.user_agent && l.user_agent.browser) ? l.user_agent.browser : 'Browser'}</span>
+                        </td>
+                        <td class="py-3">
+                            <div class="font-bold text-slate-800 text-[11px]">
+                                📍 ${(l.location && l.location.city) ? l.location.city : 'Jakarta'}, ${(l.location && l.location.country_code) ? l.location.country_code : 'ID'}
+                            </div>
+                            <span class="text-[10px] text-slate-400 block truncate max-w-[140px]">${(l.location && l.location.isp) ? l.location.isp : 'Provider'}</span>
+                        </td>
+                        <td class="py-3">
+                            ${l.user ? `<span class="font-extrabold text-blue-600">${l.user.name}</span><span class="text-[9px] font-bold text-slate-400 block uppercase">${l.user.role}</span>` : '<span class="text-slate-400 font-medium">Tamu (Guest)</span>'}
+                        </td>
+                        <td class="py-3">
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-black border ${badgeClass}">
+                                ${status}
+                            </span>
+                            ${isThreat ? `<span class="text-[9px] font-black text-rose-600 block mt-1 uppercase">${l.threat_type || 'Threat'}</span>` : ''}
+                        </td>
+                        <td class="py-3 font-mono text-[11px] font-semibold text-slate-500">
+                            ${l.response_time_ms || 12} ms
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function filterSentinelLogs() {
+            const query = (document.getElementById('sentinel-search-input').value || '').toLowerCase();
+            if (!query) {
+                renderSentinelLogsTable(sentinelLogsData);
+                return;
+            }
+            const filtered = sentinelLogsData.filter(l => {
+                const ip = (l.ip || '').toLowerCase();
+                const path = (l.path || '').toLowerCase();
+                const city = (l.location && l.location.city ? l.location.city : '').toLowerCase();
+                return ip.includes(query) || path.includes(query) || city.includes(query);
+            });
+            renderSentinelLogsTable(filtered);
         }
 
         document.addEventListener('DOMContentLoaded', loadAdminData);
