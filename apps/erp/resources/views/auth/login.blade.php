@@ -1,9 +1,11 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="h-full bg-slate-50">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Login - CyberNova Dev Core V7.0</title>
+    <link rel="icon" type="image/svg+xml" href="/cybernova-icon.svg">
+    <link rel="shortcut icon" href="/cybernova-icon.svg">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     <style>
         body { font-family: 'Instrument Sans', sans-serif; }

@@ -1,9 +1,12 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="id" class="h-full bg-slate-50">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>@yield('title', 'CyberNova Dev Core V7.0') - CyberNova Dev</title>
+    
+    <link rel="icon" type="image/svg+xml" href="/cybernova-icon.svg">
+    <link rel="shortcut icon" href="/cybernova-icon.svg">
     
     <!-- Google Fonts (Client Side) -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -68,7 +71,7 @@
          x-cloak>
         <div class="flex items-center justify-between mb-8">
             <div class="flex items-center gap-3">
-                <img src="/MitraSuburbg.png" alt="CyberNova Dev Logo" class="h-10 w-auto object-contain">
+                <img src="/cybernova-icon.svg" alt="CyberNova Dev Logo" class="h-10 w-10 object-contain drop-shadow-md">
                 <div class="flex flex-col">
                     <span class="font-black text-sm text-slate-900 tracking-tight leading-none">CyberNova Dev</span>
                     <span class="text-[9px] font-extrabold text-blue-600 tracking-widest uppercase mt-1">CORE SYSTEM</span>
@@ -116,7 +119,7 @@
     <!-- Desktop Sidebar -->
     <aside class="hidden lg:flex lg:flex-col lg:fixed lg:inset-y-0 lg:z-40 lg:w-72 lg:bg-white lg:p-6 lg:border-r lg:border-slate-100 lg:shadow-md lg:shadow-slate-100/40">
         <div class="flex items-center gap-3 mb-8">
-            <img src="/MitraSuburbg.png" alt="CyberNova Dev Logo" class="h-10 w-auto object-contain">
+            <img src="/cybernova-icon.svg" alt="CyberNova Dev Logo" class="h-10 w-10 object-contain drop-shadow-md">
             <div class="flex flex-col">
                 <span class="font-black text-sm text-slate-900 tracking-tight leading-none">CyberNova Dev</span>
                 <span class="text-[9px] font-extrabold text-blue-600 tracking-widest uppercase mt-1">CORE SYSTEM</span>

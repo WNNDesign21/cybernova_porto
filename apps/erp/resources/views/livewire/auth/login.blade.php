@@ -7,8 +7,8 @@
         
         <!-- Header Logo -->
         <div class="text-center mb-8">
-            <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-to-tr from-blue-600 to-indigo-600 text-white font-black text-2xl shadow-lg shadow-blue-500/25 mb-4 tracking-tighter">
-                CN
+            <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-slate-900 p-2 border border-slate-700/50 shadow-xl shadow-blue-500/20 mb-4 transform hover:scale-105 transition-all">
+                <img src="/cybernova-icon.svg" alt="CyberNova Logo" class="w-full h-full object-contain">
             </div>
             <h2 class="text-2xl font-black text-slate-900 tracking-tight">CyberNova Dev</h2>
             <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-50 border border-blue-100/80 text-[10px] font-black text-blue-600 tracking-wider uppercase mt-2">
