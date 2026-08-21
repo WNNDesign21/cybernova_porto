@@ -169,6 +169,37 @@
         window.addEventListener('DOMContentLoaded', initGlobalMobileNav);
     }
 
+    // Real-Time Sentinel Visitor Heartbeat & Telemetry Beacon
+    function sendSentinelPing() {
+        try {
+            const beaconData = {
+                path: window.location.pathname,
+                referrer: document.referrer || '',
+                title: document.title || '',
+                width: window.innerWidth,
+                height: window.innerHeight
+            };
+            
+            if (navigator.sendBeacon) {
+                const blob = new Blob([JSON.stringify(beaconData)], { type: 'application/json' });
+                navigator.sendBeacon('/api/v1/sentinel-ping', blob);
+            } else {
+                fetch('/api/v1/sentinel-ping', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(beaconData),
+                    keepalive: true
+                }).catch(() => {});
+            }
+        } catch(e) {}
+    }
+
+    // Trigger on immediate page load
+    sendSentinelPing();
+
+    // Trigger heartbeat periodic ping while user is on page
+    setInterval(sendSentinelPing, 10000);
+
     // Handle browser Back/Forward cache (bfcache)
     window.addEventListener('pageshow', (event) => {
         if (event.persisted) {
@@ -176,6 +207,7 @@
             curtain.classList.remove('exiting');
             progressBar.style.opacity = '0';
             progressBar.style.width = '0%';
+            sendSentinelPing();
         }
     });
 })();

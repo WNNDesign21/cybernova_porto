@@ -49,6 +49,12 @@ func SetupRoutes(app *fiber.App) {
 		return c.SendFile("./public/pages/admin/dashboard.html")
 	})
 
+	// Public Sentinel Real-time Visitor Telemetry Beacon
+	app.Post("/api/v1/sentinel-ping", handlers.SentinelPing)
+	app.Get("/api/v1/sentinel-ping", handlers.SentinelPing)
+	app.Post("/sentinel-ping", handlers.SentinelPing)
+	app.Get("/sentinel-ping", handlers.SentinelPing)
+
 	// API Group
 	api := app.Group("/api/v1")
 
