@@ -1,0 +1,1 @@
+<livewire:owner.security-monitoring />

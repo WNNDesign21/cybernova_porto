@@ -150,6 +150,10 @@ class User extends Authenticatable
             return true;
         }
 
+        if ($menuKey === 'security_monitoring') {
+            return $this->isOwner() || strtolower($this->role ?? '') === 'dep direktur' || strtolower($this->role ?? '') === 'direktur';
+        }
+
         // Auto-Permission Matrix untuk Persetujuan & Manajemen Cuti berbasis PageAccessConfig
         if (in_array($menuKey, ['manager_leave_approve', 'mgmt_leave_overview', 'mgmt_leave_settings'], true)) {
             $config = \App\Services\PageAccessService::getMatchingConfig($this, 'owner_leave');

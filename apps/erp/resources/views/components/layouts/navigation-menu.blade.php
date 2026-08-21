@@ -11,6 +11,7 @@
             'label' => 'Overview',
             'icon' => 'compass',
             'items' => [
+                ['key' => 'security_monitoring', 'label' => '🛡️ Pusat Pemantauan Server', 'icon' => 'activity', 'url' => '/owner/security-monitoring'],
                 ['key' => 'performance_outlet', 'label' => 'Performance Outlet', 'icon' => 'layout-dashboard', 'url' => '/dashboard'],
                 ['key' => 'performance_sales', 'label' => 'Performance Sales', 'icon' => 'users-round', 'url' => '/owner/performance-sales'],
                 ['key' => 'performance_product', 'label' => 'Performance Product', 'icon' => 'package', 'url' => '/owner/performance-product'],

@@ -37,6 +37,7 @@ Route::middleware(['auth', 'system.access'])->group(function () {
     })->name('dashboard');
 
     Route::get('/profile', fn() => view('profile'))->name('profile');
+    Route::get('/owner/security-monitoring', fn() => view('owner.security_monitoring'))->name('owner.security-monitoring');
 
     // Owner Modules
     Route::get('/owner/finance', fn() => view('owner.finance'))->name('owner.finance');
