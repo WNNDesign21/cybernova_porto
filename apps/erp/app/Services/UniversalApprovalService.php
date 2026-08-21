@@ -904,28 +904,32 @@ class UniversalApprovalService
      */
     public static function getPendingCountForUser(User $user, ?string $module = null): int
     {
-        $posId = $user->employee?->position_id;
+        try {
+            $posId = $user->employee?->position_id;
 
-        return ApprovalLog::where('status', 'pending')
-            ->where(function ($q) use ($user, $posId) {
-                // 1. Direct step approver
-                $q->where('approver_user_id', $user->id);
-                if ($posId) {
-                    $q->orWhere('approver_position_id', $posId);
-                }
-
-                // 2. Step-Level Delegations (Per-step)
-                $q->orWhereHas('step', function ($stQ) use ($user, $posId) {
-                    $stQ->where('delegate_user_id', $user->id);
+            return ApprovalLog::where('status', 'pending')
+                ->where(function ($q) use ($user, $posId) {
+                    // 1. Direct step approver
+                    $q->where('approver_user_id', $user->id);
                     if ($posId) {
-                        $stQ->orWhere('delegate_position_id', $posId);
+                        $q->orWhere('approver_position_id', $posId);
                     }
-                });
-            })
-            ->when($module, function ($q) use ($module) {
-                $q->whereHas('flow', fn($f) => $f->where('module', $module));
-            })
-            ->count();
+
+                    // 2. Step-Level Delegations (Per-step)
+                    $q->orWhereHas('step', function ($stQ) use ($user, $posId) {
+                        $stQ->where('delegate_user_id', $user->id);
+                        if ($posId) {
+                            $stQ->orWhere('delegate_position_id', $posId);
+                        }
+                    });
+                })
+                ->when($module, function ($q) use ($module) {
+                    $q->whereHas('flow', fn($f) => $f->where('module', $module));
+                })
+                ->count();
+        } catch (\Throwable $e) {
+            return 0;
+        }
     }
 
     /**
