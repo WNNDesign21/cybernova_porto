@@ -49,12 +49,12 @@
         ══════════════════════════════ */
         #gallery-scene {
             display: flex; align-items: flex-end; justify-content: center;
-            padding: 20px 0 40px; width: 100%;
+            padding: 20px 0 30px; width: 100%;
             position: relative;
         }
 
-        /* Overlap: negative margin agar tumpang tindih ~15% */
-        .member-card:not(:first-child) { margin-left: -28px; }
+        /* Overlap: negative margin agar tumpang tindih natural */
+        .member-card:not(:first-child) { margin-left: -50px; }
         /* Side cards behind founder */
         .member-card:nth-child(1) { z-index: 2; }
         .member-card:nth-child(2) { z-index: 4; } /* founder center = highest */
@@ -82,59 +82,71 @@
         .member-card:nth-child(2) .card-float-wrap { animation: floatA 6.4s ease-in-out infinite 0.6s; }
         .member-card:nth-child(3) .card-float-wrap { animation: floatC 5.2s ease-in-out infinite 1.2s; }
 
-        /* Photo cutout — no border, no box, pure PNG */
+        /* Photo cutout container */
         .member-photo-card {
             position: relative;
+            display: flex; align-items: flex-end; justify-content: center;
             transition: transform 0.5s cubic-bezier(0.16,1,0.3,1);
         }
         .member-card:hover .member-photo-card {
-            transform: scale(1.04);
+            transform: scale(1.05) translateY(-6px);
         }
 
         .member-photo-card img {
-            width: 100%; height: 100%; object-fit: contain; display: block;
-            transition: transform 0.6s cubic-bezier(0.16,1,0.3,1);
-            /* drop-shadow replaces box-shadow for PNG cutout */
-            filter: drop-shadow(0 20px 40px rgba(15,23,42,0.18));
+            width: 100%; height: 100%; object-fit: contain; object-position: bottom center; display: block;
+            transition: transform 0.6s cubic-bezier(0.16,1,0.3,1), filter 0.4s ease;
+            filter: drop-shadow(0 25px 35px rgba(15,23,42,0.22));
         }
         .member-card:hover .member-photo-card img {
-            filter: drop-shadow(0 28px 52px rgba(15,23,42,0.28));
+            filter: drop-shadow(0 35px 48px rgba(15,23,42,0.32));
         }
 
-        /* No overlay needed — photo is transparent PNG */
-        .photo-overlay { display: none; }
-
-        /* Name below photo, not inside */
-        .photo-name {
+        /* Name overlay tepat di atas bagian bawah foto */
+        .photo-name-overlay {
+            position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%);
+            width: max-content; max-width: 90%;
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(16px) saturate(180%);
+            -webkit-backdrop-filter: blur(16px) saturate(180%);
+            border: 1px solid rgba(255, 255, 255, 0.95);
+            box-shadow: 0 12px 30px -6px rgba(15,23,42,0.15), inset 0 1px 1px rgba(255,255,255,0.9);
+            border-radius: 18px;
+            padding: 8px 14px;
             text-align: center;
-            padding: 12px 8px 0;
             pointer-events: none;
+            z-index: 5;
+            transition: transform 0.4s cubic-bezier(0.16,1,0.3,1), background 0.4s ease;
+        }
+        .member-card:hover .photo-name-overlay {
+            transform: translateX(-50%) translateY(-4px);
+            background: rgba(255, 255, 255, 0.95);
+            box-shadow: 0 16px 36px -6px rgba(15,23,42,0.22);
         }
 
         /* Aura glow — radial drop behind the cutout */
         .card-aura {
-            position: absolute; inset: -20px; border-radius: 50%;
-            opacity: 0; filter: blur(35px); z-index: -1;
+            position: absolute; inset: -30px; border-radius: 50%;
+            opacity: 0; filter: blur(40px); z-index: -1;
             transition: opacity 0.5s ease;
             pointer-events: none;
         }
-        .member-card:hover .card-aura { opacity: 0.5; }
-        .member-card.is-selected .card-aura { opacity: 0.75; }
+        .member-card:hover .card-aura { opacity: 0.65; }
+        .member-card.is-selected .card-aura { opacity: 0.9; }
 
-        /* Founder badge — subtle, above name */
+        /* Founder badge */
         .founder-badge {
-            display: inline-flex; align-items: center; gap: 4px;
-            padding: 3px 9px; border-radius: 20px; margin-bottom: 4px;
-            font-size: 8.5px; font-weight: 900; letter-spacing: 0.08em; text-transform: uppercase;
+            display: inline-flex; align-items: center; gap: 3px;
+            padding: 2px 7px; border-radius: 12px; margin-bottom: 2px;
+            font-size: 8px; font-weight: 900; letter-spacing: 0.08em; text-transform: uppercase;
             background: rgba(37,99,235,0.12);
-            border: 1px solid rgba(37,99,235,0.22); color: #1d4ed8;
+            border: 1px solid rgba(37,99,235,0.25); color: #1d4ed8;
         }
 
         /* DIM non-selected */
         #gallery-scene.has-selection .member-card:not(.is-selected) {
-            opacity: 0.13;
-            filter: blur(2.5px) saturate(0.2);
-            transform: scale(0.91) translateY(10px);
+            opacity: 0.12;
+            filter: blur(3px) saturate(0.2);
+            transform: scale(0.90) translateY(12px);
             pointer-events: none;
         }
         #gallery-scene.has-selection .member-card.is-selected { filter: none; }
@@ -169,7 +181,7 @@
 
         /* Photo col */
         #focus-photo-col {
-            flex-shrink: 0; width: 290px; position: relative;
+            flex-shrink: 0; width: 360px; position: relative;
             transform: translateX(-70px) scale(0.85); opacity: 0;
             transition: transform 0.75s cubic-bezier(0.16,1,0.3,1), opacity 0.55s ease;
         }
@@ -452,11 +464,11 @@
             const isFounder = m.is_admin || m.id === 1;
             const photo = m.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(m.name)}&size=500&background=1e40af&color=fff`;
 
-            // Sizes: founder bigger & taller
-            const w = isFounder ? 230 : 168;
-            const h = isFounder ? 320 : 235;
+            // Sizes: much larger, proportional cutout
+            const w = isFounder ? 320 : 250;
+            const h = isFounder ? 420 : 330;
             // Asymmetric vertical offset for scattered feel
-            const offsets = [28, 0, 18];
+            const offsets = [30, 0, 20];
             const mb = offsets[i] || 0;
 
             return `
@@ -468,16 +480,16 @@
 
                 <div class="card-aura" style="background:${identity.aura};"></div>
 
-                <div class="card-float-wrap flex flex-col items-center">
+                <div class="card-float-wrap">
                     <div class="member-photo-card" style="width:${w}px;height:${h}px;">
                         <img src="${photo}" alt="${m.name}"
-                            onerror="this.src='https://ui-avatars.com/api/?name=${encodeURIComponent(m.name)}&size=500&background=1e40af&color=fff'"
+                            onerror="this.src='https://ui-avatars.com/api/?name=${encodeURIComponent(m.name)}&size=600&background=1e40af&color=fff'"
                             loading="lazy">
-                    </div>
-                    <div class="photo-name flex flex-col items-center">
-                        ${isFounder ? `<div class="founder-badge"><span>👑</span><span>Founder</span></div>` : ''}
-                        <p class="text-slate-900 font-extrabold text-sm leading-tight text-center">${m.name}</p>
-                        <p class="text-slate-500 text-[10px] font-bold tracking-wide mt-0.5 uppercase text-center">${identity.icon} ${identity.roleShort}</p>
+                        <div class="photo-name-overlay flex flex-col items-center">
+                            ${isFounder ? `<div class="founder-badge"><span>👑</span><span>Founder</span></div>` : ''}
+                            <p class="text-slate-900 font-extrabold text-sm leading-tight whitespace-nowrap">${m.name}</p>
+                            <p class="text-slate-500 text-[10px] font-bold tracking-wider uppercase mt-0.5 whitespace-nowrap">${identity.icon} ${identity.roleShort}</p>
+                        </div>
                     </div>
                 </div>
 
