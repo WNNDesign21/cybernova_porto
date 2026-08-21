@@ -107,27 +107,27 @@
             filter: drop-shadow(0 35px 48px rgba(15,23,42,0.30));
         }
 
-        /* Name overlay 95% transparan dengan efek blur glass, turun lebih ke bawah (-14px) */
+        /* Name overlay 95% transparan dengan efek blur glass tebal & kontras tinggi */
         .photo-name-overlay {
             position: absolute; bottom: -14px; left: 50%; transform: translateX(-50%);
             width: max-content; max-width: 95%;
-            background: rgba(255, 255, 255, 0.05); /* 95% transparan */
-            backdrop-filter: blur(20px) saturate(190%);
-            -webkit-backdrop-filter: blur(20px) saturate(190%);
-            border: 1px solid rgba(255, 255, 255, 0.45);
-            box-shadow: 0 16px 36px -8px rgba(15,23,42,0.12), inset 0 1px 1px rgba(255,255,255,0.6);
+            background: rgba(15, 23, 42, 0.45); /* dark glass contrast agar selalu terbaca tajam */
+            backdrop-filter: blur(24px) saturate(200%);
+            -webkit-backdrop-filter: blur(24px) saturate(200%);
+            border: 1px solid rgba(255, 255, 255, 0.20);
+            box-shadow: 0 16px 36px -8px rgba(15,23,42,0.30), inset 0 1px 1px rgba(255,255,255,0.25);
             border-radius: 20px;
             padding: 8px 16px;
             text-align: center;
             pointer-events: none;
             z-index: 5;
-            transition: transform 0.4s cubic-bezier(0.16,1,0.3,1), background 0.4s ease, border-color 0.4s ease;
+            transition: transform 0.4s cubic-bezier(0.16,1,0.3,1), background 0.4s ease, border-color 0.4s ease, box-shadow 0.4s ease;
         }
         .member-card:hover .photo-name-overlay {
             transform: translateX(-50%) translateY(-4px);
-            background: rgba(255, 255, 255, 0.12);
-            border-color: rgba(255, 255, 255, 0.7);
-            box-shadow: 0 20px 40px -8px rgba(15,23,42,0.18);
+            background: rgba(15, 23, 42, 0.60);
+            border-color: rgba(255, 255, 255, 0.35);
+            box-shadow: 0 20px 45px -8px rgba(15,23,42,0.40);
         }
 
         /* Aura glow — radial drop behind the cutout */
@@ -420,25 +420,25 @@
     // ══════════════════════
     const ID = {
         1: {
-            aura:'rgba(37,99,235,0.5)', color:'#2563eb',
+            aura:'rgba(37,99,235,0.5)', color:'#60a5fa',
             bg:'radial-gradient(ellipse 80% 65% at 25% 25%, rgba(37,99,235,0.13) 0%, transparent 65%), radial-gradient(ellipse 60% 50% at 75% 75%, rgba(99,102,241,0.08) 0%, transparent 60%), #f8fafc',
-            bBg:'rgba(37,99,235,0.11)', bText:'#1d4ed8', bBorder:'rgba(37,99,235,0.22)',
+            bBg:'rgba(37,99,235,0.25)', bText:'#93c5fd', bBorder:'rgba(96,165,250,0.40)',
             icon:'👑', roleShort:'Founder & Lead Architect',
             tagline:'Lead System Architect · CyberNova Founder',
             stats:[{l:'Tahun Exp',v:'3+'},{l:'Sistem Dibangun',v:'12+'},{l:'Tech Stack',v:'15+'}],
         },
         2: {
-            aura:'rgba(5,150,105,0.5)', color:'#059669',
+            aura:'rgba(5,150,105,0.5)', color:'#34d399',
             bg:'radial-gradient(ellipse 80% 65% at 25% 25%, rgba(5,150,105,0.13) 0%, transparent 65%), radial-gradient(ellipse 60% 50% at 75% 75%, rgba(20,184,166,0.08) 0%, transparent 60%), #f8fafc',
-            bBg:'rgba(5,150,105,0.11)', bText:'#065f46', bBorder:'rgba(5,150,105,0.22)',
+            bBg:'rgba(5,150,105,0.25)', bText:'#6ee7b7', bBorder:'rgba(52,211,153,0.40)',
             icon:'🔧', roleShort:'Co-Founder & Fullstack Dev',
             tagline:'Co-Founder · Enterprise Software Engineer',
             stats:[{l:'Tahun Exp',v:'1.5+'},{l:'Proyek Live',v:'8+'},{l:'IoT Devices',v:'20+'}],
         },
         3: {
-            aura:'rgba(124,58,237,0.5)', color:'#7c3aed',
+            aura:'rgba(124,58,237,0.5)', color:'#c084fc',
             bg:'radial-gradient(ellipse 80% 65% at 25% 25%, rgba(124,58,237,0.13) 0%, transparent 65%), radial-gradient(ellipse 60% 50% at 75% 75%, rgba(139,92,246,0.08) 0%, transparent 60%), #f8fafc',
-            bBg:'rgba(124,58,237,0.11)', bText:'#5b21b6', bBorder:'rgba(124,58,237,0.22)',
+            bBg:'rgba(124,58,237,0.25)', bText:'#d8b4fe', bBorder:'rgba(192,132,252,0.40)',
             icon:'🎨', roleShort:'UI/UX Designer',
             tagline:'UI/UX Engineer · Frontend Architect',
             stats:[{l:'UI Screens',v:'80+'},{l:'Tech Stack',v:'12+'},{l:'Proyek',v:'10+'}],
@@ -492,10 +492,12 @@
                         <img src="${photo}" alt="${m.name}"
                             onerror="this.src='https://ui-avatars.com/api/?name=${encodeURIComponent(m.name)}&size=600&background=1e40af&color=fff'"
                             loading="lazy">
-                        <div class="photo-name-overlay flex flex-col items-center">
-                            ${isFounder ? `<div class="founder-badge"><span>👑</span><span>Founder</span></div>` : ''}
-                            <p class="text-slate-900 font-extrabold text-sm leading-tight whitespace-nowrap">${m.name}</p>
-                            <p class="text-slate-500 text-[10px] font-bold tracking-wider uppercase mt-0.5 whitespace-nowrap">${identity.icon} ${identity.roleShort}</p>
+                        <div class="photo-name-overlay flex flex-col items-center" style="border-color:${identity.bBorder};">
+                            ${isFounder ? `<div class="founder-badge" style="background:${identity.bBg};border-color:${identity.bBorder};color:${identity.bText};"><span>👑</span><span>Founder</span></div>` : ''}
+                            <p class="text-white font-black text-sm leading-tight whitespace-nowrap drop-shadow-md">${m.name}</p>
+                            <p class="text-[10px] font-bold tracking-wider uppercase mt-0.5 whitespace-nowrap flex items-center gap-1" style="color:${identity.color}; text-shadow: 0 1px 4px rgba(0,0,0,0.5);">
+                                <span>${identity.icon}</span><span>${identity.roleShort}</span>
+                            </p>
                         </div>
                     </div>
                 </div>
