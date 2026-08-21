@@ -272,18 +272,22 @@ Route::middleware(['auth', 'system.access'])->group(function () {
 });
 
 Route::get('/logout', function () {
-    // Bersihkan file database sandbox untuk sesi ini jika ada
     $sessionId = request()->session()->getId();
-    if ($sessionId) {
-        $userDbPath = storage_path('sandbox_db' . DIRECTORY_SEPARATOR . 'sandbox_' . md5($sessionId) . '.sqlite');
-        if (\Illuminate\Support\Facades\File::exists($userDbPath)) {
-            @unlink($userDbPath);
-        }
+    $userDbPath = $sessionId ? storage_path('sandbox_db' . DIRECTORY_SEPARATOR . 'sandbox_' . md5($sessionId) . '.sqlite') : null;
+
+    try {
+        Auth::logout();
+        request()->session()->invalidate();
+        request()->session()->regenerateToken();
+    } catch (\Throwable $e) {
+        // Fallback safe ignore
     }
 
-    Auth::logout();
-    request()->session()->invalidate();
-    request()->session()->regenerateToken();
+    // Bersihkan file database sandbox untuk sesi ini setelah auth session di-logout
+    if ($userDbPath && \Illuminate\Support\Facades\File::exists($userDbPath)) {
+        @unlink($userDbPath);
+    }
+
     return redirect()->route('login')->withHeaders([
         'Cache-Control' => 'no-cache, no-store, max-age=0, must-revalidate',
         'Pragma' => 'no-cache',

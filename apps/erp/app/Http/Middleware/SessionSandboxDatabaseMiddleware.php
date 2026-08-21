@@ -43,9 +43,12 @@ class SessionSandboxDatabaseMiddleware
             }
         }
 
+        // Pastikan target database valid untuk query
+        $activeDbPath = (File::exists($userDbPath) && File::size($userDbPath) > 0) ? $userDbPath : $masterDb;
+
         // Arahkan konfigurasi SQLite Laravel ke file database session ini
         Config::set('database.default', 'sqlite');
-        Config::set('database.connections.sqlite.database', $userDbPath);
+        Config::set('database.connections.sqlite.database', $activeDbPath);
         Config::set('database.connections.sqlite.foreign_key_constraints', false);
 
         // Reset database connection instance agar membaca file session yang baru
