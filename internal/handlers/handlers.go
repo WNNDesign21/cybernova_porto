@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"sort"
 	"strings"
 	"time"
 
@@ -578,89 +579,140 @@ func GetGithubActivity(c *fiber.Ctx) error {
 	}
 
 	var liveTimeline []fiber.Map
-	commitReq, _ := http.NewRequest("GET", "https://api.github.com/repos/WNNDesign21/MitraSuburCore/commits?per_page=8", nil)
-	commitReq.Header.Set("User-Agent", "CyberNova-Enterprise-App")
-	if token != "" {
-		commitReq.Header.Set("Authorization", "Bearer "+token)
+
+	// Privacy Preserving Abstract Architectural Categories for NDA Protection
+	privacyCategories := []struct {
+		Badge string
+		Title string
+		Desc  string
+	}{
+		{
+			Badge: "CORE REFACTOR",
+			Title: "Enterprise Core Architecture & System Logic Optimization",
+			Desc:  "Refactoring service contract, memory footprint reduction & routine concurrency alignment.",
+		},
+		{
+			Badge: "PERF TUNING",
+			Title: "Database Indexing & Query Latency Optimization",
+			Desc:  "Penerapan agregasi database-centric, sub-millisecond query execution & composite indexing.",
+		},
+		{
+			Badge: "SEC HARDENING",
+			Title: "Security Middleware & Access Token Gatekeeper",
+			Desc:  "Penguatan RBAC (Role-Based Access Control), payload validation & defensive error envelope.",
+		},
+		{
+			Badge: "API CONTRACT",
+			Title: "RESTful Payload Synchronization & Response Contract",
+			Desc:  "Sinkronisasi DTO payload, low-latency streaming endpoints & contract integrity guarantee.",
+		},
+		{
+			Badge: "INFRA PIPELINE",
+			Title: "Continuous Delivery & Automated Build Synchronization",
+			Desc:  "Deployment automation, atomic database migration & telemetry validation check.",
+		},
+		{
+			Badge: "UI/UX SYSTEM",
+			Title: "Frontend Architecture & Interactive Design System",
+			Desc:  "Modular component redesign, glassmorphism UI overhaul & micro-animation enhancement.",
+		},
 	}
 
-	commitResp, err := client.Do(commitReq)
-	if err == nil && commitResp.StatusCode == 200 {
+	// Multi-repo timeline: fetch commits dari semua repo aktif
+	type repoSource struct {
+		Endpoint string
+		Label    string
+		IsNDA    bool
+	}
+	repoSources := []repoSource{
+		{
+			Endpoint: "https://api.github.com/repos/WNNDesign21/MitraSuburCore/commits?per_page=5",
+			Label:    "🔒 MitraSuburCore (Private / Client NDA)",
+			IsNDA:    true,
+		},
+		{
+			Endpoint: "https://api.github.com/repos/WNNDesign21/cybernova_porto/commits?per_page=5",
+			Label:    "🌐 cybernova_porto (Portfolio Engine)",
+			IsNDA:    false,
+		},
+	}
+
+	type rawTimelineEntry struct {
+		Time   time.Time
+		SHA    string
+		Repo   string
+		Author string
+	}
+	var allRawEntries []rawTimelineEntry
+
+	for _, rs := range repoSources {
+		req, _ := http.NewRequest("GET", rs.Endpoint, nil)
+		req.Header.Set("User-Agent", "CyberNova-Enterprise-App")
+		if token != "" {
+			req.Header.Set("Authorization", "Bearer "+token)
+		}
+		resp, err := client.Do(req)
+		if err != nil || resp.StatusCode != 200 {
+			continue
+		}
 		var ghCommits []GitHubCommit
-		if err := json.NewDecoder(commitResp.Body).Decode(&ghCommits); err == nil {
-			badgeColors := []string{"blue", "indigo", "emerald", "purple", "amber"}
-			nowWIB := time.Now().In(locWIB)
-
-			// Privacy Preserving Abstract Architectural Categories for NDA Protection
-			privacyCategories := []struct {
-				Badge string
-				Title string
-				Desc  string
-			}{
-				{
-					Badge: "CORE REFACTOR",
-					Title: "Enterprise Core Architecture & System Logic Optimization",
-					Desc:  "Refactoring service contract, memory footprint reduction & routine concurrency alignment.",
-				},
-				{
-					Badge: "PERF TUNING",
-					Title: "Database Indexing & Query Latency Optimization",
-					Desc:  "Penerapan agregasi database-centric, sub-millisecond query execution & composite indexing.",
-				},
-				{
-					Badge: "SEC HARDENING",
-					Title: "Security Middleware & Access Token Gatekeeper",
-					Desc:  "Penguatan RBAC (Role-Based Access Control), payload validation & defensive error envelope.",
-				},
-				{
-					Badge: "API CONTRACT",
-					Title: "RESTful Payload Synchronization & Response Contract",
-					Desc:  "Sinkronisasi DTO payload, low-latency streaming endpoints & contract integrity guarantee.",
-				},
-				{
-					Badge: "INFRA PIPELINE",
-					Title: "Continuous Delivery & Automated Build Synchronization",
-					Desc:  "Deployment automation, atomic database migration & telemetry validation check.",
-				},
-			}
-
-			for i, c := range ghCommits {
-				bColor := badgeColors[i%len(badgeColors)]
-				cat := privacyCategories[i%len(privacyCategories)]
-				commitDateWIB := c.Commit.Author.Date.In(locWIB)
-
-				// Short SHA Hash (e.g. 7 characters: e8f92a1)
-				shortSHA := "commit "
-				if len(c.SHA) >= 7 {
-					shortSHA += c.SHA[:7]
-				} else {
-					shortSHA += fmt.Sprintf("sha-%d", i+1)
-				}
-
-				// Indonesian date formatting in Asia/Jakarta timezone
-				timeFormatted := commitDateWIB.Format("02 Jan 2006, 15:04 WIB")
-				if commitDateWIB.Year() == nowWIB.Year() && commitDateWIB.YearDay() == nowWIB.YearDay() {
-					timeFormatted = "Hari Ini, " + commitDateWIB.Format("15:04 WIB")
-				} else if commitDateWIB.Year() == nowWIB.Year() && commitDateWIB.YearDay() == nowWIB.YearDay()-1 {
-					timeFormatted = "Kemarin, " + commitDateWIB.Format("15:04 WIB")
-				}
-
-				liveTimeline = append(liveTimeline, fiber.Map{
-					"time":      timeFormatted,
-					"type":      "commit",
-					"badge":     cat.Badge,
-					"color":     bColor,
-					"title":     cat.Title,
-					"sha":       shortSHA,
-					"repo":      "🔒 MitraSuburCore (Private / Client NDA)",
-					"desc":      cat.Desc,
-					"verified":  true,
-					"author":    c.Commit.Author.Name,
+		if err := json.NewDecoder(resp.Body).Decode(&ghCommits); err == nil {
+			for _, c := range ghCommits {
+				allRawEntries = append(allRawEntries, rawTimelineEntry{
+					Time:   c.Commit.Author.Date,
+					SHA:    c.SHA,
+					Repo:   rs.Label,
+					Author: c.Commit.Author.Name,
 				})
 			}
 		}
-		commitResp.Body.Close()
+		resp.Body.Close()
 	}
+
+	// Sort merged commits by time descending (terbaru di atas)
+	sort.Slice(allRawEntries, func(i, j int) bool {
+		return allRawEntries[i].Time.After(allRawEntries[j].Time)
+	})
+
+	badgeColors := []string{"blue", "indigo", "emerald", "purple", "amber", "rose"}
+	nowWIB := time.Now().In(locWIB)
+
+	for i, entry := range allRawEntries {
+		if i >= 10 {
+			break // Batasi 10 entry untuk performa
+		}
+		bColor := badgeColors[i%len(badgeColors)]
+		cat := privacyCategories[i%len(privacyCategories)]
+		commitDateWIB := entry.Time.In(locWIB)
+
+		shortSHA := "commit "
+		if len(entry.SHA) >= 7 {
+			shortSHA += entry.SHA[:7]
+		} else {
+			shortSHA += fmt.Sprintf("sha-%d", i+1)
+		}
+
+		timeFormatted := commitDateWIB.Format("02 Jan 2006, 15:04 WIB")
+		if commitDateWIB.Year() == nowWIB.Year() && commitDateWIB.YearDay() == nowWIB.YearDay() {
+			timeFormatted = "Hari Ini, " + commitDateWIB.Format("15:04 WIB")
+		} else if commitDateWIB.Year() == nowWIB.Year() && commitDateWIB.YearDay() == nowWIB.YearDay()-1 {
+			timeFormatted = "Kemarin, " + commitDateWIB.Format("15:04 WIB")
+		}
+
+		liveTimeline = append(liveTimeline, fiber.Map{
+			"time":     timeFormatted,
+			"type":     "commit",
+			"badge":    cat.Badge,
+			"color":    bColor,
+			"title":    cat.Title,
+			"sha":      shortSHA,
+			"repo":     entry.Repo,
+			"desc":     cat.Desc,
+			"verified": true,
+			"author":   entry.Author,
+		})
+	}
+
 
 	// 3. Calculate Languages & Metrics Dynamically from Repositories
 	langCounts := make(map[string]int)
