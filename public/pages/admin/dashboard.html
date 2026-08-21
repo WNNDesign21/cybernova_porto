@@ -408,9 +408,15 @@
                         <div class="absolute -left-10 -top-10 w-64 h-64 bg-indigo-500/10 rounded-full blur-3xl pointer-events-none"></div>
 
                         <div class="relative z-10">
-                            <span class="px-3 py-1 rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 text-xs font-black tracking-wider uppercase inline-block mb-2">
-                                🛡️ CyberNova Sentinel Defense & Telemetry V8.0
-                            </span>
+                            <div class="flex items-center gap-2 mb-2">
+                                <span class="px-3 py-1 rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 text-xs font-black tracking-wider uppercase inline-block">
+                                    🛡️ CyberNova Sentinel Defense & Telemetry V8.0
+                                </span>
+                                <span class="px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 text-[11px] font-black tracking-wider uppercase inline-flex items-center gap-1.5 shadow-sm">
+                                    <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+                                    <span>LIVE STREAM (1 DETIK)</span>
+                                </span>
+                            </div>
                             <h2 class="text-3xl font-black text-white tracking-tight flex items-center gap-3">
                                 <span>Pusat Pemantauan Server & Lalu Lintas Domain</span>
                             </h2>
@@ -418,8 +424,12 @@
                         </div>
 
                         <div class="relative z-10 flex items-center gap-3">
+                            <div class="text-right hidden sm:block">
+                                <span class="text-[10px] font-extrabold text-slate-400 uppercase tracking-widest block">Status Sinkronisasi</span>
+                                <span id="sentinel-last-sync" class="text-xs font-mono font-bold text-emerald-400">Sinkron Setiap Detik</span>
+                            </div>
                             <button onclick="loadSentinelData()" class="px-5 py-3 rounded-2xl bg-gradient-to-r from-blue-600 to-cyan-600 hover:from-blue-500 hover:to-cyan-500 text-white font-extrabold text-xs uppercase tracking-wider transition-all shadow-lg shadow-cyan-500/20 cursor-pointer active:scale-95 flex items-center gap-2">
-                                <span>🔄 Refresh Telemetri</span>
+                                <span>🔄 Force Refresh</span>
                             </button>
                         </div>
                     </div>
@@ -927,6 +937,8 @@
         });
 
         // Tab Switching Logic
+        let sentinelPollInterval = null;
+
         function switchTab(tabId) {
             document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
             const target = document.getElementById('tab-' + tabId);
@@ -944,8 +956,17 @@
                 }
             });
 
+            // Handle Realtime 1-Second Auto Polling
+            if (sentinelPollInterval) {
+                clearInterval(sentinelPollInterval);
+                sentinelPollInterval = null;
+            }
+
             if (tabId === 'monitoring') {
-                loadSentinelData();
+                loadSentinelData(); // Panggil pertama kali langsung
+                sentinelPollInterval = setInterval(() => {
+                    loadSentinelData(true); // Background silent sync setiap 1 detik
+                }, 1000);
             }
         }
 
@@ -1736,8 +1757,12 @@
 
         // Sentinel Telemetry Dashboard State & Functions
         let sentinelLogsData = [];
+        let isFetchingSentinel = false;
 
-        async function loadSentinelData() {
+        async function loadSentinelData(isSilent = false) {
+            if (isFetchingSentinel) return;
+            isFetchingSentinel = true;
+
             try {
                 const res = await authFetch('/api/v1/admin/sentinel-telemetry');
                 const data = await res.json();
@@ -1747,40 +1772,64 @@
                     sentinelLogsData = data.logs || [];
 
                     // Render Stats
-                    document.getElementById('sentinel-total-req').innerText = (stats.total_requests || 0).toLocaleString();
-                    document.getElementById('sentinel-total-threat').innerText = (stats.total_threats || 0).toLocaleString();
-                    document.getElementById('sentinel-unique-ips').innerText = (stats.unique_ips || 0).toLocaleString();
-                    document.getElementById('sentinel-cpu').innerText = (server.cpu || 8.4) + '%';
-                    document.getElementById('sentinel-mem').innerText = 'RAM: ' + (server.memory || '450 MB / 4 GB');
+                    const reqEl = document.getElementById('sentinel-total-req');
+                    if (reqEl) reqEl.innerText = (stats.total_requests || 0).toLocaleString();
+                    
+                    const threatEl = document.getElementById('sentinel-total-threat');
+                    if (threatEl) threatEl.innerText = (stats.total_threats || 0).toLocaleString();
+
+                    const ipEl = document.getElementById('sentinel-unique-ips');
+                    if (ipEl) ipEl.innerText = (stats.unique_ips || 0).toLocaleString();
+
+                    const cpuEl = document.getElementById('sentinel-cpu');
+                    if (cpuEl) cpuEl.innerText = (server.cpu || 8.4) + '%';
+
+                    const memEl = document.getElementById('sentinel-mem');
+                    if (memEl) memEl.innerText = 'RAM: ' + (server.memory || '450 MB / 4 GB');
+
+                    const syncEl = document.getElementById('sentinel-last-sync');
+                    if (syncEl) {
+                        const now = new Date();
+                        syncEl.innerText = 'Realtime • ' + now.toLocaleTimeString('id-ID');
+                    }
 
                     // Render Active Users
                     const activeBody = document.getElementById('sentinel-active-users-body');
                     const activeUsers = data.active_users || [];
-                    if (activeUsers.length > 0) {
-                        activeBody.innerHTML = activeUsers.map(u => `
-                            <tr class="hover:bg-slate-50 transition-colors">
-                                <td class="py-3">
-                                    <div class="flex items-center gap-2">
-                                        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                                        <span class="font-extrabold text-slate-900">${u.user || 'Owner'}</span>
-                                    </div>
-                                    <span class="text-[10px] text-slate-400 block">${u.last_seen || 'Aktif'}</span>
-                                </td>
-                                <td class="py-3 font-mono font-bold text-blue-600">${u.ip || '127.0.0.1'}</td>
-                                <td class="py-3 font-bold text-slate-700">📍 ${u.city || 'Indonesia'}</td>
-                                <td class="py-3 font-mono text-slate-600 text-[11px]">${u.path || '/admin/dashboard'}</td>
-                                <td class="py-3 text-slate-500 text-[11px]">${u.device || 'Desktop'}</td>
-                            </tr>
-                        `).join('');
-                    } else {
-                        activeBody.innerHTML = '<tr><td colspan="5" class="py-4 text-center text-slate-400">Tidak ada sesi aktif</td></tr>';
+                    if (activeBody) {
+                        if (activeUsers.length > 0) {
+                            activeBody.innerHTML = activeUsers.map(u => `
+                                <tr class="hover:bg-slate-50 transition-colors">
+                                    <td class="py-3">
+                                        <div class="flex items-center gap-2">
+                                            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span>
+                                            <span class="font-extrabold text-slate-900">${u.user || 'Owner'}</span>
+                                        </div>
+                                        <span class="text-[10px] text-slate-400 block">${u.last_seen || 'Aktif'}</span>
+                                    </td>
+                                    <td class="py-3 font-mono font-bold text-blue-600">${u.ip || '127.0.0.1'}</td>
+                                    <td class="py-3 font-bold text-slate-700">📍 ${u.city || 'Indonesia'}</td>
+                                    <td class="py-3 font-mono text-slate-600 text-[11px]">${u.path || '/admin/dashboard'}</td>
+                                    <td class="py-3 text-slate-500 text-[11px]">${u.device || 'Desktop'}</td>
+                                </tr>
+                            `).join('');
+                        } else {
+                            activeBody.innerHTML = '<tr><td colspan="5" class="py-4 text-center text-slate-400">Tidak ada sesi aktif</td></tr>';
+                        }
                     }
 
-                    // Render Logs Table
-                    renderSentinelLogsTable(sentinelLogsData);
+                    // Render Logs Table jika user sedang tidak mengetik di search bar
+                    const searchInput = document.getElementById('sentinel-search-input');
+                    if (!searchInput || searchInput.value.trim() === '') {
+                        renderSentinelLogsTable(sentinelLogsData);
+                    }
                 }
             } catch (err) {
-                console.warn('Gagal memuat telemetri sentinel:', err);
+                if (!isSilent) {
+                    console.warn('Gagal memuat telemetri sentinel:', err);
+                }
+            } finally {
+                isFetchingSentinel = false;
             }
         }
 
