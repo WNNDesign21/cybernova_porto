@@ -237,7 +237,7 @@
 
         /* Typewriter */
         @keyframes caretBlink { 0%,100%{opacity:1;} 50%{opacity:0;} }
-        .type-cursor::after { content:'|'; animation:caretBlink 0.65s step-start infinite; margin-left:1px; }
+        .type-cursor::after { content:'|'; animation:caretBlink 0.65s step-start infinite; margin-left:1px; color:#2563eb; }
 
         /* Skill stagger */
         @keyframes skillPop {
@@ -248,12 +248,12 @@
 
         /* Stat */
         .stat-card {
-            flex:1; text-align:center; padding:14px 10px;
-            background:rgba(255,255,255,0.75);
-            backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px);
-            border:1px solid rgba(255,255,255,0.95);
+            flex:1; text-align:center; padding:14px 12px;
+            background:rgba(255,255,255,0.90);
+            backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px);
+            border:1px solid rgba(255,255,255,1);
             border-radius:18px;
-            box-shadow:0 4px 16px -4px rgba(15,23,42,0.06);
+            box-shadow:0 8px 24px -4px rgba(15,23,42,0.08);
         }
 
         /* Close */
@@ -374,22 +374,22 @@
             <!-- RIGHT: Detail -->
             <div id="focus-detail-col">
 
-                <div id="focus-badge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold tracking-wider uppercase mb-4 self-start"></div>
+                <div id="focus-badge" class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-black tracking-wider uppercase mb-3 self-start shadow-sm"></div>
 
-                <h2 id="focus-name" class="text-4xl sm:text-5xl font-black text-slate-900 tracking-tight leading-[1.05] mb-1"></h2>
-                <p id="focus-tagline" class="text-slate-400 text-sm font-bold mb-5 tracking-wide"></p>
+                <h2 id="focus-name" class="text-4xl sm:text-5xl font-black text-slate-900 tracking-tight leading-[1.05] mb-2"></h2>
+                <p id="focus-tagline" class="text-slate-600 text-sm font-extrabold mb-4 tracking-wide"></p>
 
-                <div class="deco-line mb-5"></div>
+                <div class="deco-line mb-4"></div>
 
-                <p id="focus-bio" class="text-slate-700 text-sm leading-relaxed font-medium mb-6 max-w-md"></p>
+                <p id="focus-bio" class="text-slate-800 text-[13.5px] leading-relaxed font-semibold mb-5 max-w-xl"></p>
 
                 <!-- Stats row -->
-                <div id="focus-stats" class="flex gap-3 mb-6"></div>
+                <div id="focus-stats" class="flex gap-3 mb-5"></div>
 
-                <div class="deco-line mb-5"></div>
+                <div class="deco-line mb-4"></div>
 
                 <!-- Skills -->
-                <p class="text-[10px] font-extrabold uppercase tracking-widest text-slate-400 mb-3">Core Expertise</p>
+                <p class="text-[11px] font-black uppercase tracking-widest text-slate-500 mb-2.5">Core Technical Stack &amp; Expertise</p>
                 <div id="focus-skills" class="flex flex-wrap gap-2"></div>
 
             </div>
@@ -528,7 +528,7 @@
         document.getElementById('focus-aura').style.background = `radial-gradient(circle, ${identity.aura}, transparent 70%)`;
 
         const badge = document.getElementById('focus-badge');
-        badge.style.cssText = `background:${identity.bBg};color:${identity.bText};border:1px solid ${identity.bBorder};`;
+        badge.style.cssText = `background:${identity.bBg};color:${identity.bText};border:1.5px solid ${identity.bBorder};`;
         badge.innerHTML = `<span>${identity.icon}</span><span>${identity.roleShort}</span>`;
 
         document.getElementById('focus-name').textContent = m.name;
@@ -536,8 +536,8 @@
 
         document.getElementById('focus-stats').innerHTML = identity.stats.map(s => `
             <div class="stat-card">
-                <div class="text-xl font-black" style="color:${identity.color}">${s.v}</div>
-                <div class="text-[9px] font-bold text-slate-400 uppercase tracking-wide mt-0.5">${s.l}</div>
+                <div class="text-2xl font-black" style="color:${identity.color}">${s.v}</div>
+                <div class="text-[10px] font-black text-slate-600 uppercase tracking-wider mt-1">${s.l}</div>
             </div>`).join('');
 
         typewrite(m.bio || '');
@@ -576,12 +576,12 @@
         const el = document.getElementById('focus-bio');
         el.textContent = ''; el.classList.add('type-cursor');
         if (twTimer) clearInterval(twTimer);
-        const s = text.length > 230 ? text.slice(0, 230) + '...' : text;
+        const s = text; // Tampilkan teks bio 100% lengkap tanpa dipotong (...)
         let i = 0;
         twTimer = setInterval(() => {
             if (i < s.length) { el.textContent += s[i++]; }
             else { clearInterval(twTimer); el.classList.remove('type-cursor'); }
-        }, 13);
+        }, 10);
     }
 
     // ══════════════════════
@@ -594,13 +594,15 @@
             const el = document.createElement('span');
             el.className = 'skill-tag';
             el.style.cssText = `
-                display:inline-flex;align-items:center;gap:5px;
-                padding:6px 13px;border-radius:20px;
-                font-size:10.5px;font-weight:800;
-                background:${identity.bBg};color:${identity.bText};
-                border:1px solid ${identity.bBorder};
-                animation-delay:${i * 50}ms;cursor:default;`;
-            el.innerHTML = `<span style="width:5px;height:5px;border-radius:50%;background:${identity.color};flex-shrink:0;display:inline-block;"></span>${sk.name || sk}`;
+                display:inline-flex;align-items:center;gap:6px;
+                padding:7px 14px;border-radius:24px;
+                font-size:11.5px;font-weight:800;
+                background:rgba(255, 255, 255, 0.92);
+                color:#0f172a;
+                border:1.5px solid ${identity.bBorder};
+                box-shadow: 0 4px 12px -2px rgba(15,23,42,0.06);
+                animation-delay:${i * 45}ms;cursor:default;`;
+            el.innerHTML = `<span style="width:6px;height:6px;border-radius:50%;background:${identity.color};flex-shrink:0;display:inline-block;"></span><span>${sk.name || sk}</span>`;
             c.appendChild(el);
         });
     }
