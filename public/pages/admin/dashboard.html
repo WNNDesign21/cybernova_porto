@@ -1961,9 +1961,9 @@
                         }
                     }
 
-                    // Jika baru pertama kali dibuka, panggil filtered logs
-                    if (currentFilteredLogs.length === 0) {
-                        fetchFilteredSentinelLogs(1);
+                    // Polling real-time riwayat audit log lengkap secara silent
+                    if (document.activeElement?.tagName !== 'INPUT' || document.activeElement?.id !== 'filter-search-query') {
+                        fetchFilteredSentinelLogs(sentinelCurrentPage, true);
                     }
                 }
             } catch (err) {
