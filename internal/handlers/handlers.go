@@ -709,11 +709,17 @@ func GetSentinelTelemetry(c *fiber.Ctx) error {
 					}
 				}
 
+				logPath, _ := l["path"].(string)
+				// Abaikan endpoint internal telemetri dari daftar sesi aktif pengunjung
+				if strings.Contains(logPath, "sentinel-logs") || 
+				   strings.Contains(logPath, "sentinel-telemetry") || 
+				   strings.Contains(logPath, "sentinel-ping") {
+					continue
+				}
+
 				// Composite Key unik per Device Session + IP + Domain
 				sessionKey := fmt.Sprintf("%s_%s_%s_%s", logIP, logDom, logSess, devStr)
 				if _, exists := activeMap[sessionKey]; !exists {
-					logPath, _ := l["path"].(string)
-
 					var locCity = "Indonesia"
 					if locMap, ok := l["location"].(map[string]interface{}); ok {
 						if c, exists := locMap["city"].(string); exists && c != "" {

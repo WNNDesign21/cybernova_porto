@@ -1922,7 +1922,11 @@
 
                     // Render Live Session Multi-Device Table
                     const activeBody = document.getElementById('sentinel-active-users-body');
-                    const activeUsers = data.active_users || [];
+                    const rawActiveUsers = data.active_users || [];
+                    const activeUsers = rawActiveUsers.filter(u => {
+                        const p = u.path || '';
+                        return !p.includes('sentinel-logs') && !p.includes('sentinel-telemetry') && !p.includes('sentinel-ping');
+                    });
                     if (activeBody) {
                         if (activeUsers.length > 0) {
                             activeBody.innerHTML = activeUsers.map(u => {
