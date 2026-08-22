@@ -36,7 +36,7 @@
             <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 text-center space-y-1">
                 <span class="text-[10px] font-black text-slate-500 uppercase tracking-widest block">Google Identity API Active</span>
                 <p class="text-[11px] text-slate-500 font-medium leading-relaxed">
-                    Sesi sandbox terisolasi &mdash; akun Anda dicatat secara transparan di log portofolio tanpa mengubah data database ERP.
+                    Sesi sandbox terisolasi.
                 </p>
             </div>
         </div>
