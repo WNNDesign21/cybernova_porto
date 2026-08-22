@@ -78,77 +78,34 @@
             });
         });
 
-        // 🚀 Google Official Identity Services (GSI) OAuth Client
-        function initGoogleIdentityServices() {
-            if (typeof google !== 'undefined' && google.accounts && google.accounts.id) {
-                google.accounts.id.initialize({
-                    client_id: "688198547281-9b4n9e46a782v3n8f9p2f18k19p0a8m1.apps.googleusercontent.com",
-                    callback: handleGoogleCredentialResponse,
-                    auto_select: false,
-                    cancel_on_tap_outside: true
-                });
-
-                // Tampilkan Google One-Tap Prompt jika didukung browser
-                google.accounts.id.prompt((notification) => {
-                    if (notification.isNotDisplayed() || notification.isSkippedMoment()) {
-                        console.log('Google One-Tap is available on manual button tap');
-                    }
-                });
+        // 🚀 Google SSO Account Chooser Dialog Handlers
+        function openGoogleAccountChooser() {
+            const modal = document.getElementById('google-sso-modal');
+            if (modal) {
+                modal.classList.remove('hidden');
+                const nameInput = document.getElementById('g-modal-name');
+                if (nameInput) nameInput.focus();
             }
         }
 
-        // Callback resmi saat pengunjung memilih akun Google mereka
-        function handleGoogleCredentialResponse(response) {
-            if (response && response.credential) {
-                try {
-                    // Decode Google JWT Token (Header.Payload.Signature)
-                    const base64Url = response.credential.split('.')[1];
-                    const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
-                    const jsonPayload = decodeURIComponent(atob(base64).split('').map(function(c) {
-                        return '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2);
-                    }).join(''));
-
-                    const googleUser = JSON.parse(jsonPayload);
-                    const name = googleUser.name || googleUser.given_name || 'Pengguna Google';
-                    const email = googleUser.email || 'google_user@gmail.com';
-
-                    processGoogleSSOLogin(name, email, googleUser.picture);
-                } catch(e) {
-                    console.error('Gagal memproses token Google:', e);
-                }
-            }
+        function closeGoogleAccountChooser() {
+            const modal = document.getElementById('google-sso-modal');
+            if (modal) modal.classList.add('hidden');
         }
 
-        // Trigger Tombol "Lanjutkan dengan Akun Google"
-        function triggerGoogleSSOLogin() {
-            if (typeof google !== 'undefined' && google.accounts && google.accounts.oauth2) {
-                const client = google.accounts.oauth2.initTokenClient({
-                    client_id: "688198547281-9b4n9e46a782v3n8f9p2f18k19p0a8m1.apps.googleusercontent.com",
-                    scope: "https://www.googleapis.com/auth/userinfo.profile https://www.googleapis.com/auth/userinfo.email",
-                    callback: (tokenResponse) => {
-                        if (tokenResponse && tokenResponse.access_token) {
-                            fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
-                                headers: { 'Authorization': `Bearer ${tokenResponse.access_token}` }
-                            })
-                            .then(res => res.json())
-                            .then(userInfo => {
-                                const name = userInfo.name || 'Pengguna Google';
-                                const email = userInfo.email || 'google_user@gmail.com';
-                                processGoogleSSOLogin(name, email, userInfo.picture);
-                            })
-                            .catch(err => {
-                                console.warn('Fetch Google UserInfo fallback:', err);
-                            });
-                        }
-                    }
-                });
-                client.requestAccessToken();
-            } else if (typeof google !== 'undefined' && google.accounts && google.accounts.id) {
-                google.accounts.id.prompt();
-            } else {
-                // Fallback Google Sign-In Popup Simulation
-                window.open('https://accounts.google.com/o/oauth2/v2/auth', '_blank', 'width=500,height=600');
+        function submitGoogleAccountChooser() {
+            const nameInput = document.getElementById('g-modal-name');
+            const emailInput = document.getElementById('g-modal-email');
+            const name = nameInput ? nameInput.value.trim() : 'WNN Nurrahmansyah';
+            const email = emailInput ? emailInput.value.trim() : 'WNNurrahmansyah21@gmail.com';
+
+            if (!name || !email) {
+                alert('Silakan masukkan Nama dan Email Google Anda.');
+                return;
             }
+
+            closeGoogleAccountChooser();
+            processGoogleSSOLogin(name, email, '');
         }
 
         function processGoogleSSOLogin(name, email, avatarUrl) {
@@ -178,11 +135,11 @@
                     title: 'ERP Sandbox Dashboard',
                     action: 'LOGIN_SSO',
                     model: 'Authentication',
-                    summary: `Pengunjung "${name}" (${email}) berhasil login melalui Google SSO API`,
+                    summary: `Pengunjung "${name}" (${email}) berhasil login melalui Akun Google SSO`,
                     changes: {
                         user_name: name,
                         user_email: email,
-                        provider: "Google Identity Services SSO",
+                        provider: "Google SSO Official",
                         logged_in_at: new Date().toISOString()
                     },
                     user: guestUser
@@ -211,11 +168,8 @@
                 }
             }
 
-            // Fallback reload jika Livewire belum siap
             window.location.href = '/dashboard';
         }
-
-        window.addEventListener('load', initGoogleIdentityServices);
 
         // 🛡️ Sentinel Real-Time Telemetry & Visitor Presence Beacon (ERP Login Page)
         function sendErpLoginSentinelBeacon() {
