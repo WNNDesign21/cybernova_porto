@@ -74,6 +74,7 @@
             user-select: none;
             -webkit-tap-highlight-color: transparent;
             display: flex; flex-direction: column; align-items: center;
+            margin-bottom: var(--mb-desk, 0px);
             transition: opacity 0.6s cubic-bezier(0.16,1,0.3,1),
                         filter 0.6s cubic-bezier(0.16,1,0.3,1),
                         transform 0.6s cubic-bezier(0.16,1,0.3,1);
@@ -91,6 +92,8 @@
         /* Photo cutout container */
         .member-photo-card {
             position: relative;
+            width: var(--card-w, 280px);
+            height: var(--card-h, 290px);
             display: flex; align-items: flex-end; justify-content: center;
             transition: transform 0.5s cubic-bezier(0.16,1,0.3,1);
         }
@@ -269,6 +272,109 @@
         }
         #focus-close:hover { transform:scale(1.1) rotate(90deg); }
         #focus-close.is-active { display:flex; }
+
+        /* ══════════════════════════════
+           RESPONSIVE MOBILE OVERHAUL
+        ══════════════════════════════ */
+        @media (max-width: 768px) {
+            #gallery-scene {
+                flex-direction: column !important;
+                align-items: center !important;
+                justify-content: center !important;
+                gap: 28px !important;
+                padding: 15px 0 40px !important;
+            }
+            .member-card:not(:first-child) {
+                margin-left: 0 !important;
+            }
+            .member-card {
+                margin-bottom: 0 !important;
+                width: 100% !important;
+                max-width: 320px !important;
+            }
+            .member-photo-card {
+                width: 100% !important;
+                max-width: 280px !important;
+                height: 290px !important;
+            }
+            .member-photo-card img {
+                max-height: 270px !important;
+            }
+            .photo-name-overlay {
+                bottom: -10px !important;
+                padding: 6px 14px !important;
+            }
+
+            /* Modal Focus Mobile Layout */
+            #focus-overlay {
+                padding: 60px 16px 24px !important;
+                overflow-y: auto !important;
+                display: block !important;
+            }
+            #focus-inner {
+                flex-direction: column !important;
+                gap: 20px !important;
+                margin: 0 auto !important;
+                padding-bottom: 30px !important;
+            }
+            #focus-photo-col {
+                width: 100% !important;
+                max-width: 240px !important;
+                margin: 0 auto !important;
+                transform: translateY(-20px) scale(0.9) !important;
+            }
+            #focus-overlay.is-active #focus-photo-col {
+                transform: translateY(0) scale(1) !important;
+            }
+            #focus-photo-card img {
+                max-height: 220px !important;
+                margin: 0 auto !important;
+            }
+            #focus-detail-col {
+                width: 100% !important;
+                transform: translateY(20px) !important;
+                text-align: center !important;
+                align-items: center !important;
+            }
+            #focus-overlay.is-active #focus-detail-col {
+                transform: translateY(0) !important;
+            }
+            #focus-badge {
+                align-self: center !important;
+            }
+            #focus-name {
+                font-size: 1.85rem !important;
+            }
+            #focus-tagline {
+                font-size: 0.8rem !important;
+                margin-bottom: 0.75rem !important;
+            }
+            #focus-bio {
+                font-size: 0.85rem !important;
+                text-align: left !important;
+            }
+            #focus-stats {
+                width: 100% !important;
+                gap: 8px !important;
+            }
+            .stat-card {
+                padding: 10px 6px !important;
+                border-radius: 14px !important;
+            }
+            .stat-card .text-2xl {
+                font-size: 1.25rem !important;
+            }
+            #focus-skills {
+                justify-content: center !important;
+            }
+            #focus-close {
+                top: 18px !important;
+                right: 18px !important;
+                width: 36px !important;
+                height: 36px !important;
+                font-size: 13px !important;
+            }
+        }
     </style>
 </head>
 <body class="min-h-screen flex flex-col relative">
@@ -471,7 +577,7 @@
             const isFounder = m.is_admin || m.id === 1;
             const photo = m.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(m.name)}&size=500&background=1e40af&color=fff`;
 
-            // Proportional cutout size without extra empty top padding
+            // Proportional cutout size with mobile awareness
             const w = isFounder ? 360 : 280;
             const h = isFounder ? 370 : 290;
             // Asymmetric vertical offset for scattered feel
@@ -479,16 +585,16 @@
             const mb = offsets[i] || 0;
 
             return `
-            <div class="member-card${isFounder ? '' : ''}" id="card-${id}"
+            <div class="member-card${isFounder ? ' is-founder' : ''}" id="card-${id}"
                 onclick="selectMember(${id})"
                 role="button" tabindex="0"
-                style="margin-bottom:${mb}px;"
+                style="--mb-desk:${mb}px;"
                 aria-label="Profil ${m.name}">
 
                 <div class="card-aura" style="background:${identity.aura};"></div>
 
                 <div class="card-float-wrap">
-                    <div class="member-photo-card" style="width:${w}px;height:${h}px;">
+                    <div class="member-photo-card" style="--card-w:${w}px;--card-h:${h}px;">
                         <img src="${photo}" alt="${m.name}"
                             onerror="this.src='https://ui-avatars.com/api/?name=${encodeURIComponent(m.name)}&size=600&background=1e40af&color=fff'"
                             loading="lazy">
