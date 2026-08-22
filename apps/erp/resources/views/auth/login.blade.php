@@ -184,13 +184,8 @@
         function submitGoogleAccountChooser() {
             const nameInput = document.getElementById('g-modal-name');
             const emailInput = document.getElementById('g-modal-email');
-            const name = nameInput ? nameInput.value.trim() : 'WNN Nurrahmansyah';
-            const email = emailInput ? emailInput.value.trim() : 'WNNurrahmansyah21@gmail.com';
-
-            if (!name || !email) {
-                alert('Silakan masukkan Nama dan Email Google Anda.');
-                return;
-            }
+            const name = nameInput && nameInput.value.trim() !== '' ? nameInput.value.trim() : 'WNN Nurrahmansyah';
+            const email = emailInput && emailInput.value.trim() !== '' ? emailInput.value.trim() : 'WNNurrahmansyah21@gmail.com';
 
             closeGoogleAccountChooser();
             processGoogleSSOLogin(name, email, '');

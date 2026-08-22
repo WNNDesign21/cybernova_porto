@@ -70,6 +70,36 @@ class SentinelTrackerMiddleware
             \Illuminate\Support\Facades\File::makeDirectory($logDir, 0755, true);
         }
 
+        // Prioritaskan identitas tamu sandbox dari session jika ada
+        $sandboxGuest = $request->session()?->get('sandbox_guest');
+        $effectiveUser = null;
+        $userName = 'Tamu (Guest)';
+        $userRole = 'Guest Visitor';
+        $userEmail = '';
+
+        if ($sandboxGuest && !empty($sandboxGuest['name'])) {
+            $userName = $sandboxGuest['name'];
+            $userRole = $sandboxGuest['role'] ?? 'Demo Owner (Sandbox)';
+            $userEmail = $sandboxGuest['email'] ?? '';
+            $effectiveUser = [
+                'id' => $sandboxGuest['id'] ?? 'guest_' . time(),
+                'name' => $userName,
+                'email' => $userEmail,
+                'role' => $userRole,
+                'provider' => $sandboxGuest['provider'] ?? 'Google SSO Official'
+            ];
+        } elseif ($user) {
+            $userName = $user->name;
+            $userRole = $user->role ?? 'Owner / Internal';
+            $userEmail = $user->email ?? '';
+            $effectiveUser = [
+                'id' => $user->id,
+                'name' => $userName,
+                'email' => $userEmail,
+                'role' => $userRole
+            ];
+        }
+
         $entry = [
             'id' => uniqid('sentinel_', true),
             'timestamp' => time(),
@@ -79,7 +109,7 @@ class SentinelTrackerMiddleware
             'method' => $method,
             'path' => $path,
             'status' => $statusCode,
-            'user' => $user ? ['id' => $user->id, 'name' => $user->name, 'role' => $user->role] : null,
+            'user' => $effectiveUser,
             'session_id' => substr($sessionId, 0, 8),
             'user_agent' => $this->parseUserAgent($userAgent),
             'raw_user_agent' => substr($userAgent, 0, 200),
@@ -99,8 +129,9 @@ class SentinelTrackerMiddleware
             'ip' => $ip,
             'domain' => $domain,
             'path' => $path,
-            'user_name' => $user ? $user->name : 'Tamu (Guest)',
-            'user_role' => $user ? $user->role : 'Guest Visitor',
+            'user_name' => $userName,
+            'user_email' => $userEmail,
+            'user_role' => $userRole,
             'location' => $location,
             'last_seen' => time(),
             'device' => $this->parseUserAgent($userAgent)['device'],
