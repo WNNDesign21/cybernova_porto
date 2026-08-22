@@ -388,59 +388,14 @@
         document.addEventListener('livewire:navigated', updateClock);
         updateClock();
 
-        // 🛡️ Sentinel Real-Time Telemetry & Visitor Presence Beacon (ERP Subdomain)
-        function sendErpSentinelBeacon() {
-            try {
-                let currentUser = null;
-                try {
-                    currentUser = JSON.parse(localStorage.getItem('cybernova_sandbox_user'));
-                } catch(e) {}
+        // 🛡️ Keterangan Penting:
+        // Pencatatan navigasi halaman (VIEW) di ERP TIDAK perlu beacon frontend.
+        // SentinelTrackerMiddleware.php sudah menangani ini dengan IP asli yang benar
+        // langsung dari koneksi HTTP, bukan dari cross-domain beacon yang melewati loopback VPS.
+        //
+        // Beacon frontend di ERP HANYA digunakan untuk event mutasi data:
+        // CREATE | UPDATE | DELETE | TRANSACTION (lihat window.emitSentinelAuditEvent di bawah)
 
-                // Prioritaskan identitas tamu sandbox dari session Laravel
-                @if(session()->has('sandbox_guest'))
-                    currentUser = {
-                        id: "{{ session('sandbox_guest.id') }}",
-                        name: "{{ session('sandbox_guest.name') }}",
-                        email: "{{ session('sandbox_guest.email') }}",
-                        role: "{{ session('sandbox_guest.role') }}",
-                        provider: "Guest Sandbox SSO"
-                    };
-                @elseif(auth()->check())
-                    if (!currentUser) {
-                        currentUser = {
-                            id: "{{ auth()->id() }}",
-                            name: "{{ auth()->user()->name }}",
-                            email: "{{ auth()->user()->email }}",
-                            role: "Owner / Internal"
-                        };
-                    }
-                @endif
-
-                const beaconPayload = {
-                    path: window.location.pathname,
-                    referrer: document.referrer || '',
-                    title: document.title || 'ERP Cybernova App',
-                    width: window.innerWidth,
-                    height: window.innerHeight,
-                    action: 'VIEW',
-                    user: currentUser
-                };
-                if (navigator.sendBeacon) {
-                    const blob = new Blob([JSON.stringify(beaconPayload)], { type: 'application/json' });
-                    navigator.sendBeacon('https://cybernovadev.my.id/api/v1/sentinel-ping', blob);
-                } else {
-                    fetch('https://cybernovadev.my.id/api/v1/sentinel-ping', {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify(beaconPayload),
-                        mode: 'no-cors',
-                        keepalive: true
-                    }).catch(() => {});
-                }
-            } catch(e) {}
-        }
-        sendErpSentinelBeacon();
-        document.addEventListener('livewire:navigated', sendErpSentinelBeacon);
 
         // Global Audit Event Dispatcher untuk mutasi data (CREATE / UPDATE / DELETE / POS)
         window.emitSentinelAuditEvent = function(action, model, summary, changes) {
