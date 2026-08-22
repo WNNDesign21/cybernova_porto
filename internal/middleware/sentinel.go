@@ -61,9 +61,12 @@ func SentinelTracker() fiber.Handler {
 	return func(c *fiber.Ctx) error {
 		start := time.Now()
 		path := c.Path()
-
-		// Skip telemetry polling & heartbeat ping from raw middleware log (handled inside SentinelPing)
-		if path == "/api/v1/admin/sentinel-telemetry" || path == "/api/v1/sentinel-ping" || path == "/sentinel-ping" {
+		// Skip telemetry polling, internal log endpoints & heartbeat ping from raw middleware log
+		if strings.Contains(path, "sentinel-") || 
+		   path == "/api/v1/admin/sentinel-telemetry" || 
+		   path == "/api/v1/admin/sentinel-logs" || 
+		   path == "/api/v1/sentinel-ping" || 
+		   path == "/sentinel-ping" {
 			return c.Next()
 		}
 
