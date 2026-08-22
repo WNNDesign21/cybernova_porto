@@ -11,8 +11,8 @@ class Login extends Component
 {
     public $email = '';
     public $password = '';
-    public $guestName = '';
-    public $guestEmail = '';
+    public $guestName = 'WNN Nurrahmansyah';
+    public $guestEmail = 'WNNurrahmansyah21@gmail.com';
 
     public function loginAsSandboxGuest()
     {
