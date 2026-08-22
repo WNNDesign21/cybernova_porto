@@ -19,7 +19,7 @@ import (
 var (
 	geoCache     sync.Map
 	staticRegex  = regexp.MustCompile(`\.(css|js|map|jpg|jpeg|png|gif|svg|ico|woff|woff2|ttf|eot|webp)$`)
-	exploitRegex = regexp.MustCompile(`(?i)(\.env|\.git|wp-admin|phpmyadmin|eval-stdin|composer\.json|\.sqlite|\.bak)`)
+	exploitRegex = regexp.MustCompile(`(?i)(\.env|\.git|wp-admin|phpmyadmin|eval-stdin|composer\.json|\.sqlite|\.bak|config\.json|config\.php|settings\.json|\.aws|\.yml|\.yaml)`)
 	sqliRegex    = regexp.MustCompile(`(?i)(union\s+select|<script|eval\(|base64_decode)`)
 )
 

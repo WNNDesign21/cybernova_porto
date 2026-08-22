@@ -1937,12 +1937,16 @@
 
                                 const userEmail = (u.email && u.email !== '-') ? `<span class="text-[10px] text-slate-400 block">${u.email}</span>` : '';
 
+                                const isThreatPath = /config\.json|\.env|\.git|wp-admin|phpmyadmin|\.bak|\.sqlite|\.aws/i.test(u.path || '');
+                                const userLabel = isThreatPath 
+                                    ? '<span class="font-extrabold text-rose-600 flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-rose-500 animate-ping"></span> ⚠️ Bot Scanner (Exploit Probe)</span>'
+                                    : `<span class="font-extrabold text-slate-900 flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span> ${u.user || 'Tamu Pengunjung'}</span>`;
+
                                 return `
-                                    <tr class="hover:bg-slate-50 transition-colors">
+                                    <tr class="hover:bg-slate-50 transition-colors ${isThreatPath ? 'bg-rose-50/30' : ''}">
                                         <td class="py-3">
-                                            <div class="flex items-center gap-2">
-                                                <span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span>
-                                                <span class="font-extrabold text-slate-900">${u.user || 'Tamu Pengunjung'}</span>
+                                            <div>
+                                                ${userLabel}
                                             </div>
                                             ${userEmail}
                                             <div class="mt-0.5 flex items-center gap-1.5">
@@ -1952,7 +1956,7 @@
                                         </td>
                                         <td class="py-3 font-mono font-bold text-blue-600">${u.ip || '127.0.0.1'}</td>
                                         <td class="py-3 font-bold text-slate-700">📍 ${u.city || 'Indonesia'}</td>
-                                        <td class="py-3 font-mono text-slate-700 text-[11px] font-semibold">${u.path || '/'}</td>
+                                        <td class="py-3 font-mono ${isThreatPath ? 'text-rose-700 font-black' : 'text-slate-700'} text-[11px] font-semibold">${u.path || '/'}</td>
                                         <td class="py-3 text-slate-600 text-[11px]">
                                             <span class="font-bold block">${u.device || 'Desktop'}</span>
                                             <span class="text-[9px] font-mono text-slate-400">ID: ${u.session_id ? u.session_id.substring(0, 8) : 'sess'}</span>
