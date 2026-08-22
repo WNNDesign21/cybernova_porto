@@ -484,6 +484,21 @@
             } catch(e) {}
         };
 
+        // Listen Livewire dispatched audit events
+        document.addEventListener('livewire:init', () => {
+            Livewire.on('sentinel-audit-event', (eventData) => {
+                const data = Array.isArray(eventData) ? eventData[0] : eventData;
+                if (data && window.emitSentinelAuditEvent) {
+                    window.emitSentinelAuditEvent(
+                        data.action || 'UPDATE',
+                        data.model || 'ERP Data',
+                        data.summary || 'Melakukan perubahan data ERP',
+                        data.changes || {}
+                    );
+                }
+            });
+        });
+
         // Bersihkan data sandbox tamu saat logout agar kembali semula
         document.addEventListener('click', function(e) {
             const logoutTrigger = e.target.closest('[wire\\:click*="logout"], a[href*="logout"], form[action*="logout"]');

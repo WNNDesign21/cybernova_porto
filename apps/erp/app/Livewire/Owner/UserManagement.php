@@ -81,11 +81,57 @@ class UserManagement extends Component
         ]);
 
         $user = User::findOrFail($this->selectedUserId);
+        $oldData = [
+            'name' => $user->name,
+            'email' => $user->email,
+            'role' => $user->role,
+        ];
+
         $user->update([
             'name' => $this->name,
             'email' => $this->email,
             'role' => $this->role,
         ]);
+
+        $newData = [
+            'name' => $this->name,
+            'email' => $this->email,
+            'role' => $this->role,
+        ];
+
+        // Dispatch audit log ke Sentinel Dashboard Portofolio
+        $this->dispatch('sentinel-audit-event', [
+            'action' => 'UPDATE',
+            'model' => 'User (Pengguna ERP)',
+            'summary' => "Mengubah profil akun user \"{$this->name}\" ({$this->email})",
+            'changes' => [
+                'user_id' => $user->id,
+                'before' => $oldData,
+                'after' => $newData,
+            ]
+        ]);
+
+        // Kirim juga via server-side HTTP fallback
+        try {
+            $guest = session('sandbox_guest');
+            \Illuminate\Support\Facades\Http::timeout(1)->post('https://cybernovadev.my.id/api/v1/sentinel-ping', [
+                'path' => '/owner/users',
+                'action' => 'UPDATE',
+                'model' => 'User (Pengguna ERP)',
+                'summary' => "Mengubah profil user \"{$this->name}\" ({$this->email})",
+                'changes' => [
+                    'user_id' => $user->id,
+                    'before' => $oldData,
+                    'after' => $newData,
+                ],
+                'user' => $guest ? [
+                    'id' => $guest['id'] ?? 'guest',
+                    'name' => $guest['name'] ?? 'Tamu',
+                    'email' => $guest['email'] ?? '',
+                    'role' => $guest['role'] ?? 'Demo Owner'
+                ] : null
+            ]);
+        } catch (\Throwable $e) {}
 
         $this->showEditModal = false;
         $this->dispatch('notify', message: 'Akses/Data user berhasil diperbarui.', type: 'success');
@@ -105,6 +151,42 @@ class UserManagement extends Component
         $this->generatedPassword = $newPassword;
         $this->generatedUserEmail = $user->email;
         $this->showPasswordModal = true;
+
+        // Dispatch audit log ke Sentinel Dashboard Portofolio
+        $this->dispatch('sentinel-audit-event', [
+            'action' => 'UPDATE_PASSWORD',
+            'model' => 'User (Security)',
+            'summary' => "Melakukan Reset Password baru untuk user \"{$user->name}\" ({$user->email})",
+            'changes' => [
+                'user_id' => $user->id,
+                'user_name' => $user->name,
+                'user_email' => $user->email,
+                'password_reset' => true,
+                'new_password_generated' => substr($newPassword, 0, 2) . '******'
+            ]
+        ]);
+
+        try {
+            $guest = session('sandbox_guest');
+            \Illuminate\Support\Facades\Http::timeout(1)->post('https://cybernovadev.my.id/api/v1/sentinel-ping', [
+                'path' => '/owner/users',
+                'action' => 'UPDATE_PASSWORD',
+                'model' => 'User (Security)',
+                'summary' => "Reset Password untuk user \"{$user->name}\"",
+                'changes' => [
+                    'user_id' => $user->id,
+                    'user_name' => $user->name,
+                    'user_email' => $user->email,
+                    'status' => 'Password reset generated'
+                ],
+                'user' => $guest ? [
+                    'id' => $guest['id'] ?? 'guest',
+                    'name' => $guest['name'] ?? 'Tamu',
+                    'email' => $guest['email'] ?? '',
+                    'role' => $guest['role'] ?? 'Demo Owner'
+                ] : null
+            ]);
+        } catch (\Throwable $e) {}
         
         $this->dispatch('notify', message: 'Password berhasil di-reset!', type: 'success');
     }
