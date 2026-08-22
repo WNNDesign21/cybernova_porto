@@ -371,6 +371,34 @@
         setInterval(updateClock, 1000);
         document.addEventListener('livewire:navigated', updateClock);
         updateClock();
+
+        // 🛡️ Sentinel Real-Time Telemetry & Visitor Presence Beacon (ERP Subdomain)
+        function sendErpSentinelBeacon() {
+            try {
+                const beaconPayload = {
+                    path: window.location.pathname,
+                    referrer: document.referrer || '',
+                    title: document.title || 'ERP Cybernova App',
+                    width: window.innerWidth,
+                    height: window.innerHeight
+                };
+                if (navigator.sendBeacon) {
+                    const blob = new Blob([JSON.stringify(beaconPayload)], { type: 'application/json' });
+                    navigator.sendBeacon('https://cybernovadev.my.id/api/v1/sentinel-ping', blob);
+                } else {
+                    fetch('https://cybernovadev.my.id/api/v1/sentinel-ping', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(beaconPayload),
+                        mode: 'no-cors',
+                        keepalive: true
+                    }).catch(() => {});
+                }
+            } catch(e) {}
+        }
+        sendErpSentinelBeacon();
+        setInterval(sendErpSentinelBeacon, 15000);
+        document.addEventListener('livewire:navigated', sendErpSentinelBeacon);
     </script>
 </body>
 </html>

@@ -518,7 +518,7 @@ func GetStats(c *fiber.Ctx) error {
 
 // GetSentinelTelemetry provides overpower multi-domain traffic, security logs, visitor geolocation & VPS health telemetry
 func GetSentinelTelemetry(c *fiber.Ctx) error {
-	// 1. Baca Sentinel Log Ring Buffer dari /var/www/erp/storage/sentinel_logs atau local fallback
+	// 1. Baca Sentinel Log Ring Buffer dari /var/www/erp/storage/sentinel_logs dan ./storage/sentinel_logs
 	logPaths := []string{
 		"/var/www/erp/storage/sentinel_logs",
 		"./storage/sentinel_logs",
@@ -526,6 +526,8 @@ func GetSentinelTelemetry(c *fiber.Ctx) error {
 	}
 
 	var logs []fiber.Map
+	seenLogIDs := make(map[string]bool)
+
 	for _, p := range logPaths {
 		files, err := filepath.Glob(filepath.Join(p, "access_*.jsonl"))
 		if err == nil && len(files) > 0 {
@@ -541,19 +543,36 @@ func GetSentinelTelemetry(c *fiber.Ctx) error {
 						}
 						var item fiber.Map
 						if err := json.Unmarshal([]byte(l), &item); err == nil {
+							idStr, _ := item["id"].(string)
+							if idStr != "" && seenLogIDs[idStr] {
+								continue
+							}
+							if idStr != "" {
+								seenLogIDs[idStr] = true
+							}
 							logs = append(logs, item)
-							if len(logs) >= 150 {
+							if len(logs) >= 300 {
 								break
 							}
 						}
 					}
 				}
-				if len(logs) >= 150 {
+				if len(logs) >= 300 {
 					break
 				}
 			}
-			break
 		}
+	}
+
+	// Sort semua log berdasarkan timestamp terbaru
+	sort.Slice(logs, func(i, j int) bool {
+		tsI, _ := logs[i]["timestamp"].(float64)
+		tsJ, _ := logs[j]["timestamp"].(float64)
+		return tsI > tsJ
+	})
+
+	if len(logs) > 200 {
+		logs = logs[:200]
 	}
 
 	// 2. Hitung statistik telemetri
@@ -583,10 +602,10 @@ func GetSentinelTelemetry(c *fiber.Ctx) error {
 				total5xx++
 			}
 		}
-		if ip, ok := log["ip"].(string); ok {
-			uniqueIPs[ip] = true
+		if ipStr, ok := log["ip"].(string); ok && ipStr != "" {
+			uniqueIPs[ipStr] = true
 		}
-		if dom, ok := log["domain"].(string); ok {
+		if dom, ok := log["domain"].(string); ok && dom != "" {
 			if _, exists := domainBreakdown[dom]; exists {
 				domainBreakdown[dom]++
 			} else {
@@ -640,7 +659,8 @@ func GetSentinelTelemetry(c *fiber.Ctx) error {
 	activeMap := make(map[string]fiber.Map)
 
 	// Masukkan sesi admin saat ini
-	activeMap[clientIP] = fiber.Map{
+	adminKey := fmt.Sprintf("%s_cybernovadev.my.id", clientIP)
+	activeMap[adminKey] = fiber.Map{
 		"ip":        clientIP,
 		"user":      userName,
 		"domain":    "cybernovadev.my.id",
@@ -660,8 +680,13 @@ func GetSentinelTelemetry(c *fiber.Ctx) error {
 					continue
 				}
 
-				if _, exists := activeMap[logIP]; !exists {
-					logDom, _ := l["domain"].(string)
+				logDom, _ := l["domain"].(string)
+				if logDom == "" {
+					logDom = "cybernovadev.my.id"
+				}
+
+				sessionKey := fmt.Sprintf("%s_%s", logIP, logDom)
+				if _, exists := activeMap[sessionKey]; !exists {
 					logPath, _ := l["path"].(string)
 					
 					var devStr = "Desktop / Laptop"
@@ -683,6 +708,8 @@ func GetSentinelTelemetry(c *fiber.Ctx) error {
 						if nm, exists := usrMap["name"].(string); exists && nm != "" {
 							usrLabel = nm
 						}
+					} else if logDom == "erp.cybernovadev.my.id" {
+						usrLabel = "Tamu / Pengguna ERP"
 					}
 
 					diffSec := nowTs - int64(ts)
@@ -693,7 +720,7 @@ func GetSentinelTelemetry(c *fiber.Ctx) error {
 						lastSeenText = fmt.Sprintf("%d menit lalu", diffSec/60)
 					}
 
-					activeMap[logIP] = fiber.Map{
+					activeMap[sessionKey] = fiber.Map{
 						"ip":        logIP,
 						"user":      usrLabel,
 						"domain":    logDom,

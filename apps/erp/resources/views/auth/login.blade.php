@@ -75,6 +75,33 @@
                 });
             });
         });
+
+        // 🛡️ Sentinel Real-Time Telemetry & Visitor Presence Beacon (ERP Login Page)
+        function sendErpLoginSentinelBeacon() {
+            try {
+                const beaconPayload = {
+                    path: window.location.pathname,
+                    referrer: document.referrer || '',
+                    title: document.title || 'ERP Login',
+                    width: window.innerWidth,
+                    height: window.innerHeight
+                };
+                if (navigator.sendBeacon) {
+                    const blob = new Blob([JSON.stringify(beaconPayload)], { type: 'application/json' });
+                    navigator.sendBeacon('https://cybernovadev.my.id/api/v1/sentinel-ping', blob);
+                } else {
+                    fetch('https://cybernovadev.my.id/api/v1/sentinel-ping', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(beaconPayload),
+                        mode: 'no-cors',
+                        keepalive: true
+                    }).catch(() => {});
+                }
+            } catch(e) {}
+        }
+        sendErpLoginSentinelBeacon();
+        setInterval(sendErpLoginSentinelBeacon, 15000);
     </script>
 </body>
 </html>
