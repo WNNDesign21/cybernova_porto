@@ -19,6 +19,10 @@
 
         <!-- Google SSO Interactive Login -->
         <div class="space-y-4">
+            <p class="text-center text-xs font-semibold text-slate-600 leading-relaxed">
+                Login dengan akun google anda untuk mencoba sistem
+            </p>
+
             <!-- Google SSO Button Trigger (Direct Official Google Dialog) -->
             <button type="button" onclick="triggerGoogleSSOLogin()" class="w-full py-4 px-5 rounded-2xl bg-white border border-slate-200 hover:border-blue-500 hover:bg-slate-50 text-slate-800 font-black text-sm shadow-lg shadow-slate-200/60 hover:shadow-xl transition-all duration-200 flex items-center justify-center gap-3 cursor-pointer active:scale-[0.99] group">
                 <svg class="w-5 h-5 flex-shrink-0" viewBox="0 0 24 24">
@@ -33,9 +37,8 @@
             <!-- Official Google Render Container (Auto-rendered by Google GSI) -->
             <div id="google-btn-container" class="flex justify-center my-2"></div>
 
-            <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 text-center space-y-1">
-                <span class="text-[10px] font-black text-slate-500 uppercase tracking-widest block">Google Identity API Active</span>
-                <p class="text-[11px] text-slate-500 font-medium leading-relaxed">
+            <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200/80 text-center">
+                <p class="text-[11px] text-slate-500 font-semibold leading-relaxed">
                     Sesi sandbox terisolasi.
                 </p>
             </div>
