@@ -1851,14 +1851,17 @@
 
                 const dt = l.datetime ? new Date(l.datetime).toLocaleTimeString('id-ID') : new Date().toLocaleTimeString('id-ID');
                 const isERP = (l.domain === 'erp.cybernovadev.my.id');
-                const domBadge = isERP ? 'bg-indigo-600 text-white font-black' : 'bg-cyan-600 text-white font-black';
+                const isDirectIP = /^[0-9.]+$/.test(l.domain || '');
+                let domBadge = 'bg-cyan-600 text-white font-black';
+                if (isERP) domBadge = 'bg-indigo-600 text-white font-black';
+                else if (isDirectIP) domBadge = 'bg-amber-500 text-white font-black animate-pulse';
 
                 return `
                     <tr class="hover:bg-slate-50 transition-colors ${isThreat ? 'bg-rose-50/50' : ''}">
                         <td class="py-3 font-mono text-[11px] text-slate-500">${dt}</td>
                         <td class="py-3">
                             <span class="px-2.5 py-1 rounded-md text-[9px] uppercase shadow-sm tracking-wider ${domBadge}">
-                                ${l.domain || 'cybernovadev.my.id'}
+                                ${isDirectIP ? '⚠️ ' + l.domain + ' (DIRECT IP BLOCKED)' : (l.domain || 'cybernovadev.my.id')}
                             </span>
                             <div class="font-mono text-slate-800 font-bold mt-1 text-[11px]">
                                 <span class="text-[9px] px-1.5 py-0.5 rounded font-extrabold bg-slate-100 text-slate-700">${l.method || 'GET'}</span>
