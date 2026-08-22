@@ -46,7 +46,8 @@ class SentinelTrackerMiddleware
         $statusCode = $response->getStatusCode();
         $userAgent = $request->userAgent() ?? 'Unknown Device';
         $user = $request->user();
-        $sessionId = $request->session()?->getId() ?? 'guest';
+        $session = $request->hasSession() ? $request->session() : null;
+        $sessionId = $session?->getId() ?? 'guest';
 
         // Deteksi apakah anomali / potensi serangan (403, 404 pada path sensitif, 429 rate limit, 500)
         $isThreat = false;
@@ -76,7 +77,7 @@ class SentinelTrackerMiddleware
         }
 
         // Prioritaskan identitas tamu sandbox dari session jika ada
-        $sandboxGuest = $request->session()?->get('sandbox_guest');
+        $sandboxGuest = $session?->get('sandbox_guest');
         $effectiveUser = null;
         $userName = 'Tamu (Guest)';
         $userRole = 'Guest Visitor';
