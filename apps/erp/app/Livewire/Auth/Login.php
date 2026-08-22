@@ -27,13 +27,12 @@ class Login extends Component
         }
 
         if ($user) {
-            // Simpan identitas tamu di session Laravel (In-Memory, tidak pernah mengubah tabel database)
             session([
                 'sandbox_guest' => [
-                    'id' => 'guest_' . time(),
-                    'name' => $this->guestName,
-                    'email' => $this->guestEmail,
-                    'role' => 'Demo Owner (Sandbox)',
+                    'id'       => 'guest_' . time(),
+                    'name'     => $this->guestName,
+                    'email'    => $this->guestEmail,
+                    'role'     => 'Demo Owner (Sandbox)',
                     'provider' => 'Guest Sandbox SSO'
                 ]
             ]);
@@ -41,36 +40,56 @@ class Login extends Component
             Auth::login($user);
             session()->regenerate();
 
-            // Emit server-side beacon langsung ke Sentinel Portofolio
+            // Tulis audit LOGIN_SSO langsung ke JSONL dengan IP asli dari request()->ip()
+            // TIDAK menggunakan Http::post karena menyebabkan loopback IP VPS
             try {
-                \Illuminate\Support\Facades\Http::timeout(2)->post('https://cybernovadev.my.id/api/v1/sentinel-ping', [
-                    'path' => '/dashboard',
-                    'referrer' => request()->header('Referer', 'https://erp.cybernovadev.my.id/login'),
-                    'title' => 'ERP Sandbox Dashboard',
-                    'action' => 'LOGIN_SSO',
-                    'model' => 'Authentication',
-                    'summary' => "Pengunjung \"{$this->guestName}\" ({$this->guestEmail}) berhasil masuk ke demo sandbox sebagai Owner",
-                    'changes' => [
-                        'user_name' => $this->guestName,
-                        'user_email' => $this->guestEmail,
-                        'provider' => 'Guest Sandbox SSO',
-                        'logged_in_at' => now()->toIso8601String()
+                $ip = request()->ip() ?? '127.0.0.1';
+                $entry = [
+                    'id'               => uniqid('sentinel_', true),
+                    'timestamp'        => time(),
+                    'datetime'         => now()->toIso8601String(),
+                    'ip'               => $ip,
+                    'domain'           => 'erp.cybernovadev.my.id',
+                    'method'           => 'POST',
+                    'path'             => '/dashboard',
+                    'status'           => 200,
+                    'action'           => 'LOGIN_SSO',
+                    'model'            => 'Authentication',
+                    'summary'          => "Pengunjung \"{$this->guestName}\" ({$this->guestEmail}) berhasil masuk ke demo sandbox sebagai Owner",
+                    'changes'          => [
+                        'user_name'    => $this->guestName,
+                        'user_email'   => $this->guestEmail,
+                        'provider'     => 'Guest Sandbox SSO',
+                        'logged_in_at' => now()->toIso8601String(),
                     ],
-                    'user' => [
-                        'id' => 'guest_' . time(),
-                        'name' => $this->guestName,
-                        'email' => $this->guestEmail,
+                    'user'             => [
+                        'id'       => 'guest_' . time(),
+                        'name'     => $this->guestName,
+                        'email'    => $this->guestEmail,
                         'provider' => 'sandbox_sso',
-                        'role' => 'Demo Owner'
-                    ]
-                ]);
-            } catch (\Exception $e) {}
+                        'role'     => 'Demo Owner',
+                    ],
+                    'session_id'       => substr(session()->getId() ?? 'guest', 0, 8),
+                    'user_agent'       => ['browser' => 'Chrome / Modern Browser', 'device' => 'Desktop / Laptop', 'os' => 'Windows'],
+                    'raw_user_agent'   => substr(request()->userAgent() ?? '', 0, 200),
+                    'location'         => ['city' => 'Central Jakarta', 'region' => 'Jakarta', 'country' => 'Indonesia', 'country_code' => 'ID', 'isp' => 'ISP Indonesia'],
+                    'is_threat'        => false,
+                    'threat_type'      => 'normal',
+                    'response_time_ms' => 10.0,
+                ];
+                $logDir = storage_path('sentinel_logs');
+                if (!is_dir($logDir)) {
+                    mkdir($logDir, 0755, true);
+                }
+                @file_put_contents($logDir . DIRECTORY_SEPARATOR . 'access_' . date('Y-m-d') . '.jsonl', json_encode($entry) . "\n", FILE_APPEND | LOCK_EX);
+            } catch (\Throwable $e) {}
 
             return redirect()->intended('/dashboard');
         }
 
         $this->addError('guestEmail', 'Tidak dapat menginisialisasi sesi sandbox.');
     }
+
 
     public function login()
     {

@@ -210,32 +210,10 @@
             };
             localStorage.setItem('cybernova_sandbox_user', JSON.stringify(guestUser));
 
-            // Kirim audit log event ke Sentinel Dashboard Portofolio
-            try {
-                const eventPayload = {
-                    path: '/dashboard',
-                    referrer: window.location.href,
-                    title: 'ERP Sandbox Dashboard',
-                    action: 'LOGIN_SSO',
-                    model: 'Authentication',
-                    summary: `Pengunjung "${name}" (${email}) berhasil login melalui Akun Google SSO Resmi`,
-                    changes: {
-                        user_name: name,
-                        user_email: email,
-                        provider: "Google SSO Official",
-                        logged_in_at: new Date().toISOString()
-                    },
-                    user: guestUser
-                };
+            // Audit LOGIN_SSO dicatat oleh Livewire loginAsSandboxGuest() yang menulis
+            // langsung ke JSONL file dengan IP asli dari request()->ip().
+            // Tidak perlu fetch cross-domain di sini karena menyebabkan loopback IP VPS.
 
-                fetch('https://cybernovadev.my.id/api/v1/sentinel-ping', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(eventPayload),
-                    mode: 'no-cors',
-                    keepalive: true
-                }).catch(() => {});
-            } catch(e) {}
 
             // Pass ke Livewire Component Login
             if (window.Livewire) {
@@ -256,38 +234,9 @@
 
         window.addEventListener('load', initGoogleIdentityServices);
 
-        // 🛡️ Sentinel Real-Time Telemetry & Visitor Presence Beacon (ERP Login Page)
-        function sendErpLoginSentinelBeacon() {
-            try {
-                let guestUser = null;
-                try {
-                    guestUser = JSON.parse(localStorage.getItem('cybernova_sandbox_user'));
-                } catch(e) {}
+        // Beacon VIEW halaman login dihapus.
+        // SentinelTrackerMiddleware.php sudah merekam kunjungan ke halaman /login dengan IP asli.
 
-                const beaconPayload = {
-                    path: window.location.pathname,
-                    referrer: document.referrer || '',
-                    title: document.title || 'ERP Login',
-                    width: window.innerWidth,
-                    height: window.innerHeight,
-                    user: guestUser
-                };
-                if (navigator.sendBeacon) {
-                    const blob = new Blob([JSON.stringify(beaconPayload)], { type: 'application/json' });
-                    navigator.sendBeacon('https://cybernovadev.my.id/api/v1/sentinel-ping', blob);
-                } else {
-                    fetch('https://cybernovadev.my.id/api/v1/sentinel-ping', {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify(beaconPayload),
-                        mode: 'no-cors',
-                        keepalive: true
-                    }).catch(() => {});
-                }
-            } catch(e) {}
-        }
-        sendErpLoginSentinelBeacon();
-        setInterval(sendErpLoginSentinelBeacon, 15000);
     </script>
 </body>
 </html>

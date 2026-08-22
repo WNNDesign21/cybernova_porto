@@ -397,61 +397,13 @@
         // CREATE | UPDATE | DELETE | TRANSACTION (lihat window.emitSentinelAuditEvent di bawah)
 
 
-        // Global Audit Event Dispatcher untuk mutasi data (CREATE / UPDATE / DELETE / POS)
-        window.emitSentinelAuditEvent = function(action, model, summary, changes) {
-            try {
-                @if(session()->has('sandbox_guest'))
-                    currentUser = {
-                        id: "{{ session('sandbox_guest.id') }}",
-                        name: "{{ session('sandbox_guest.name') }}",
-                        email: "{{ session('sandbox_guest.email') }}",
-                        role: "{{ session('sandbox_guest.role') }}",
-                        provider: "Guest Sandbox SSO"
-                    };
-                @elseif(auth()->check())
-                    if (!currentUser) {
-                        currentUser = {
-                            id: "{{ auth()->id() }}",
-                            name: "{{ auth()->user()->name }}",
-                            email: "{{ auth()->user()->email }}",
-                            role: "Owner / Internal"
-                        };
-                    }
-                @endif
+        // window.emitSentinelAuditEvent - DIHAPUS.
+        // Semua audit CRUD (UPDATE/CREATE/DELETE/LOGIN) kini ditulis langsung server-side
+        // oleh PHP (writeSentinelAuditLog) ke file JSONL menggunakan request()->ip() yang benar.
+        // Tidak ada lagi cross-domain fetch yang menyebabkan loopback IP VPS.
+        window.emitSentinelAuditEvent = function() {}; // no-op stub
 
-                const payload = {
-                    path: window.location.pathname,
-                    action: action,
-                    model: model,
-                    summary: summary,
-                    changes: changes,
-                    user: currentUser
-                };
 
-                fetch('https://cybernovadev.my.id/api/v1/sentinel-ping', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(payload),
-                    mode: 'no-cors',
-                    keepalive: true
-                }).catch(() => {});
-            } catch(e) {}
-        };
-
-        // Listen Livewire dispatched audit events
-        document.addEventListener('livewire:init', () => {
-            Livewire.on('sentinel-audit-event', (eventData) => {
-                const data = Array.isArray(eventData) ? eventData[0] : eventData;
-                if (data && window.emitSentinelAuditEvent) {
-                    window.emitSentinelAuditEvent(
-                        data.action || 'UPDATE',
-                        data.model || 'ERP Data',
-                        data.summary || 'Melakukan perubahan data ERP',
-                        data.changes || {}
-                    );
-                }
-            });
-        });
 
         // Bersihkan data sandbox tamu saat logout agar kembali semula
         document.addEventListener('click', function(e) {
