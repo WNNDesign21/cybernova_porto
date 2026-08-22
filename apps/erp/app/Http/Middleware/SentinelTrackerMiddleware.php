@@ -22,6 +22,7 @@ class SentinelTrackerMiddleware
             str_starts_with($path, 'resources/') ||
             str_starts_with($path, 'livewire/') ||
             str_contains($path, 'livewire-') ||
+            str_contains($path, 'page-hit') ||
             str_contains($path, 'sentinel-logs') ||
             str_contains($path, 'sentinel-telemetry') ||
             str_contains($path, 'sentinel-ping')) {

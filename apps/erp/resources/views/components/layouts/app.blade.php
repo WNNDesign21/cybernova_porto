@@ -390,7 +390,12 @@
 
         // 🛡️ Pencatatan Navigasi SPA Livewire:
         // Saat pengguna berpindah menu via wire:navigate di dalam ERP, catat rute tujuan ke log telemetri
+        let lastTrackedPath = window.location.pathname;
         document.addEventListener('livewire:navigated', () => {
+            const currentPath = window.location.pathname;
+            if (currentPath === lastTrackedPath) return;
+            lastTrackedPath = currentPath;
+
             try {
                 fetch('/api/internal/page-hit', {
                     method: 'POST',
@@ -399,7 +404,7 @@
                         'X-CSRF-TOKEN': '{{ csrf_token() }}'
                     },
                     body: JSON.stringify({
-                        path: window.location.pathname,
+                        path: currentPath,
                         title: document.title || 'ERP Menu'
                     })
                 }).catch(() => {});
