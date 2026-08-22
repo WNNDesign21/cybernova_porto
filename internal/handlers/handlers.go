@@ -196,7 +196,7 @@ func GetProjectBySlug(c *fiber.Ctx) error {
 	})
 }
 
-// Upload File Handler (Multipart form)
+// Upload File Handler (Multipart form - Strict Image Only)
 func UploadFile(c *fiber.Ctx) error {
 	file, err := c.FormFile("image")
 	if err != nil {
@@ -206,18 +206,43 @@ func UploadFile(c *fiber.Ctx) error {
 		})
 	}
 
+	// 1. Max Size Check (5 MB)
+	if file.Size > 5*1024*1024 {
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
+			"status":  "error",
+			"message": "Ukuran file terlalu besar! Maksimal 5 MB",
+		})
+	}
+
+	// 2. Strict Whitelist Extensions Check
+	ext := strings.ToLower(filepath.Ext(file.Filename))
+	allowedExts := map[string]bool{
+		".jpg":  true,
+		".jpeg": true,
+		".png":  true,
+		".webp": true,
+		".svg":  true,
+		".gif":  true,
+	}
+
+	if !allowedExts[ext] {
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
+			"status":  "error",
+			"message": "Format file dilarang! Hanya format gambar (.jpg, .jpeg, .png, .webp, .svg, .gif) yang diperbolehkan.",
+		})
+	}
+
 	// Create upload folder if not exists
 	uploadDir := "./public/uploads"
-	if err := os.MkdirAll(uploadDir, os.ModePerm); err != nil {
+	if err := os.MkdirAll(uploadDir, 0755); err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"status":  "error",
 			"message": "Gagal membuat folder upload",
 		})
 	}
 
-	// Generate unique filename
-	ext := filepath.Ext(file.Filename)
-	filename := fmt.Sprintf("%d_%s%s", time.Now().UnixNano(), "img", ext)
+	// Generate safe unique filename
+	filename := fmt.Sprintf("%d_cybernova%s", time.Now().UnixNano(), ext)
 	savePath := filepath.Join(uploadDir, filename)
 
 	if err := c.SaveFile(file, savePath); err != nil {
