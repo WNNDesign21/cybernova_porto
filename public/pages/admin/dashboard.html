@@ -1925,7 +1925,7 @@
                     const rawActiveUsers = data.active_users || [];
                     const activeUsers = rawActiveUsers.filter(u => {
                         const p = u.path || '';
-                        return !p.startsWith('/api/') && !p.includes('sentinel-') && !p.includes('livewire');
+                        return !p.includes('sentinel-') && !p.includes('livewire-');
                     });
                     if (activeBody) {
                         if (activeUsers.length > 0) {
