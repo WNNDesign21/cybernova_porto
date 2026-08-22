@@ -685,8 +685,9 @@ func GetSentinelTelemetry(c *fiber.Ctx) error {
 
 	for _, l := range logs {
 		if ts, ok := l["timestamp"].(float64); ok {
-			// Jika request terjadi dalam 300 detik (5 menit) terakhir
-			if (nowTs - int64(ts)) < 300 {
+			// Jika request terjadi dalam 90 detik (1.5 menit) terakhir saja
+			// 5 menit terlalu lama: sesi sebelum-login masih muncul bersama sesi sesudah-login
+			if (nowTs - int64(ts)) < 90 {
 				logIP, _ := l["ip"].(string)
 				if logIP == "" {
 					continue
@@ -718,8 +719,10 @@ func GetSentinelTelemetry(c *fiber.Ctx) error {
 					continue
 				}
 
-				// Key unik murni per Pengunjung (1 IP + 1 User/Domain = Tepat 1 Baris Sesi)
-				var usrIdent = "guest"
+				// Key per Pengunjung = Domain + UserIdentity saja (TANPA IP)
+				// Alasan: IP bisa berubah antara sebelum-login (loopback server) dan sesudah-login (IP real browser)
+				// Jika masih sama user (email/name) + domain = tetap 1 baris yang sama
+				var usrIdent = logSess // fallback ke session_id jika guest
 				if usrMap, ok := l["user"].(map[string]interface{}); ok && usrMap != nil {
 					if em, exists := usrMap["email"].(string); exists && em != "" {
 						usrIdent = em
@@ -727,7 +730,7 @@ func GetSentinelTelemetry(c *fiber.Ctx) error {
 						usrIdent = nm
 					}
 				}
-				sessionKey := fmt.Sprintf("%s_%s_%s", logIP, logDom, usrIdent)
+				sessionKey := fmt.Sprintf("%s_%s", logDom, usrIdent)
 
 				if _, exists := activeMap[sessionKey]; !exists {
 					var locCity = "Indonesia"
