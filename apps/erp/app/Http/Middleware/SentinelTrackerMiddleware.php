@@ -15,11 +15,13 @@ class SentinelTrackerMiddleware
     {
         $response = $next($request);
 
-        // Jangan record asset statis dan internal telemetry endpoints
+        // Jangan record asset statis, livewire internal wire-update, dan internal telemetry endpoints
         $path = $request->path();
         if (preg_match('/\.(css|js|map|jpg|jpeg|png|gif|svg|ico|woff|woff2|ttf|eot)$/i', $path) ||
             str_starts_with($path, '@vite') || 
             str_starts_with($path, 'resources/') ||
+            str_starts_with($path, 'livewire/') ||
+            str_contains($path, 'livewire-') ||
             str_contains($path, 'sentinel-logs') ||
             str_contains($path, 'sentinel-telemetry') ||
             str_contains($path, 'sentinel-ping')) {

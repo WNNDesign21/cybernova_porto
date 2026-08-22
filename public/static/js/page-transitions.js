@@ -202,9 +202,6 @@
     // Trigger on immediate page load
     sendSentinelPing();
 
-    // Trigger heartbeat periodic ping while visitor stays on page (every 20s)
-    setInterval(sendSentinelPing, 20000);
-
     // Handle browser Back/Forward cache (bfcache)
     window.addEventListener('pageshow', (event) => {
         if (event.persisted) {

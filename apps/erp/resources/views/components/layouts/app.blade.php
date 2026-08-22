@@ -440,7 +440,6 @@
             } catch(e) {}
         }
         sendErpSentinelBeacon();
-        setInterval(sendErpSentinelBeacon, 15000);
         document.addEventListener('livewire:navigated', sendErpSentinelBeacon);
 
         // Global Audit Event Dispatcher untuk mutasi data (CREATE / UPDATE / DELETE / POS)
