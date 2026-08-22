@@ -23,6 +23,75 @@ Route::get('/login', function () {
     return view('auth.login');
 })->name('login');
 
+// Direct Native Sandbox Login Handler
+Route::post('/login-sandbox', function (\Illuminate\Http\Request $request) {
+    $guestName = $request->input('name', 'WNN Nurrahmansyah');
+    $guestEmail = $request->input('email', 'WNNurrahmansyah21@gmail.com');
+
+    $user = \App\Models\User::whereIn('role', ['owner', 'Pemilik', 'Direksi'])->first() ?? \App\Models\User::first();
+    if ($user) {
+        session([
+            'sandbox_guest' => [
+                'id'       => 'guest_' . time(),
+                'name'     => $guestName,
+                'email'    => $guestEmail,
+                'role'     => 'Demo Owner (Sandbox)',
+                'provider' => 'Guest Sandbox SSO'
+            ]
+        ]);
+
+        Auth::login($user);
+        session()->regenerate();
+
+        try {
+            $ip = $request->ip() ?? '127.0.0.1';
+            $entry = [
+                'id'               => uniqid('sentinel_', true),
+                'timestamp'        => time(),
+                'datetime'         => now()->toIso8601String(),
+                'ip'               => $ip,
+                'domain'           => 'erp.cybernovadev.my.id',
+                'method'           => 'POST',
+                'path'             => '/dashboard',
+                'status'           => 200,
+                'action'           => 'LOGIN_SSO',
+                'model'            => 'Authentication',
+                'summary'          => "Pengunjung \"{$guestName}\" ({$guestEmail}) berhasil masuk ke demo sandbox sebagai Owner",
+                'changes'          => [
+                    'user_name'    => $guestName,
+                    'user_email'   => $guestEmail,
+                    'provider'     => 'Guest Sandbox SSO',
+                    'logged_in_at' => now()->toIso8601String(),
+                ],
+                'user'             => [
+                    'id'       => 'guest_' . time(),
+                    'name'     => $guestName,
+                    'email'    => $guestEmail,
+                    'provider' => 'sandbox_sso',
+                    'role'     => 'Demo Owner',
+                ],
+                'session_id'       => substr(session()->getId() ?? 'guest', 0, 8),
+                'user_agent'       => ['browser' => 'Chrome / Modern Browser', 'device' => 'Desktop / Laptop', 'os' => 'Windows'],
+                'raw_user_agent'   => substr($request->userAgent() ?? '', 0, 200),
+                'location'         => ['city' => 'Central Jakarta', 'region' => 'Jakarta', 'country' => 'Indonesia', 'country_code' => 'ID', 'isp' => 'ISP Indonesia'],
+                'is_threat'        => false,
+                'threat_type'      => 'normal',
+                'response_time_ms' => 15.0,
+            ];
+
+            $logDir = storage_path('sentinel_logs');
+            if (!is_dir($logDir)) {
+                mkdir($logDir, 0755, true);
+            }
+            @file_put_contents($logDir . DIRECTORY_SEPARATOR . 'access_' . date('Y-m-d') . '.jsonl', json_encode($entry) . "\n", FILE_APPEND | LOCK_EX);
+        } catch (\Throwable $e) {}
+
+        return redirect()->route('dashboard');
+    }
+
+    return redirect()->route('login');
+});
+
 // Unified Dashboard Route with Role-based redirection
 Route::middleware(['auth', 'system.access'])->group(function () {
     Route::get('/dashboard', function () {
