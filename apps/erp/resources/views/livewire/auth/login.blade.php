@@ -70,12 +70,12 @@
                     <div class="space-y-2">
                         <div>
                             <label class="block text-[10px] font-black text-slate-500 uppercase tracking-wider mb-1">Nama Profil Google</label>
-                            <input type="text" id="g-modal-name" placeholder="Nama Lengkap Google (cth: WNN Nurrahmansyah)" value="WNN Nurrahmansyah" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-900 focus:outline-none focus:bg-white focus:border-blue-500 shadow-inner">
+                            <input type="text" id="g-modal-name" wire:model.defer="guestName" placeholder="Nama Lengkap Google (cth: WNN Nurrahmansyah)" value="WNN Nurrahmansyah" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-900 focus:outline-none focus:bg-white focus:border-blue-500 shadow-inner">
                         </div>
 
                         <div>
                             <label class="block text-[10px] font-black text-slate-500 uppercase tracking-wider mb-1">Alamat Email Google (Gmail)</label>
-                            <input type="email" id="g-modal-email" placeholder="WNNurrahmansyah21@gmail.com" value="WNNurrahmansyah21@gmail.com" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-900 focus:outline-none focus:bg-white focus:border-blue-500 shadow-inner">
+                            <input type="email" id="g-modal-email" wire:model.defer="guestEmail" placeholder="WNNurrahmansyah21@gmail.com" value="WNNurrahmansyah21@gmail.com" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-900 focus:outline-none focus:bg-white focus:border-blue-500 shadow-inner">
                         </div>
                     </div>
 
