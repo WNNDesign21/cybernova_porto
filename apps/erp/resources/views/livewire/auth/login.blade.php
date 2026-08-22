@@ -18,7 +18,7 @@
         </div>
 
         <!-- Guest Sandbox SSO Registration / 1-Click Access -->
-        <div class="mb-6 p-4 rounded-2xl bg-gradient-to-r from-blue-50 via-indigo-50 to-purple-50 border border-blue-200/80 shadow-sm space-y-3">
+        <form wire:submit.prevent="loginAsSandboxGuest" class="mb-6 p-4 rounded-2xl bg-gradient-to-r from-blue-50 via-indigo-50 to-purple-50 border border-blue-200/80 shadow-sm space-y-3">
             <div class="flex items-center justify-between">
                 <span class="text-[11px] font-black text-indigo-950 uppercase tracking-wider flex items-center gap-1.5">
                     <span>🚀 Akses Sandbox Demo ERP</span>
@@ -29,14 +29,18 @@
                 Coba seluruh modul ERP (POS Kasir, Stok, SDM, Laporan). Masukkan nama & email Anda untuk memulai sesi interaktif:
             </p>
             <div class="space-y-2">
-                <input type="text" id="guest-sso-name" placeholder="Nama Lengkap Anda (cth: Budi Santoso)" class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-900 focus:outline-none focus:border-indigo-500 shadow-sm">
-                <input type="email" id="guest-sso-email" placeholder="Email Anda (cth: budi@company.com)" class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-900 focus:outline-none focus:border-indigo-500 shadow-sm">
-                <button type="button" onclick="startGuestSandboxSession()" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-black uppercase tracking-wider transition-all shadow-md shadow-indigo-500/20 active:scale-95 flex items-center justify-center gap-2 cursor-pointer">
+                <input wire:model="guestName" type="text" id="guest-sso-name" placeholder="Nama Lengkap Anda (cth: Budi Santoso)" class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-900 focus:outline-none focus:border-indigo-500 shadow-sm">
+                @error('guestName') <span class="text-red-500 text-xs font-bold block">{{ $message }}</span> @enderror
+
+                <input wire:model="guestEmail" type="email" id="guest-sso-email" placeholder="Email Anda (cth: budi@company.com)" class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-900 focus:outline-none focus:border-indigo-500 shadow-sm">
+                @error('guestEmail') <span class="text-red-500 text-xs font-bold block">{{ $message }}</span> @enderror
+
+                <button type="submit" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-black uppercase tracking-wider transition-all shadow-md shadow-indigo-500/20 active:scale-95 flex items-center justify-center gap-2 cursor-pointer">
                     <span>Mulai Demo Sandbox Sebagai Owner</span>
                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M14 5l7 7m0 0l-7 7m7-7H3"></path></svg>
                 </button>
             </div>
-        </div>
+        </form>
 
         <div class="relative flex py-2 items-center">
             <div class="flex-grow border-t border-slate-200"></div>

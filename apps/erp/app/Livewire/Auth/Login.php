@@ -11,6 +11,66 @@ class Login extends Component
 {
     public $email = '';
     public $password = '';
+    public $guestName = '';
+    public $guestEmail = '';
+
+    public function loginAsSandboxGuest()
+    {
+        $this->validate([
+            'guestName' => 'required|min:2',
+            'guestEmail' => 'required|email',
+        ]);
+
+        $user = User::whereIn('role', ['owner', 'Pemilik', 'Direksi'])->first();
+        if (!$user) {
+            $user = User::first();
+        }
+
+        if ($user) {
+            // Simpan identitas tamu di session Laravel (In-Memory, tidak pernah mengubah tabel database)
+            session([
+                'sandbox_guest' => [
+                    'id' => 'guest_' . time(),
+                    'name' => $this->guestName,
+                    'email' => $this->guestEmail,
+                    'role' => 'Demo Owner (Sandbox)',
+                    'provider' => 'Guest Sandbox SSO'
+                ]
+            ]);
+
+            Auth::login($user);
+            session()->regenerate();
+
+            // Emit server-side beacon langsung ke Sentinel Portofolio
+            try {
+                \Illuminate\Support\Facades\Http::timeout(2)->post('https://cybernovadev.my.id/api/v1/sentinel-ping', [
+                    'path' => '/dashboard',
+                    'referrer' => request()->header('Referer', 'https://erp.cybernovadev.my.id/login'),
+                    'title' => 'ERP Sandbox Dashboard',
+                    'action' => 'LOGIN_SSO',
+                    'model' => 'Authentication',
+                    'summary' => "Pengunjung \"{$this->guestName}\" ({$this->guestEmail}) berhasil masuk ke demo sandbox sebagai Owner",
+                    'changes' => [
+                        'user_name' => $this->guestName,
+                        'user_email' => $this->guestEmail,
+                        'provider' => 'Guest Sandbox SSO',
+                        'logged_in_at' => now()->toIso8601String()
+                    ],
+                    'user' => [
+                        'id' => 'guest_' . time(),
+                        'name' => $this->guestName,
+                        'email' => $this->guestEmail,
+                        'provider' => 'sandbox_sso',
+                        'role' => 'Demo Owner'
+                    ]
+                ]);
+            } catch (\Exception $e) {}
+
+            return redirect()->intended('/dashboard');
+        }
+
+        $this->addError('guestEmail', 'Tidak dapat menginisialisasi sesi sandbox.');
+    }
 
     public function login()
     {

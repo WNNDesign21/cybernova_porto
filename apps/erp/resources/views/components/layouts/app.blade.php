@@ -91,18 +91,26 @@
         <div class="pt-4 border-t border-slate-100 mt-auto">
             <a href="/profile" class="flex items-center gap-3 p-3 bg-slate-50 hover:bg-slate-100 border border-slate-100 rounded-2xl transition-colors group">
                 <div class="w-10 h-10 rounded-xl overflow-hidden bg-gradient-to-tr from-blue-600 to-indigo-600 text-white flex items-center justify-center font-black text-sm shadow-md shadow-blue-600/20 group-hover:scale-105 transition-transform">
-                    @if(Auth::user()->profile_photo_path)
+                    @if(session()->has('sandbox_guest'))
+                        {{ substr(session('sandbox_guest.name'), 0, 1) }}
+                    @elseif(Auth::user()->profile_photo_path)
                         <img src="{{ asset('storage/' . Auth::user()->profile_photo_path) }}" class="w-full h-full object-cover">
                     @else
                         {{ substr(Auth::user()->name, 0, 1) }}
                     @endif
                 </div>
                 <div class="flex flex-col overflow-hidden">
-                    <span class="text-xs font-extrabold text-slate-900 truncate group-hover:text-blue-600 transition-colors leading-tight">{{ Auth::user()->name }}</span>
-                    <span class="text-[9px] font-bold text-slate-500 uppercase tracking-wider truncate mt-0.5">
-                        {{ Auth::user()->employee?->position?->title ?? Auth::user()->role }}
+                    <span class="text-xs font-extrabold text-slate-900 truncate group-hover:text-blue-600 transition-colors leading-tight">
+                        {{ session('sandbox_guest.name') ?? Auth::user()->name }}
                     </span>
-                    @if(Auth::user()->employee?->position?->department)
+                    <span class="text-[9px] font-bold text-slate-500 uppercase tracking-wider truncate mt-0.5">
+                        {{ session('sandbox_guest.role') ?? (Auth::user()->employee?->position?->title ?? Auth::user()->role) }}
+                    </span>
+                    @if(session()->has('sandbox_guest'))
+                        <span class="text-[9px] font-medium text-indigo-500 truncate">
+                            {{ session('sandbox_guest.email') }}
+                        </span>
+                    @elseif(Auth::user()->employee?->position?->department)
                         <span class="text-[9px] font-medium text-slate-400 uppercase tracking-wider truncate">
                             {{ Auth::user()->employee->position->department->name }}
                         </span>
@@ -135,18 +143,26 @@
         <div class="pt-4 border-t border-slate-100 mt-auto">
             <a href="/profile" class="flex items-center gap-3 p-3 bg-slate-50 hover:bg-slate-100 border border-slate-100 rounded-2xl transition-colors group">
                 <div class="w-10 h-10 rounded-xl overflow-hidden bg-gradient-to-tr from-blue-600 to-indigo-600 text-white flex items-center justify-center font-black text-sm shadow-md shadow-blue-600/20 group-hover:scale-105 transition-transform">
-                    @if(Auth::user()->profile_photo_path)
+                    @if(session()->has('sandbox_guest'))
+                        {{ substr(session('sandbox_guest.name'), 0, 1) }}
+                    @elseif(Auth::user()->profile_photo_path)
                         <img src="{{ asset('storage/' . Auth::user()->profile_photo_path) }}" class="w-full h-full object-cover">
                     @else
                         {{ substr(Auth::user()->name, 0, 1) }}
                     @endif
                 </div>
                 <div class="flex flex-col overflow-hidden">
-                    <span class="text-xs font-extrabold text-slate-900 truncate group-hover:text-blue-600 transition-colors leading-tight">{{ Auth::user()->name }}</span>
-                    <span class="text-[9px] font-bold text-slate-500 uppercase tracking-wider truncate mt-0.5">
-                        {{ Auth::user()->employee?->position?->title ?? Auth::user()->role }}
+                    <span class="text-xs font-extrabold text-slate-900 truncate group-hover:text-blue-600 transition-colors leading-tight">
+                        {{ session('sandbox_guest.name') ?? Auth::user()->name }}
                     </span>
-                    @if(Auth::user()->employee?->position?->department)
+                    <span class="text-[9px] font-bold text-slate-500 uppercase tracking-wider truncate mt-0.5">
+                        {{ session('sandbox_guest.role') ?? (Auth::user()->employee?->position?->title ?? Auth::user()->role) }}
+                    </span>
+                    @if(session()->has('sandbox_guest'))
+                        <span class="text-[9px] font-medium text-indigo-500 truncate">
+                            {{ session('sandbox_guest.email') }}
+                        </span>
+                    @elseif(Auth::user()->employee?->position?->department)
                         <span class="text-[9px] font-medium text-slate-400 uppercase tracking-wider truncate">
                             {{ Auth::user()->employee->position->department->name }}
                         </span>
@@ -380,8 +396,16 @@
                     currentUser = JSON.parse(localStorage.getItem('cybernova_sandbox_user'));
                 } catch(e) {}
 
-                // Fallback ke session user jika ada
-                @if(auth()->check())
+                // Prioritaskan identitas tamu sandbox dari session Laravel
+                @if(session()->has('sandbox_guest'))
+                    currentUser = {
+                        id: "{{ session('sandbox_guest.id') }}",
+                        name: "{{ session('sandbox_guest.name') }}",
+                        email: "{{ session('sandbox_guest.email') }}",
+                        role: "{{ session('sandbox_guest.role') }}",
+                        provider: "Guest Sandbox SSO"
+                    };
+                @elseif(auth()->check())
                     if (!currentUser) {
                         currentUser = {
                             id: "{{ auth()->id() }}",
@@ -422,10 +446,24 @@
         // Global Audit Event Dispatcher untuk mutasi data (CREATE / UPDATE / DELETE / POS)
         window.emitSentinelAuditEvent = function(action, model, summary, changes) {
             try {
-                let currentUser = null;
-                try {
-                    currentUser = JSON.parse(localStorage.getItem('cybernova_sandbox_user'));
-                } catch(e) {}
+                @if(session()->has('sandbox_guest'))
+                    currentUser = {
+                        id: "{{ session('sandbox_guest.id') }}",
+                        name: "{{ session('sandbox_guest.name') }}",
+                        email: "{{ session('sandbox_guest.email') }}",
+                        role: "{{ session('sandbox_guest.role') }}",
+                        provider: "Guest Sandbox SSO"
+                    };
+                @elseif(auth()->check())
+                    if (!currentUser) {
+                        currentUser = {
+                            id: "{{ auth()->id() }}",
+                            name: "{{ auth()->user()->name }}",
+                            email: "{{ auth()->user()->email }}",
+                            role: "Owner / Internal"
+                        };
+                    }
+                @endif
 
                 const payload = {
                     path: window.location.pathname,
