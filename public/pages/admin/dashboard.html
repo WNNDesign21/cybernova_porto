@@ -2039,8 +2039,9 @@
                 else if (status >= 500 || isThreat) statusBadge = 'bg-rose-100 text-rose-800 border-rose-200';
 
                 const dt = l.datetime ? new Date(l.datetime).toLocaleString('id-ID', { dateStyle: 'short', timeStyle: 'medium' }) : '-';
-                const isERP = (l.domain === 'erp.cybernovadev.my.id');
-                const isDirectIP = /^[0-9.]+$/.test(l.domain || '');
+                const isERP = (l.domain === 'erp.cybernovadev.my.id') || 
+                              (l.path && (l.path.startsWith('/owner') || l.path.startsWith('/manager') || l.path.startsWith('/employee') || l.path.startsWith('/pos') || l.path.startsWith('/inventory') || l.path.startsWith('/finance')));
+                const isDirectIP = !isERP && /^[0-9.]+$/.test(l.domain || '');
                 let domBadge = isERP ? 'bg-indigo-600 text-white' : 'bg-cyan-600 text-white';
                 if (isDirectIP) domBadge = 'bg-amber-500 text-white animate-pulse';
 
