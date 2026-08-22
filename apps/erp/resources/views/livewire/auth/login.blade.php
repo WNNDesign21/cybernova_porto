@@ -19,8 +19,8 @@
 
         <!-- Google SSO Interactive Login -->
         <div class="space-y-4">
-            <!-- Google SSO Button Trigger -->
-            <button type="button" onclick="openGoogleAccountChooser()" class="w-full py-4 px-5 rounded-2xl bg-white border border-slate-200 hover:border-blue-400 hover:bg-slate-50 text-slate-800 font-black text-sm shadow-lg shadow-slate-200/60 hover:shadow-xl transition-all duration-200 flex items-center justify-center gap-3 cursor-pointer active:scale-[0.99] group">
+            <!-- Google SSO Button Trigger (Direct Official Google Dialog) -->
+            <button type="button" onclick="triggerGoogleSSOLogin()" class="w-full py-4 px-5 rounded-2xl bg-white border border-slate-200 hover:border-blue-500 hover:bg-slate-50 text-slate-800 font-black text-sm shadow-lg shadow-slate-200/60 hover:shadow-xl transition-all duration-200 flex items-center justify-center gap-3 cursor-pointer active:scale-[0.99] group">
                 <svg class="w-5 h-5 flex-shrink-0" viewBox="0 0 24 24">
                     <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
                     <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
@@ -30,8 +30,11 @@
                 <span class="tracking-tight group-hover:text-blue-600 transition-colors">Masuk dengan Akun Google</span>
             </button>
 
+            <!-- Official Google Render Container (Auto-rendered by Google GSI) -->
+            <div id="google-btn-container" class="flex justify-center my-2"></div>
+
             <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 text-center space-y-1">
-                <span class="text-[10px] font-black text-slate-500 uppercase tracking-widest block">Google SSO One-Tap Identity</span>
+                <span class="text-[10px] font-black text-slate-500 uppercase tracking-widest block">Google Identity API Active</span>
                 <p class="text-[11px] text-slate-500 font-medium leading-relaxed">
                     Sesi sandbox terisolasi &mdash; akun Anda dicatat secara transparan di log portofolio tanpa mengubah data database ERP.
                 </p>

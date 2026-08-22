@@ -90,6 +90,20 @@
                     cancel_on_tap_outside: true
                 });
 
+                // Render tombol native Google resmi di dalam container
+                const container = document.getElementById('google-btn-container');
+                if (container) {
+                    google.accounts.id.renderButton(container, {
+                        type: 'standard',
+                        theme: 'filled_blue',
+                        size: 'large',
+                        text: 'continue_with',
+                        shape: 'pill',
+                        width: '320',
+                        logo_alignment: 'left'
+                    });
+                }
+
                 // Tampilkan Google One-Tap Prompt jika didukung browser
                 google.accounts.id.prompt((notification) => {
                     if (notification.isNotDisplayed() || notification.isSkippedMoment()) {
