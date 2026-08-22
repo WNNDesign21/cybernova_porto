@@ -15,11 +15,14 @@ class SentinelTrackerMiddleware
     {
         $response = $next($request);
 
-        // Jangan record asset statis (vite, css, js, images, svg, icons)
+        // Jangan record asset statis dan internal telemetry endpoints
         $path = $request->path();
         if (preg_match('/\.(css|js|map|jpg|jpeg|png|gif|svg|ico|woff|woff2|ttf|eot)$/i', $path) ||
             str_starts_with($path, '@vite') || 
-            str_starts_with($path, 'resources/')) {
+            str_starts_with($path, 'resources/') ||
+            str_contains($path, 'sentinel-logs') ||
+            str_contains($path, 'sentinel-telemetry') ||
+            str_contains($path, 'sentinel-ping')) {
             return $response;
         }
 

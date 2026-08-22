@@ -550,6 +550,15 @@ func GetSentinelTelemetry(c *fiber.Ctx) error {
 							if idStr != "" {
 								seenLogIDs[idStr] = true
 							}
+
+							// Abaikan internal logging query endpoints
+							logP, _ := item["path"].(string)
+							if strings.Contains(logP, "sentinel-logs") || 
+							   strings.Contains(logP, "sentinel-telemetry") || 
+							   (strings.Contains(logP, "sentinel-ping") && item["action"] == nil) {
+								continue
+							}
+
 							logs = append(logs, item)
 							if len(logs) >= 300 {
 								break
@@ -856,6 +865,14 @@ func GetSentinelFilteredLogs(c *fiber.Ctx) error {
 			}
 			if idStr != "" {
 				seenLogIDs[idStr] = true
+			}
+
+			// Abaikan internal logging query endpoints
+			logPath, _ := item["path"].(string)
+			if strings.Contains(logPath, "sentinel-logs") || 
+			   strings.Contains(logPath, "sentinel-telemetry") || 
+			   (strings.Contains(logPath, "sentinel-ping") && item["action"] == nil) {
+				continue
 			}
 
 			// 1. Filter Domain
