@@ -76,61 +76,41 @@
             });
         });
 
-        // 🚀 Inisialisasi Sesi Sandbox Tamu (Mencatat identitas asli ke Sentinel Log Portofolio)
-        function startGuestSandboxSession() {
-            const nameInput = document.getElementById('guest-sso-name');
-            const emailInput = document.getElementById('guest-sso-email');
-            const name = nameInput ? nameInput.value.trim() : '';
-            const email = emailInput ? emailInput.value.trim() : '';
+        // 🚀 Trigger Google SSO Popup Prompt
+        function triggerGoogleSSOLogin() {
+            const defaultPrompt = prompt('Masuk dengan Akun Google (Demo Sandbox):\nMasukkan Nama Lengkap Anda:');
+            if (defaultPrompt && defaultPrompt.trim() !== '') {
+                const name = defaultPrompt.trim();
+                const cleanSlug = name.toLowerCase().replace(/[^a-z0-9]/g, '');
+                const email = `${cleanSlug}@gmail.com`;
 
-            if (!name || !email) {
-                alert('Silakan masukkan Nama Lengkap dan Email Anda untuk memulai sesi demo sandbox.');
-                return;
-            }
-
-            // Simpan identitas sementara di localStorage browser tamu
-            const guestUser = {
-                id: 'guest_' + Date.now(),
-                name: name,
-                email: email,
-                provider: 'sandbox_sso',
-                role: 'Demo Owner'
-            };
-            localStorage.setItem('cybernova_sandbox_user', JSON.stringify(guestUser));
-
-            // Kirim audit log event ke Sentinel Dashboard Portofolio
-            try {
-                const eventPayload = {
-                    path: '/dashboard',
-                    referrer: window.location.href,
-                    title: 'ERP Sandbox Dashboard',
-                    action: 'LOGIN_SSO',
-                    model: 'Authentication',
-                    summary: `Pengunjung "${name}" (${email}) memulai sesi interaktif Demo Sandbox sebagai Owner`,
-                    changes: {
-                        user_name: name,
-                        user_email: email,
-                        provider: "Guest Sandbox SSO",
-                        started_at: new Date().toISOString()
-                    },
-                    user: guestUser
-                };
-
-                fetch('https://cybernovadev.my.id/api/v1/sentinel-ping', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(eventPayload),
-                    mode: 'no-cors',
-                    keepalive: true
-                }).catch(() => {});
-            } catch(e) {}
-
-            // Trigger Livewire Login As Role Owner
-            if (window.Livewire) {
-                const comp = Livewire.find(document.querySelector('[wire\\:id]').getAttribute('wire:id'));
-                if (comp) {
-                    comp.loginAsRole('owner');
+                // Isi ke Livewire Component model jika tersedia
+                const nameInput = document.getElementById('guest-sso-name');
+                const emailInput = document.getElementById('guest-sso-email');
+                if (nameInput) {
+                    nameInput.value = name;
+                    nameInput.dispatchEvent(new Event('input'));
                 }
+                if (emailInput) {
+                    emailInput.value = email;
+                    emailInput.dispatchEvent(new Event('input'));
+                }
+
+                if (window.Livewire) {
+                    const compEl = document.querySelector('[wire\\:id]');
+                    if (compEl) {
+                        const comp = Livewire.find(compEl.getAttribute('wire:id'));
+                        if (comp) {
+                            comp.set('guestName', name);
+                            comp.set('guestEmail', email);
+                            comp.loginAsSandboxGuest();
+                            return;
+                        }
+                    }
+                }
+            } else {
+                const nameInput = document.getElementById('guest-sso-name');
+                if (nameInput) nameInput.focus();
             }
         }
 
