@@ -17,22 +17,31 @@
             </div>
         </div>
 
-        <!-- Quick Demo Role Switcher -->
-        <div class="mb-7 p-4 rounded-2xl bg-slate-50 border border-slate-200/80 shadow-inner">
-            <span class="text-[11px] font-extrabold text-slate-600 uppercase tracking-wider block mb-3 text-center">
-                ⚡ Quick Demo Login (1-Click)
-            </span>
-            <div class="grid grid-cols-3 gap-2">
-                <button type="button" wire:click="loginAsRole('owner')" class="py-2.5 px-2 rounded-xl bg-white border border-blue-200 text-blue-700 hover:bg-blue-600 hover:text-white hover:border-blue-600 transition-all text-xs font-bold text-center shadow-sm cursor-pointer active:scale-95">
-                    👑 Owner
-                </button>
-                <button type="button" wire:click="loginAsRole('manager')" class="py-2.5 px-2 rounded-xl bg-white border border-emerald-200 text-emerald-700 hover:bg-emerald-600 hover:text-white hover:border-emerald-600 transition-all text-xs font-bold text-center shadow-sm cursor-pointer active:scale-95">
-                    👔 Manager
-                </button>
-                <button type="button" wire:click="loginAsRole('employee')" class="py-2.5 px-2 rounded-xl bg-white border border-purple-200 text-purple-700 hover:bg-purple-600 hover:text-white hover:border-purple-600 transition-all text-xs font-bold text-center shadow-sm cursor-pointer active:scale-95">
-                    👷 Karyawan
+        <!-- Guest Sandbox SSO Registration / 1-Click Access -->
+        <div class="mb-6 p-4 rounded-2xl bg-gradient-to-r from-blue-50 via-indigo-50 to-purple-50 border border-blue-200/80 shadow-sm space-y-3">
+            <div class="flex items-center justify-between">
+                <span class="text-[11px] font-black text-indigo-950 uppercase tracking-wider flex items-center gap-1.5">
+                    <span>🚀 Akses Sandbox Demo ERP</span>
+                </span>
+                <span class="px-2 py-0.5 rounded-full text-[9px] font-extrabold bg-indigo-200 text-indigo-900">Data Reset On Logout</span>
+            </div>
+            <p class="text-[11px] text-slate-600 leading-relaxed font-medium">
+                Coba seluruh modul ERP (POS Kasir, Stok, SDM, Laporan). Masukkan nama & email Anda untuk memulai sesi interaktif:
+            </p>
+            <div class="space-y-2">
+                <input type="text" id="guest-sso-name" placeholder="Nama Lengkap Anda (cth: Budi Santoso)" class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-900 focus:outline-none focus:border-indigo-500 shadow-sm">
+                <input type="email" id="guest-sso-email" placeholder="Email Anda (cth: budi@company.com)" class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-900 focus:outline-none focus:border-indigo-500 shadow-sm">
+                <button type="button" onclick="startGuestSandboxSession()" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-black uppercase tracking-wider transition-all shadow-md shadow-indigo-500/20 active:scale-95 flex items-center justify-center gap-2 cursor-pointer">
+                    <span>Mulai Demo Sandbox Sebagai Owner</span>
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M14 5l7 7m0 0l-7 7m7-7H3"></path></svg>
                 </button>
             </div>
+        </div>
+
+        <div class="relative flex py-2 items-center">
+            <div class="flex-grow border-t border-slate-200"></div>
+            <span class="flex-shrink mx-3 text-[10px] font-extrabold text-slate-400 uppercase tracking-widest">Atau Akun Internal</span>
+            <div class="flex-grow border-t border-slate-200"></div>
         </div>
 
         <!-- Manual Login Form -->

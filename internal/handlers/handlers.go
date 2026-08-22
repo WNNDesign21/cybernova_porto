@@ -659,16 +659,19 @@ func GetSentinelTelemetry(c *fiber.Ctx) error {
 	activeMap := make(map[string]fiber.Map)
 
 	// Masukkan sesi admin saat ini
-	adminKey := fmt.Sprintf("%s_cybernovadev.my.id", clientIP)
+	adminSessID := c.Get("X-Sentinel-Session", fmt.Sprintf("adm_%s_%s", clientIP, device))
+	adminKey := fmt.Sprintf("%s_%s", clientIP, adminSessID)
 	activeMap[adminKey] = fiber.Map{
-		"ip":        clientIP,
-		"user":      userName,
-		"domain":    "cybernovadev.my.id",
-		"path":      "/admin/dashboard",
-		"device":    device,
-		"city":      "Jakarta / Cyber Hub",
-		"status":    "ONLINE",
-		"last_seen": "Aktif Sekarang (Detik-ke-Detik)",
+		"ip":         clientIP,
+		"user":       userName,
+		"email":      "admin@cybernovadev.my.id",
+		"domain":     "cybernovadev.my.id",
+		"path":       "/admin/dashboard",
+		"device":     device,
+		"session_id": adminSessID,
+		"city":       "Jakarta / Cyber Hub",
+		"status":     "ONLINE",
+		"last_seen":  "Aktif Sekarang (Detik-ke-Detik)",
 	}
 
 	for _, l := range logs {
@@ -685,16 +688,22 @@ func GetSentinelTelemetry(c *fiber.Ctx) error {
 					logDom = "cybernovadev.my.id"
 				}
 
-				sessionKey := fmt.Sprintf("%s_%s", logIP, logDom)
+				logSess, _ := l["session_id"].(string)
+				if logSess == "" {
+					logSess = logIP
+				}
+
+				var devStr = "Desktop / Laptop"
+				if uaMap, ok := l["user_agent"].(map[string]interface{}); ok {
+					if d, exists := uaMap["device"].(string); exists && d != "" {
+						devStr = d
+					}
+				}
+
+				// Composite Key unik per Device Session + IP + Domain
+				sessionKey := fmt.Sprintf("%s_%s_%s_%s", logIP, logDom, logSess, devStr)
 				if _, exists := activeMap[sessionKey]; !exists {
 					logPath, _ := l["path"].(string)
-					
-					var devStr = "Desktop / Laptop"
-					if uaMap, ok := l["user_agent"].(map[string]interface{}); ok {
-						if d, exists := uaMap["device"].(string); exists && d != "" {
-							devStr = d
-						}
-					}
 
 					var locCity = "Indonesia"
 					if locMap, ok := l["location"].(map[string]interface{}); ok {
@@ -704,12 +713,16 @@ func GetSentinelTelemetry(c *fiber.Ctx) error {
 					}
 
 					var usrLabel = "Tamu (Pengunjung)"
+					var usrEmail = "-"
 					if usrMap, ok := l["user"].(map[string]interface{}); ok && usrMap != nil {
 						if nm, exists := usrMap["name"].(string); exists && nm != "" {
 							usrLabel = nm
 						}
+						if em, exists := usrMap["email"].(string); exists && em != "" {
+							usrEmail = em
+						}
 					} else if logDom == "erp.cybernovadev.my.id" {
-						usrLabel = "Tamu / Pengguna ERP"
+						usrLabel = fmt.Sprintf("Tamu Sandbox (#%s)", logSess[:int(math.Min(float64(len(logSess)), 4))])
 					}
 
 					diffSec := nowTs - int64(ts)
@@ -721,14 +734,16 @@ func GetSentinelTelemetry(c *fiber.Ctx) error {
 					}
 
 					activeMap[sessionKey] = fiber.Map{
-						"ip":        logIP,
-						"user":      usrLabel,
-						"domain":    logDom,
-						"path":      logPath,
-						"device":    devStr,
-						"city":      locCity,
-						"status":    "ONLINE",
-						"last_seen": lastSeenText,
+						"ip":         logIP,
+						"user":       usrLabel,
+						"email":      usrEmail,
+						"domain":     logDom,
+						"path":       logPath,
+						"device":     devStr,
+						"session_id": logSess,
+						"city":       locCity,
+						"status":     "ONLINE",
+						"last_seen":  lastSeenText,
 					}
 				}
 			}
@@ -764,14 +779,194 @@ func GetSentinelTelemetry(c *fiber.Ctx) error {
 	})
 }
 
-// SentinelPing menerima beacon realtime detak pengunjung dari client browser
+// GetSentinelFilteredLogs menyediakan pencarian dan filter arsip riwayat audit log lengkap tanpa batas
+func GetSentinelFilteredLogs(c *fiber.Ctx) error {
+	filterDomain := strings.TrimSpace(c.Query("domain"))
+	filterAction := strings.ToUpper(strings.TrimSpace(c.Query("action")))
+	filterDate := strings.TrimSpace(c.Query("date"))   // Format: YYYY-MM-DD
+	filterMonth := strings.TrimSpace(c.Query("month")) // Format: 01 .. 12
+	filterYear := strings.TrimSpace(c.Query("year"))   // Format: 2026
+	searchQuery := strings.ToLower(strings.TrimSpace(c.Query("search")))
+
+	page := c.QueryInt("page", 1)
+	limit := c.QueryInt("limit", 25)
+	if limit <= 0 || limit > 200 {
+		limit = 25
+	}
+	if page <= 0 {
+		page = 1
+	}
+
+	logPaths := []string{
+		"/var/www/erp/storage/sentinel_logs",
+		"./storage/sentinel_logs",
+		"../erp/storage/sentinel_logs",
+	}
+
+	// Cari file log yang sesuai dengan filter tahun/bulan/tanggal
+	var matchedFiles []string
+	seenFileNames := make(map[string]bool)
+
+	for _, p := range logPaths {
+		pattern := "access_*.jsonl"
+		if filterDate != "" {
+			pattern = fmt.Sprintf("access_%s.jsonl", filterDate)
+		} else if filterYear != "" && filterMonth != "" {
+			pattern = fmt.Sprintf("access_%s-%s-*.jsonl", filterYear, filterMonth)
+		} else if filterYear != "" {
+			pattern = fmt.Sprintf("access_%s-*.jsonl", filterYear)
+		}
+
+		files, err := filepath.Glob(filepath.Join(p, pattern))
+		if err == nil {
+			for _, f := range files {
+				base := filepath.Base(f)
+				if !seenFileNames[base] {
+					seenFileNames[base] = true
+					matchedFiles = append(matchedFiles, f)
+				}
+			}
+		}
+	}
+
+	sort.Sort(sort.Reverse(sort.StringSlice(matchedFiles)))
+
+	var allFilteredLogs []fiber.Map
+	seenLogIDs := make(map[string]bool)
+
+	for _, f := range matchedFiles {
+		content, err := os.ReadFile(f)
+		if err != nil {
+			continue
+		}
+		lines := strings.Split(string(content), "\n")
+		for i := len(lines) - 1; i >= 0; i-- {
+			lineStr := strings.TrimSpace(lines[i])
+			if lineStr == "" {
+				continue
+			}
+			var item fiber.Map
+			if err := json.Unmarshal([]byte(lineStr), &item); err != nil {
+				continue
+			}
+
+			idStr, _ := item["id"].(string)
+			if idStr != "" && seenLogIDs[idStr] {
+				continue
+			}
+			if idStr != "" {
+				seenLogIDs[idStr] = true
+			}
+
+			// 1. Filter Domain
+			if filterDomain != "" && filterDomain != "all" {
+				logDom, _ := item["domain"].(string)
+				if !strings.EqualFold(logDom, filterDomain) {
+					continue
+				}
+			}
+
+			// 2. Filter Action
+			if filterAction != "" && filterAction != "ALL" {
+				logAct, _ := item["action"].(string)
+				if logAct == "" {
+					logAct = "VIEW"
+				}
+				if !strings.EqualFold(logAct, filterAction) {
+					continue
+				}
+			}
+
+			// 3. Search Query (Nama, Email, IP, Path, Summary)
+			if searchQuery != "" {
+				matched := false
+				logIP, _ := item["ip"].(string)
+				logPath, _ := item["path"].(string)
+				logSummary, _ := item["summary"].(string)
+
+				if strings.Contains(strings.ToLower(logIP), searchQuery) ||
+					strings.Contains(strings.ToLower(logPath), searchQuery) ||
+					strings.Contains(strings.ToLower(logSummary), searchQuery) {
+					matched = true
+				}
+
+				if usrMap, ok := item["user"].(map[string]interface{}); ok && usrMap != nil {
+					name, _ := usrMap["name"].(string)
+					email, _ := usrMap["email"].(string)
+					if strings.Contains(strings.ToLower(name), searchQuery) ||
+						strings.Contains(strings.ToLower(email), searchQuery) {
+						matched = true
+					}
+				}
+
+				if !matched {
+					continue
+				}
+			}
+
+			allFilteredLogs = append(allFilteredLogs, item)
+		}
+	}
+
+	// Sort berdasarkan timestamp descending
+	sort.Slice(allFilteredLogs, func(i, j int) bool {
+		tsI, _ := allFilteredLogs[i]["timestamp"].(float64)
+		tsJ, _ := allFilteredLogs[j]["timestamp"].(float64)
+		return tsI > tsJ
+	})
+
+	totalCount := len(allFilteredLogs)
+	totalPages := int(math.Ceil(float64(totalCount) / float64(limit)))
+	if totalPages == 0 {
+		totalPages = 1
+	}
+
+	startIndex := (page - 1) * limit
+	endIndex := startIndex + limit
+
+	var paginatedLogs []fiber.Map
+	if startIndex < totalCount {
+		if endIndex > totalCount {
+			endIndex = totalCount
+		}
+		paginatedLogs = allFilteredLogs[startIndex:endIndex]
+	} else {
+		paginatedLogs = []fiber.Map{}
+	}
+
+	return c.JSON(fiber.Map{
+		"status":       "success",
+		"total":        totalCount,
+		"page":         page,
+		"limit":        limit,
+		"total_pages":  totalPages,
+		"logs":         paginatedLogs,
+		"filter_dates": len(matchedFiles),
+	})
+}
+
+// SentinelPing menerima beacon realtime detak pengunjung & audit event dari client browser / sandbox
 func SentinelPing(c *fiber.Ctx) error {
 	var body struct {
-		Path     string `json:"path"`
-		Referrer string `json:"referrer"`
-		Title    string `json:"title"`
-		Width    int    `json:"width"`
-		Height   int    `json:"height"`
+		Path        string      `json:"path"`
+		Referrer    string      `json:"referrer"`
+		Title       string      `json:"title"`
+		Width       int         `json:"width"`
+		Height      int         `json:"height"`
+		SessionID   string      `json:"session_id"`
+		DeviceID    string      `json:"device_id"`
+		DeviceModel string      `json:"device_model"`
+		Action      string      `json:"action"` // VIEW, LOGIN_SSO, CREATE, UPDATE, DELETE, TRANSACTION
+		Model       string      `json:"model"`  // Products, Employees, Orders, Settings
+		Summary     string      `json:"summary"`
+		Changes     interface{} `json:"changes"` // Before vs After diff
+		User        *struct {
+			ID       interface{} `json:"id"`
+			Name     string      `json:"name"`
+			Email    string      `json:"email"`
+			Provider string      `json:"provider"` // google, github, regular
+			Role     string      `json:"role"`
+		} `json:"user"`
 	}
 	_ = c.BodyParser(&body)
 
@@ -790,27 +985,84 @@ func SentinelPing(c *fiber.Ctx) error {
 
 	ua := c.Get("User-Agent")
 	domain := c.Hostname()
+
+	// Cek Referer / Origin header jika dipanggil lintas subdomain via AJAX / sendBeacon
+	ref := c.Get("Referer")
+	if ref == "" {
+		ref = body.Referrer
+	}
+	if ref == "" {
+		ref = c.Get("Origin")
+	}
+
+	if strings.Contains(ref, "erp.cybernovadev.my.id") {
+		domain = "erp.cybernovadev.my.id"
+	} else if strings.Contains(ref, "cybernovadev.my.id") {
+		domain = "cybernovadev.my.id"
+	}
+
 	if domain == "" || domain == "127.0.0.1" || domain == "localhost" {
 		domain = "cybernovadev.my.id"
 	}
 
-	// Write direkt ke shared ring buffer log
 	now := time.Now()
+	sessID := body.SessionID
+	if sessID == "" {
+		sessID = fmt.Sprintf("%x", now.UnixNano())[:8]
+	}
+
+	devStr := body.DeviceModel
+	if devStr == "" {
+		if strings.Contains(ua, "iPhone") {
+			devStr = "Apple iPhone"
+		} else if strings.Contains(ua, "Android") {
+			devStr = "Android Mobile Device"
+		} else if strings.Contains(ua, "Macintosh") {
+			devStr = "Apple Mac Workstation"
+		} else if strings.Contains(ua, "Windows") {
+			devStr = "Windows PC / Laptop"
+		} else {
+			devStr = "Desktop / Laptop Device"
+		}
+	}
+
+	actionType := body.Action
+	if actionType == "" {
+		actionType = "VIEW"
+	}
+
+	var userPayload fiber.Map
+	if body.User != nil && body.User.Name != "" {
+		userPayload = fiber.Map{
+			"id":       body.User.ID,
+			"name":     body.User.Name,
+			"email":    body.User.Email,
+			"provider": body.User.Provider,
+			"role":     body.User.Role,
+		}
+	}
+
+	// Write direkt ke shared persistent ring buffer log
 	entry := fiber.Map{
-		"id":        fmt.Sprintf("sentinel_ping_%d", now.UnixNano()),
-		"timestamp": now.Unix(),
-		"datetime":  now.Format("2006-01-02T15:04:05-07:00"),
-		"ip":        clientIP,
-		"domain":    domain,
-		"method":    "GET",
-		"path":      targetPath,
-		"status":    200,
-		"user":      nil,
-		"session_id": fmt.Sprintf("%x", now.UnixNano())[:8],
+		"id":         fmt.Sprintf("sentinel_%d", now.UnixNano()),
+		"timestamp":  now.Unix(),
+		"datetime":   now.Format("2006-01-02T15:04:05-07:00"),
+		"ip":         clientIP,
+		"domain":     domain,
+		"method":     "POST",
+		"path":       targetPath,
+		"status":     200,
+		"action":     actionType,
+		"model":      body.Model,
+		"summary":    body.Summary,
+		"changes":    body.Changes,
+		"user":       userPayload,
+		"session_id": sessID,
+		"device_id":  body.DeviceID,
 		"user_agent": fiber.Map{
 			"browser": "Chrome / Modern Browser",
-			"os":      "Mobile / Desktop Device",
-			"device":  "Visitor Browser Device",
+			"os":      devStr,
+			"device":  devStr,
 		},
 		"raw_user_agent": ua,
 		"location": fiber.Map{

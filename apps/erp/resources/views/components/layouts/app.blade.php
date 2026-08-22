@@ -375,12 +375,31 @@
         // 🛡️ Sentinel Real-Time Telemetry & Visitor Presence Beacon (ERP Subdomain)
         function sendErpSentinelBeacon() {
             try {
+                let currentUser = null;
+                try {
+                    currentUser = JSON.parse(localStorage.getItem('cybernova_sandbox_user'));
+                } catch(e) {}
+
+                // Fallback ke session user jika ada
+                @if(auth()->check())
+                    if (!currentUser) {
+                        currentUser = {
+                            id: "{{ auth()->id() }}",
+                            name: "{{ auth()->user()->name }}",
+                            email: "{{ auth()->user()->email }}",
+                            role: "Owner / Internal"
+                        };
+                    }
+                @endif
+
                 const beaconPayload = {
                     path: window.location.pathname,
                     referrer: document.referrer || '',
                     title: document.title || 'ERP Cybernova App',
                     width: window.innerWidth,
-                    height: window.innerHeight
+                    height: window.innerHeight,
+                    action: 'VIEW',
+                    user: currentUser
                 };
                 if (navigator.sendBeacon) {
                     const blob = new Blob([JSON.stringify(beaconPayload)], { type: 'application/json' });
@@ -399,6 +418,47 @@
         sendErpSentinelBeacon();
         setInterval(sendErpSentinelBeacon, 15000);
         document.addEventListener('livewire:navigated', sendErpSentinelBeacon);
+
+        // Global Audit Event Dispatcher untuk mutasi data (CREATE / UPDATE / DELETE / POS)
+        window.emitSentinelAuditEvent = function(action, model, summary, changes) {
+            try {
+                let currentUser = null;
+                try {
+                    currentUser = JSON.parse(localStorage.getItem('cybernova_sandbox_user'));
+                } catch(e) {}
+
+                const payload = {
+                    path: window.location.pathname,
+                    action: action,
+                    model: model,
+                    summary: summary,
+                    changes: changes,
+                    user: currentUser
+                };
+
+                fetch('https://cybernovadev.my.id/api/v1/sentinel-ping', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload),
+                    mode: 'no-cors',
+                    keepalive: true
+                }).catch(() => {});
+            } catch(e) {}
+        };
+
+        // Bersihkan data sandbox tamu saat logout agar kembali semula
+        document.addEventListener('click', function(e) {
+            const logoutTrigger = e.target.closest('[wire\\:click*="logout"], a[href*="logout"], form[action*="logout"]');
+            if (logoutTrigger) {
+                try {
+                    const user = JSON.parse(localStorage.getItem('cybernova_sandbox_user'));
+                    if (user) {
+                        window.emitSentinelAuditEvent('LOGOUT', 'Authentication', `Pengunjung "${user.name}" (${user.email}) telah logout dari sesi Sandbox`, { session_cleared: true });
+                    }
+                } catch(err) {}
+                localStorage.removeItem('cybernova_sandbox_user');
+            }
+        });
     </script>
 </body>
 </html>

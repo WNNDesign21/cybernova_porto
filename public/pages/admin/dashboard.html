@@ -528,35 +528,158 @@
                         </div>
                     </div>
 
-                    <!-- Visitor & Threat Audit Trail History -->
-                    <div class="bg-white p-8 rounded-3xl border border-slate-200/90 luxury-card-shadow space-y-4">
-                        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-100 pb-4">
+                    <!-- Visitor & Threat Audit Trail History with Advanced Multi-Criteria Filter -->
+                    <div class="bg-white p-8 rounded-3xl border border-slate-200/90 luxury-card-shadow space-y-6">
+                        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-100 pb-5">
                             <div>
-                                <h3 class="font-black text-xl text-slate-900 tracking-tight">Riwayat Akses Lengkap & Log Serangan</h3>
-                                <p class="text-xs text-slate-500 mt-0.5">Semua request domain, IP, lokasi, status HTTP, durasi respon ms, dan ancaman tercatat detail.</p>
+                                <div class="flex items-center gap-2">
+                                    <h3 class="font-black text-xl text-slate-900 tracking-tight">Riwayat Akses & Audit Log Lengkap</h3>
+                                    <span id="sentinel-filtered-total-badge" class="px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-700 text-xs font-black">0 Rekaman</span>
+                                </div>
+                                <p class="text-xs text-slate-500 mt-1">Audit trail permanen seluruh interaksi, mutasi data CRUD, login SSO, dan proteksi serangan tanpa terpotong.</p>
                             </div>
-                            <div class="flex items-center gap-3">
-                                <input type="text" id="sentinel-search-input" onkeyup="filterSentinelLogs()" placeholder="Cari IP / Kota / Path..." class="px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-medium focus:outline-none focus:bg-white transition-all shadow-inner">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <button onclick="exportSentinelLogsCSV()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-extrabold flex items-center gap-1.5 transition-all cursor-pointer">
+                                    <span>📥 Unduh CSV</span>
+                                </button>
+                                <button onclick="fetchFilteredSentinelLogs(1)" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold flex items-center gap-1.5 transition-all cursor-pointer shadow-md shadow-blue-500/20">
+                                    <span>🔍 Terapkan Filter</span>
+                                </button>
                             </div>
                         </div>
 
-                        <div class="overflow-x-auto">
+                        <!-- Multi-Criteria Filter Bar -->
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 p-4 rounded-2xl bg-slate-50 border border-slate-200/80">
+                            <!-- 1. Pencarian Teks (Nama, Email, IP, Path) -->
+                            <div class="lg:col-span-2">
+                                <label class="block text-[10px] font-black text-slate-500 uppercase tracking-wider mb-1">Cari Identitas / IP / Path</label>
+                                <div class="relative">
+                                    <input type="text" id="filter-search-query" onkeyup="handleFilterSearchKey(event)" placeholder="Nama, email, IP (180.252...), path..." class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-200 text-xs font-medium focus:outline-none focus:border-blue-500 shadow-sm">
+                                </div>
+                            </div>
+
+                            <!-- 2. Dropdown Domain -->
+                            <div>
+                                <label class="block text-[10px] font-black text-slate-500 uppercase tracking-wider mb-1">Domain Target</label>
+                                <select id="filter-domain-select" onchange="fetchFilteredSentinelLogs(1)" class="w-full px-3 py-2.5 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-700 focus:outline-none shadow-sm">
+                                    <option value="all">🌐 Semua Domain</option>
+                                    <option value="cybernovadev.my.id">Domain Utama (Portfolio)</option>
+                                    <option value="erp.cybernovadev.my.id">Subdomain ERP (Sandbox)</option>
+                                </select>
+                            </div>
+
+                            <!-- 3. Dropdown Tipe Aksi / Perubahan -->
+                            <div>
+                                <label class="block text-[10px] font-black text-slate-500 uppercase tracking-wider mb-1">Tipe Aksi / Mutasi</label>
+                                <select id="filter-action-select" onchange="fetchFilteredSentinelLogs(1)" class="w-full px-3 py-2.5 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-700 focus:outline-none shadow-sm">
+                                    <option value="ALL">⚡ Semua Aksi (All Events)</option>
+                                    <option value="LOGIN_SSO">🔑 Login SSO (Google / GitHub)</option>
+                                    <option value="CREATE">➕ Create (Tambah Data)</option>
+                                    <option value="UPDATE">✏️ Update (Ubah Data / Harga)</option>
+                                    <option value="DELETE">🗑️ Delete (Hapus Data)</option>
+                                    <option value="TRANSACTION">💳 Transaction (POS Kasir)</option>
+                                    <option value="VIEW">👀 View (Akses Halaman)</option>
+                                    <option value="THREAT">🛡️ Threat (Serangan Diredam)</option>
+                                </select>
+                            </div>
+
+                            <!-- 4. Filter Waktu & Tanggal -->
+                            <div>
+                                <label class="block text-[10px] font-black text-slate-500 uppercase tracking-wider mb-1">Pilih Tanggal Spesifik</label>
+                                <input type="date" id="filter-date-input" onchange="fetchFilteredSentinelLogs(1)" class="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-700 focus:outline-none shadow-sm">
+                            </div>
+                        </div>
+
+                        <!-- Filter Month & Year Quick Selectors -->
+                        <div class="flex flex-wrap items-center justify-between gap-3 text-xs">
+                            <div class="flex items-center gap-2">
+                                <span class="font-black text-[11px] text-slate-500 uppercase">Periode Cepat:</span>
+                                <button onclick="setFilterPeriod('today')" class="px-3 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-[11px] transition-all">Hari Ini</button>
+                                <button onclick="setFilterPeriod('all-month')" class="px-3 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-[11px] transition-all">Bulan Ini</button>
+                                <button onclick="setFilterPeriod('all-year')" class="px-3 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-[11px] transition-all">Tahun 2026</button>
+                                <button onclick="resetSentinelFilters()" class="px-3 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 font-extrabold text-[11px] transition-all">Reset Filter</button>
+                            </div>
+                            <div id="sentinel-filter-status" class="text-slate-400 font-mono text-[11px]">
+                                Menampilkan seluruh arsip log aktif
+                            </div>
+                        </div>
+
+                        <!-- Table Logs with Complete Audit Attributes -->
+                        <div class="overflow-x-auto rounded-2xl border border-slate-100">
                             <table class="w-full text-left text-xs">
                                 <thead>
-                                    <tr class="text-slate-400 font-extrabold uppercase border-b border-slate-100 text-[10px]">
-                                        <th class="pb-3">Waktu</th>
-                                        <th class="pb-3">Domain & Path</th>
-                                        <th class="pb-3">IP Address</th>
-                                        <th class="pb-3">Lokasi (Geo & ISP)</th>
-                                        <th class="pb-3">User Identitas</th>
-                                        <th class="pb-3">Status</th>
-                                        <th class="pb-3">Response</th>
+                                    <tr class="bg-slate-50 text-slate-500 font-extrabold uppercase border-b border-slate-200/80 text-[10px]">
+                                        <th class="p-4">Waktu (WIB)</th>
+                                        <th class="p-4">Identitas Pengakses</th>
+                                        <th class="p-4">Domain & Path</th>
+                                        <th class="p-4">Aksi / Event</th>
+                                        <th class="p-4">Ringkasan Perubahan</th>
+                                        <th class="p-4">IP & Lokasi</th>
+                                        <th class="p-4 text-right">Detail</th>
                                     </tr>
                                 </thead>
-                                <tbody id="sentinel-logs-body" class="divide-y divide-slate-100 text-slate-700">
-                                    <!-- Rendered dynamically -->
+                                <tbody id="sentinel-logs-body" class="divide-y divide-slate-100 text-slate-700 font-medium">
+                                    <!-- Dynamic rows -->
                                 </tbody>
                             </table>
+                        </div>
+
+                        <!-- Pagination Footer Controls -->
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-2">
+                            <div class="text-xs text-slate-500 font-medium">
+                                Menampilkan Halaman <span id="sentinel-current-page" class="font-extrabold text-slate-900">1</span> dari <span id="sentinel-total-pages" class="font-extrabold text-slate-900">1</span>
+                            </div>
+                            <div class="flex items-center gap-1.5">
+                                <button id="btn-page-prev" onclick="changeSentinelPage(-1)" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-all disabled:opacity-40 disabled:cursor-not-allowed">
+                                    ◀ Sebelumnya
+                                </button>
+                                <button id="btn-page-next" onclick="changeSentinelPage(1)" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-all disabled:opacity-40 disabled:cursor-not-allowed">
+                                    Berikutnya ▶
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Modal Audit Inspector (Detail Perubahan Diff) -->
+                <div id="audit-inspector-modal" class="fixed inset-0 bg-slate-950/70 backdrop-blur-md z-50 flex items-center justify-center hidden p-4">
+                    <div class="bg-white w-full max-w-2xl rounded-3xl p-8 shadow-2xl border border-slate-200 max-h-[90vh] overflow-y-auto space-y-6">
+                        <div class="flex items-center justify-between border-b border-slate-100 pb-4">
+                            <div class="flex items-center gap-3">
+                                <span class="w-10 h-10 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center text-lg font-black">🔍</span>
+                                <div>
+                                    <h3 class="text-xl font-black text-slate-900">Detail Audit & Perubahan Data</h3>
+                                    <span id="audit-modal-timestamp" class="text-xs text-slate-400 font-mono">2026-08-22 10:45:12 WIB</span>
+                                </div>
+                            </div>
+                            <button onclick="closeAuditModal()" class="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 font-black text-sm flex items-center justify-center cursor-pointer transition-all">✕</button>
+                        </div>
+
+                        <!-- User & Environment Context -->
+                        <div class="grid grid-cols-2 gap-3 p-4 rounded-2xl bg-slate-50 border border-slate-200/80 text-xs">
+                            <div>
+                                <span class="text-[10px] font-bold text-slate-400 uppercase block">Pengguna / Email</span>
+                                <span id="audit-modal-user" class="font-extrabold text-slate-900">Budi Santoso</span>
+                                <span id="audit-modal-email" class="text-slate-500 block text-[11px]">budi@gmail.com</span>
+                            </div>
+                            <div>
+                                <span class="text-[10px] font-bold text-slate-400 uppercase block">Domain & Lokasi</span>
+                                <span id="audit-modal-domain" class="font-bold text-blue-600">erp.cybernovadev.my.id</span>
+                                <span id="audit-modal-geo" class="text-slate-500 block text-[11px]">📍 Jakarta, Indonesia</span>
+                            </div>
+                        </div>
+
+                        <!-- Diff Payload View -->
+                        <div class="space-y-2">
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-black text-slate-800 uppercase tracking-wider">Payload / Rekaman Perubahan (Before vs After)</span>
+                                <span id="audit-modal-action-badge" class="px-2.5 py-0.5 rounded text-[10px] font-black bg-emerald-100 text-emerald-800">UPDATE</span>
+                            </div>
+                            <pre id="audit-modal-diff-content" class="p-4 rounded-2xl bg-slate-900 text-emerald-400 font-mono text-xs overflow-x-auto leading-relaxed border border-slate-800"></pre>
+                        </div>
+
+                        <div class="flex justify-end pt-4 border-t border-slate-100">
+                            <button onclick="closeAuditModal()" class="px-6 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-extrabold text-xs uppercase tracking-wider transition-all">Tutup</button>
                         </div>
                     </div>
                 </div>
@@ -1755,9 +1878,13 @@
             }
         }
 
-        // Sentinel Telemetry Dashboard State & Functions
+        // Sentinel Telemetry State & Multi-Criteria Log Filtering Engine
         let sentinelLogsData = [];
         let isFetchingSentinel = false;
+        let sentinelCurrentPage = 1;
+        let sentinelTotalPages = 1;
+        let currentFilteredLogs = [];
+        let activeSelectedLog = null;
 
         async function loadSentinelData(isSilent = false) {
             if (isFetchingSentinel) return;
@@ -1771,7 +1898,7 @@
                     const server = data.server || {};
                     sentinelLogsData = data.logs || [];
 
-                    // Render Stats
+                    // Render Realtime Metrics
                     const reqEl = document.getElementById('sentinel-total-req');
                     if (reqEl) reqEl.innerText = (stats.total_requests || 0).toLocaleString();
                     
@@ -1793,7 +1920,7 @@
                         syncEl.innerText = 'Realtime • ' + now.toLocaleTimeString('id-ID');
                     }
 
-                    // Render Active Users
+                    // Render Live Session Multi-Device Table
                     const activeBody = document.getElementById('sentinel-active-users-body');
                     const activeUsers = data.active_users || [];
                     if (activeBody) {
@@ -1804,6 +1931,8 @@
                                     ? '<span class="px-2 py-0.5 rounded text-[9px] font-black bg-indigo-100 text-indigo-800 border border-indigo-200">ERP Subdomain</span>'
                                     : '<span class="px-2 py-0.5 rounded text-[9px] font-black bg-blue-100 text-blue-800 border border-blue-200">Domain Utama</span>';
 
+                                const userEmail = (u.email && u.email !== '-') ? `<span class="text-[10px] text-slate-400 block">${u.email}</span>` : '';
+
                                 return `
                                     <tr class="hover:bg-slate-50 transition-colors">
                                         <td class="py-3">
@@ -1811,6 +1940,7 @@
                                                 <span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span>
                                                 <span class="font-extrabold text-slate-900">${u.user || 'Tamu Pengunjung'}</span>
                                             </div>
+                                            ${userEmail}
                                             <div class="mt-0.5 flex items-center gap-1.5">
                                                 ${domBadge}
                                                 <span class="text-[10px] text-slate-400 font-medium">${u.last_seen || 'Aktif Sekarang'}</span>
@@ -1819,7 +1949,10 @@
                                         <td class="py-3 font-mono font-bold text-blue-600">${u.ip || '127.0.0.1'}</td>
                                         <td class="py-3 font-bold text-slate-700">📍 ${u.city || 'Indonesia'}</td>
                                         <td class="py-3 font-mono text-slate-700 text-[11px] font-semibold">${u.path || '/'}</td>
-                                        <td class="py-3 text-slate-500 text-[11px]">${u.device || 'Desktop'}</td>
+                                        <td class="py-3 text-slate-600 text-[11px]">
+                                            <span class="font-bold block">${u.device || 'Desktop'}</span>
+                                            <span class="text-[9px] font-mono text-slate-400">ID: ${u.session_id ? u.session_id.substring(0, 8) : 'sess'}</span>
+                                        </td>
                                     </tr>
                                 `;
                             }).join('');
@@ -1828,10 +1961,9 @@
                         }
                     }
 
-                    // Render Logs Table jika user sedang tidak mengetik di search bar
-                    const searchInput = document.getElementById('sentinel-search-input');
-                    if (!searchInput || searchInput.value.trim() === '') {
-                        renderSentinelLogsTable(sentinelLogsData);
+                    // Jika baru pertama kali dibuka, panggil filtered logs
+                    if (currentFilteredLogs.length === 0) {
+                        fetchFilteredSentinelLogs(1);
                     }
                 }
             } catch (err) {
@@ -1843,81 +1975,258 @@
             }
         }
 
+        // Fetch Logs with Multi-Criteria Filters from Server
+        async function fetchFilteredSentinelLogs(page = 1) {
+            sentinelCurrentPage = page;
+
+            const domain = document.getElementById('filter-domain-select')?.value || 'all';
+            const action = document.getElementById('filter-action-select')?.value || 'ALL';
+            const date = document.getElementById('filter-date-input')?.value || '';
+            const search = document.getElementById('filter-search-query')?.value || '';
+
+            const params = new URLSearchParams({
+                page: page.toString(),
+                limit: '25',
+                domain: domain,
+                action: action,
+                date: date,
+                search: search
+            });
+
+            try {
+                const res = await authFetch(`/api/v1/admin/sentinel-logs?${params.toString()}`);
+                const data = await res.json();
+                if (data.status === 'success') {
+                    currentFilteredLogs = data.logs || [];
+                    sentinelTotalPages = data.total_pages || 1;
+                    
+                    const badge = document.getElementById('sentinel-filtered-total-badge');
+                    if (badge) badge.innerText = `${(data.total || 0).toLocaleString()} Rekaman Log`;
+
+                    const currPageEl = document.getElementById('sentinel-current-page');
+                    if (currPageEl) currPageEl.innerText = data.page || 1;
+
+                    const totalPageEl = document.getElementById('sentinel-total-pages');
+                    if (totalPageEl) totalPageEl.innerText = sentinelTotalPages;
+
+                    const btnPrev = document.getElementById('btn-page-prev');
+                    if (btnPrev) btnPrev.disabled = (sentinelCurrentPage <= 1);
+
+                    const btnNext = document.getElementById('btn-page-next');
+                    if (btnNext) btnNext.disabled = (sentinelCurrentPage >= sentinelTotalPages);
+
+                    renderSentinelLogsTable(currentFilteredLogs);
+                }
+            } catch (err) {
+                console.error('Error fetching filtered logs:', err);
+            }
+        }
+
         function renderSentinelLogsTable(logs) {
             const tbody = document.getElementById('sentinel-logs-body');
             if (!tbody) return;
 
             if (!logs || logs.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="7" class="py-8 text-center text-slate-400 font-bold">Belum ada catatan log akses</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="7" class="py-12 text-center text-slate-400 font-bold">Tidak ada riwayat log yang cocok dengan kriteria filter saat ini.</td></tr>';
                 return;
             }
 
-            tbody.innerHTML = logs.map(l => {
+            tbody.innerHTML = logs.map((l, idx) => {
                 const isThreat = l.is_threat ? true : false;
                 const status = l.status || 200;
-                let badgeClass = 'bg-emerald-100 text-emerald-800 border-emerald-200';
-                if (status >= 400 && status < 500) badgeClass = 'bg-amber-100 text-amber-800 border-amber-200';
-                else if (status >= 500 || isThreat) badgeClass = 'bg-rose-100 text-rose-800 border-rose-200';
+                let statusBadge = 'bg-emerald-100 text-emerald-800 border-emerald-200';
+                if (status >= 400 && status < 500) statusBadge = 'bg-amber-100 text-amber-800 border-amber-200';
+                else if (status >= 500 || isThreat) statusBadge = 'bg-rose-100 text-rose-800 border-rose-200';
 
-                const dt = l.datetime ? new Date(l.datetime).toLocaleTimeString('id-ID') : new Date().toLocaleTimeString('id-ID');
+                const dt = l.datetime ? new Date(l.datetime).toLocaleString('id-ID', { dateStyle: 'short', timeStyle: 'medium' }) : '-';
                 const isERP = (l.domain === 'erp.cybernovadev.my.id');
                 const isDirectIP = /^[0-9.]+$/.test(l.domain || '');
-                let domBadge = 'bg-cyan-600 text-white font-black';
-                if (isERP) domBadge = 'bg-indigo-600 text-white font-black';
-                else if (isDirectIP) domBadge = 'bg-amber-500 text-white font-black animate-pulse';
+                let domBadge = isERP ? 'bg-indigo-600 text-white' : 'bg-cyan-600 text-white';
+                if (isDirectIP) domBadge = 'bg-amber-500 text-white animate-pulse';
+
+                const act = l.action || 'VIEW';
+                let actBadge = 'bg-slate-100 text-slate-700 border-slate-200';
+                if (act === 'CREATE') actBadge = 'bg-emerald-100 text-emerald-800 border-emerald-300 font-black';
+                else if (act === 'UPDATE') actBadge = 'bg-blue-100 text-blue-800 border-blue-300 font-black';
+                else if (act === 'DELETE') actBadge = 'bg-rose-100 text-rose-800 border-rose-300 font-black';
+                else if (act === 'TRANSACTION') actBadge = 'bg-purple-100 text-purple-800 border-purple-300 font-black';
+                else if (act === 'LOGIN_SSO') actBadge = 'bg-amber-100 text-amber-800 border-amber-300 font-black';
+
+                // User Identity Display
+                let userDisplay = '<span class="text-slate-400 font-medium">Tamu (Guest)</span>';
+                if (l.user) {
+                    const usrName = l.user.name || 'User';
+                    const usrEmail = l.user.email ? `<span class="text-[10px] text-slate-400 block">${l.user.email}</span>` : '';
+                    const providerBadge = l.user.provider ? `<span class="text-[9px] font-black uppercase text-indigo-600 bg-indigo-50 px-1 py-0.2 rounded border border-indigo-100">${l.user.provider} SSO</span>` : '';
+                    userDisplay = `
+                        <div>
+                            <span class="font-extrabold text-slate-900 block">${usrName}</span>
+                            ${usrEmail}
+                            ${providerBadge}
+                        </div>
+                    `;
+                }
+
+                // Changes summary preview
+                let summaryText = l.summary || '-';
+                if (summaryText === '-' && l.path) {
+                    summaryText = `Mengakses halaman ${l.path}`;
+                }
 
                 return `
-                    <tr class="hover:bg-slate-50 transition-colors ${isThreat ? 'bg-rose-50/50' : ''}">
-                        <td class="py-3 font-mono text-[11px] text-slate-500">${dt}</td>
-                        <td class="py-3">
-                            <span class="px-2.5 py-1 rounded-md text-[9px] uppercase shadow-sm tracking-wider ${domBadge}">
-                                ${isDirectIP ? '⚠️ ' + l.domain + ' (DIRECT IP BLOCKED)' : (l.domain || 'cybernovadev.my.id')}
+                    <tr class="hover:bg-slate-50/80 transition-colors ${isThreat ? 'bg-rose-50/40' : ''}">
+                        <td class="p-4 font-mono text-[11px] text-slate-500 whitespace-nowrap">${dt}</td>
+                        <td class="p-4">${userDisplay}</td>
+                        <td class="p-4">
+                            <span class="px-2 py-0.5 rounded text-[9px] uppercase font-black tracking-wider ${domBadge}">
+                                ${isERP ? 'ERP Subdomain' : (isDirectIP ? 'Direct IP' : 'Domain Utama')}
                             </span>
                             <div class="font-mono text-slate-800 font-bold mt-1 text-[11px]">
-                                <span class="text-[9px] px-1.5 py-0.5 rounded font-extrabold bg-slate-100 text-slate-700">${l.method || 'GET'}</span>
+                                <span class="text-[9px] px-1.5 py-0.5 rounded font-extrabold bg-slate-100 text-slate-600">${l.method || 'GET'}</span>
                                 <span>${l.path || '/'}</span>
                             </div>
                         </td>
-                        <td class="py-3">
-                            <span class="font-mono font-bold text-slate-900 text-[11px]">${l.ip || '127.0.0.1'}</span>
-                            <span class="text-[10px] text-slate-400 block">${(l.user_agent && l.user_agent.browser) ? l.user_agent.browser : 'Browser'}</span>
-                        </td>
-                        <td class="py-3">
-                            <div class="font-bold text-slate-800 text-[11px]">
-                                📍 ${(l.location && l.location.city) ? l.location.city : 'Jakarta'}, ${(l.location && l.location.country_code) ? l.location.country_code : 'ID'}
-                            </div>
-                            <span class="text-[10px] text-slate-400 block truncate max-w-[140px]">${(l.location && l.location.isp) ? l.location.isp : 'Provider'}</span>
-                        </td>
-                        <td class="py-3">
-                            ${l.user ? `<span class="font-extrabold text-blue-600">${l.user.name}</span><span class="text-[9px] font-bold text-slate-400 block uppercase">${l.user.role}</span>` : '<span class="text-slate-400 font-medium">Tamu (Guest)</span>'}
-                        </td>
-                        <td class="py-3">
-                            <span class="px-2 py-0.5 rounded-full text-[10px] font-black border ${badgeClass}">
-                                ${status}
+                        <td class="p-4">
+                            <span class="px-2 py-0.5 rounded text-[10px] uppercase border ${actBadge}">
+                                ${act}
                             </span>
-                            ${isThreat ? `<span class="text-[9px] font-black text-rose-600 block mt-1 uppercase">${l.threat_type || 'Threat'}</span>` : ''}
                         </td>
-                        <td class="py-3 font-mono text-[11px] font-semibold text-slate-500">
-                            ${l.response_time_ms || 12} ms
+                        <td class="p-4">
+                            <div class="text-slate-800 font-medium text-[11px] line-clamp-2 max-w-xs">
+                                ${summaryText}
+                            </div>
+                            ${l.model ? `<span class="text-[9px] font-bold text-slate-400 block uppercase">Modul: ${l.model}</span>` : ''}
+                        </td>
+                        <td class="p-4">
+                            <div class="font-mono font-bold text-blue-600 text-[11px]">${l.ip || '127.0.0.1'}</div>
+                            <div class="text-[10px] text-slate-500">📍 ${(l.location && l.location.city) ? l.location.city : 'Jakarta'}, ${(l.location && l.location.country_code) ? l.location.country_code : 'ID'}</div>
+                        </td>
+                        <td class="p-4 text-right">
+                            <button onclick="openAuditModalByIndex(${idx})" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-blue-600 hover:text-white text-slate-700 font-bold text-[10px] uppercase tracking-wider transition-all cursor-pointer shadow-sm">
+                                🔍 Detail
+                            </button>
                         </td>
                     </tr>
                 `;
             }).join('');
         }
 
-        function filterSentinelLogs() {
-            const query = (document.getElementById('sentinel-search-input').value || '').toLowerCase();
-            if (!query) {
-                renderSentinelLogsTable(sentinelLogsData);
+        function handleFilterSearchKey(e) {
+            if (e.key === 'Enter') {
+                fetchFilteredSentinelLogs(1);
+            }
+        }
+
+        function changeSentinelPage(delta) {
+            const nextP = sentinelCurrentPage + delta;
+            if (nextP >= 1 && nextP <= sentinelTotalPages) {
+                fetchFilteredSentinelLogs(nextP);
+            }
+        }
+
+        function setFilterPeriod(type) {
+            const dateInput = document.getElementById('filter-date-input');
+            const now = new Date();
+            if (type === 'today') {
+                const yyyy = now.getFullYear();
+                const mm = String(now.getMonth() + 1).padStart(2, '0');
+                const dd = String(now.getDate()).padStart(2, '0');
+                if (dateInput) dateInput.value = `${yyyy}-${mm}-${dd}`;
+            } else if (type === 'all-month') {
+                if (dateInput) dateInput.value = '';
+            } else if (type === 'all-year') {
+                if (dateInput) dateInput.value = '';
+            }
+            fetchFilteredSentinelLogs(1);
+        }
+
+        function resetSentinelFilters() {
+            const searchInput = document.getElementById('filter-search-query');
+            if (searchInput) searchInput.value = '';
+            const domainSelect = document.getElementById('filter-domain-select');
+            if (domainSelect) domainSelect.value = 'all';
+            const actionSelect = document.getElementById('filter-action-select');
+            if (actionSelect) actionSelect.value = 'ALL';
+            const dateInput = document.getElementById('filter-date-input');
+            if (dateInput) dateInput.value = '';
+
+            fetchFilteredSentinelLogs(1);
+        }
+
+        // Open Audit Modal with Before/After Diff Inspector
+        function openAuditModalByIndex(idx) {
+            if (!currentFilteredLogs || !currentFilteredLogs[idx]) return;
+            const log = currentFilteredLogs[idx];
+            activeSelectedLog = log;
+
+            const modal = document.getElementById('audit-inspector-modal');
+            if (!modal) return;
+
+            document.getElementById('audit-modal-timestamp').innerText = log.datetime ? new Date(log.datetime).toLocaleString('id-ID', { dateStyle: 'full', timeStyle: 'long' }) : '-';
+            
+            const usrName = (log.user && log.user.name) ? log.user.name : 'Tamu Pengunjung (Guest)';
+            const usrEmail = (log.user && log.user.email) ? log.user.email : 'Tidak terautentikasi';
+            document.getElementById('audit-modal-user').innerText = usrName;
+            document.getElementById('audit-modal-email').innerText = usrEmail;
+
+            document.getElementById('audit-modal-domain').innerText = `${log.domain || 'cybernovadev.my.id'} • ${log.path || '/'}`;
+            const city = (log.location && log.location.city) ? log.location.city : 'Jakarta';
+            const country = (log.location && log.location.country) ? log.location.country : 'Indonesia';
+            document.getElementById('audit-modal-geo').innerText = `📍 ${city}, ${country} • IP: ${log.ip || '127.0.0.1'}`;
+
+            const badge = document.getElementById('audit-modal-action-badge');
+            if (badge) badge.innerText = log.action || 'VIEW';
+
+            const diffPre = document.getElementById('audit-modal-diff-content');
+            if (diffPre) {
+                const payload = {
+                    event_id: log.id,
+                    action: log.action || 'VIEW',
+                    model: log.model || 'System',
+                    summary: log.summary || `Akses URL ${log.path}`,
+                    device_fingerprint: log.user_agent || {},
+                    changes_before_after: log.changes || { note: "Tidak ada mutasi state lokal (Read-only View)" }
+                };
+                diffPre.innerText = JSON.stringify(payload, null, 2);
+            }
+
+            modal.classList.remove('hidden');
+        }
+
+        function closeAuditModal() {
+            const modal = document.getElementById('audit-inspector-modal');
+            if (modal) modal.classList.add('hidden');
+        }
+
+        // Export Log Data to CSV
+        function exportSentinelLogsCSV() {
+            if (!currentFilteredLogs || currentFilteredLogs.length === 0) {
+                alert('Tidak ada rekaman log untuk diekspor.');
                 return;
             }
-            const filtered = sentinelLogsData.filter(l => {
-                const ip = (l.ip || '').toLowerCase();
-                const path = (l.path || '').toLowerCase();
-                const city = (l.location && l.location.city ? l.location.city : '').toLowerCase();
-                return ip.includes(query) || path.includes(query) || city.includes(query);
+
+            let csv = 'Timestamp,Domain,Path,Action,User,Email,IP,City,Summary\n';
+            currentFilteredLogs.forEach(l => {
+                const ts = l.datetime || '';
+                const dom = l.domain || '';
+                const path = l.path || '';
+                const act = l.action || 'VIEW';
+                const usr = (l.user && l.user.name) ? l.user.name : 'Tamu';
+                const email = (l.user && l.user.email) ? l.user.email : '-';
+                const ip = l.ip || '';
+                const city = (l.location && l.location.city) ? l.location.city : '';
+                const summary = `"${(l.summary || '').replace(/"/g, '""')}"`;
+                csv += `${ts},${dom},${path},${act},"${usr}",${email},${ip},"${city}",${summary}\n`;
             });
-            renderSentinelLogsTable(filtered);
+
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.setAttribute('href', url);
+            link.setAttribute('download', `sentinel_audit_logs_${new Date().toISOString().slice(0,10)}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
         }
 
         document.addEventListener('DOMContentLoaded', loadAdminData);

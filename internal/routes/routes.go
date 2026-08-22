@@ -77,6 +77,7 @@ func SetupRoutes(app *fiber.App) {
 
 	protected.Get("/stats", handlers.GetStats)
 	protected.Get("/sentinel-telemetry", handlers.GetSentinelTelemetry)
+	protected.Get("/sentinel-logs", handlers.GetSentinelFilteredLogs)
 
 	// Upload Endpoint
 	protected.Post("/upload", handlers.UploadFile)
