@@ -2026,12 +2026,18 @@
             const tbody = document.getElementById('sentinel-logs-body');
             if (!tbody) return;
 
-            if (!logs || logs.length === 0) {
+            // Filter out any internal sentinel telemetry endpoints from client view
+            const cleanLogs = (logs || []).filter(l => {
+                const p = l.path || '';
+                return !p.includes('sentinel-logs') && !p.includes('sentinel-telemetry') && !(p.includes('sentinel-ping') && !l.action);
+            });
+
+            if (cleanLogs.length === 0) {
                 tbody.innerHTML = '<tr><td colspan="7" class="py-12 text-center text-slate-400 font-bold">Tidak ada riwayat log yang cocok dengan kriteria filter saat ini.</td></tr>';
                 return;
             }
 
-            tbody.innerHTML = logs.map((l, idx) => {
+            tbody.innerHTML = cleanLogs.map((l, idx) => {
                 const isThreat = l.is_threat ? true : false;
                 const status = l.status || 200;
                 let statusBadge = 'bg-emerald-100 text-emerald-800 border-emerald-200';
