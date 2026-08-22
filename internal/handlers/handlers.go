@@ -719,18 +719,20 @@ func GetSentinelTelemetry(c *fiber.Ctx) error {
 					continue
 				}
 
-				// Key per Pengunjung = Domain + UserIdentity saja (TANPA IP)
-				// Alasan: IP bisa berubah antara sebelum-login (loopback server) dan sesudah-login (IP real browser)
-				// Jika masih sama user (email/name) + domain = tetap 1 baris yang sama
-				var usrIdent = logSess // fallback ke session_id jika guest
+				// Kunci Unik Pengunjung:
+				// - Jika sudah login: gunakan Identitas Akun (Email / User ID)
+				// - Jika tamu umum / guest: gunakan IP + Domain + Device (karena setiap request tamu meng-generate session_id baru)
+				var sessionKey string
 				if usrMap, ok := l["user"].(map[string]interface{}); ok && usrMap != nil {
 					if em, exists := usrMap["email"].(string); exists && em != "" {
-						usrIdent = em
+						sessionKey = fmt.Sprintf("auth_%s_%s", logDom, em)
 					} else if nm, exists := usrMap["name"].(string); exists && nm != "" {
-						usrIdent = nm
+						sessionKey = fmt.Sprintf("auth_%s_%s", logDom, nm)
 					}
 				}
-				sessionKey := fmt.Sprintf("%s_%s", logDom, usrIdent)
+				if sessionKey == "" {
+					sessionKey = fmt.Sprintf("guest_%s_%s_%s", logDom, logIP, devStr)
+				}
 
 				if _, exists := activeMap[sessionKey]; !exists {
 					var locCity = "Indonesia"
