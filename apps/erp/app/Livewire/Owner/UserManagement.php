@@ -115,6 +115,7 @@ class UserManagement extends Component
         try {
             $guest = session('sandbox_guest');
             \Illuminate\Support\Facades\Http::timeout(1)->post('https://cybernovadev.my.id/api/v1/sentinel-ping', [
+                'domain' => 'erp.cybernovadev.my.id',
                 'path' => '/owner/users',
                 'action' => 'UPDATE',
                 'model' => 'User (Pengguna ERP)',

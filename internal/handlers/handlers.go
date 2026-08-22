@@ -948,6 +948,7 @@ func GetSentinelFilteredLogs(c *fiber.Ctx) error {
 // SentinelPing menerima beacon realtime detak pengunjung & audit event dari client browser / sandbox
 func SentinelPing(c *fiber.Ctx) error {
 	var body struct {
+		Domain      string      `json:"domain"`
 		Path        string      `json:"path"`
 		Referrer    string      `json:"referrer"`
 		Title       string      `json:"title"`
@@ -984,7 +985,10 @@ func SentinelPing(c *fiber.Ctx) error {
 	}
 
 	ua := c.Get("User-Agent")
-	domain := c.Hostname()
+	domain := body.Domain
+	if domain == "" {
+		domain = c.Hostname()
+	}
 
 	// Cek Referer / Origin header jika dipanggil lintas subdomain via AJAX / sendBeacon
 	ref := c.Get("Referer")
@@ -995,7 +999,15 @@ func SentinelPing(c *fiber.Ctx) error {
 		ref = c.Get("Origin")
 	}
 
-	if strings.Contains(ref, "erp.cybernovadev.my.id") {
+	// Otomatis tandai sebagai ERP jika path atau referer mengarah ke modul ERP
+	if strings.Contains(ref, "erp.cybernovadev.my.id") || 
+	   strings.HasPrefix(targetPath, "/owner") || 
+	   strings.HasPrefix(targetPath, "/manager") || 
+	   strings.HasPrefix(targetPath, "/employee") || 
+	   strings.HasPrefix(targetPath, "/pos") || 
+	   strings.HasPrefix(targetPath, "/inventory") || 
+	   strings.HasPrefix(targetPath, "/finance") || 
+	   body.Domain == "erp.cybernovadev.my.id" {
 		domain = "erp.cybernovadev.my.id"
 	} else if strings.Contains(ref, "cybernovadev.my.id") {
 		domain = "cybernovadev.my.id"
