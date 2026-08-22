@@ -709,6 +709,8 @@ func GetSentinelTelemetry(c *fiber.Ctx) error {
 					}
 				}
 
+				logPath, _ := l["path"].(string)
+
 				// Abaikan endpoint internal telemetri, livewire internal, dan asset
 				if strings.Contains(logPath, "sentinel-") || 
 				   strings.Contains(logPath, "livewire") ||

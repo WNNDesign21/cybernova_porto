@@ -1088,8 +1088,8 @@
             if (tabId === 'monitoring') {
                 loadSentinelData(); // Panggil pertama kali langsung
                 sentinelPollInterval = setInterval(() => {
-                    loadSentinelData(true); // Background silent sync setiap 1 detik
-                }, 1000);
+                    loadSentinelData(true); // Background silent sync setiap 5 detik
+                }, 5000);
             }
         }
 
