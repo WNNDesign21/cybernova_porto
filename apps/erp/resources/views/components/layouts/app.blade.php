@@ -388,19 +388,24 @@
         document.addEventListener('livewire:navigated', updateClock);
         updateClock();
 
-        // 🛡️ Keterangan Penting:
-        // Pencatatan navigasi halaman (VIEW) di ERP TIDAK perlu beacon frontend.
-        // SentinelTrackerMiddleware.php sudah menangani ini dengan IP asli yang benar
-        // langsung dari koneksi HTTP, bukan dari cross-domain beacon yang melewati loopback VPS.
-        //
-        // Beacon frontend di ERP HANYA digunakan untuk event mutasi data:
-        // CREATE | UPDATE | DELETE | TRANSACTION (lihat window.emitSentinelAuditEvent di bawah)
+        // 🛡️ Pencatatan Navigasi SPA Livewire:
+        // Saat pengguna berpindah menu via wire:navigate di dalam ERP, catat rute tujuan ke log telemetri
+        document.addEventListener('livewire:navigated', () => {
+            try {
+                fetch('/api/internal/page-hit', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                    },
+                    body: JSON.stringify({
+                        path: window.location.pathname,
+                        title: document.title || 'ERP Menu'
+                    })
+                }).catch(() => {});
+            } catch(e) {}
+        });
 
-
-        // window.emitSentinelAuditEvent - DIHAPUS.
-        // Semua audit CRUD (UPDATE/CREATE/DELETE/LOGIN) kini ditulis langsung server-side
-        // oleh PHP (writeSentinelAuditLog) ke file JSONL menggunakan request()->ip() yang benar.
-        // Tidak ada lagi cross-domain fetch yang menyebabkan loopback IP VPS.
         window.emitSentinelAuditEvent = function() {}; // no-op stub
 
 

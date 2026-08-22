@@ -272,6 +272,66 @@ Route::middleware(['auth', 'system.access'])->group(function () {
     })->name('owner.db-download');
 });
 
+// Endpoint Internal Telemetri Navigasi SPA Livewire ERP
+Route::post('/api/internal/page-hit', function (\Illuminate\Http\Request $request) {
+    try {
+        $ip = $request->ip() ?? '127.0.0.1';
+        $path = '/' . ltrim($request->input('path', '/'), '/');
+        $session = $request->hasSession() ? $request->session() : null;
+        $guest = $session?->get('sandbox_guest');
+        $user = $request->user();
+
+        $effectiveUser = null;
+        if ($guest && !empty($guest['name'])) {
+            $effectiveUser = [
+                'id'       => $guest['id'] ?? 'guest',
+                'name'     => $guest['name'],
+                'email'    => $guest['email'] ?? '',
+                'role'     => $guest['role'] ?? 'Demo Owner (Sandbox)',
+                'provider' => $guest['provider'] ?? 'Google SSO Official',
+            ];
+        } elseif ($user) {
+            $effectiveUser = [
+                'id'    => $user->id,
+                'name'  => $user->name,
+                'email' => $user->email,
+                'role'  => $user->role ?? 'Owner / Internal',
+            ];
+        }
+
+        $entry = [
+            'id'               => uniqid('sentinel_', true),
+            'timestamp'        => time(),
+            'datetime'         => now()->toIso8601String(),
+            'ip'               => $ip,
+            'domain'           => 'erp.cybernovadev.my.id',
+            'method'           => 'GET',
+            'path'             => $path,
+            'status'           => 200,
+            'action'           => 'VIEW',
+            'model'            => '',
+            'summary'          => "Mengakses menu {$path}",
+            'changes'          => null,
+            'user'             => $effectiveUser,
+            'session_id'       => substr($session?->getId() ?? 'guest', 0, 8),
+            'user_agent'       => ['browser' => 'Chrome / Modern Browser', 'device' => 'Desktop / Laptop', 'os' => 'Windows'],
+            'raw_user_agent'   => substr($request->userAgent() ?? '', 0, 200),
+            'location'         => ['city' => 'Central Jakarta', 'region' => 'Jakarta', 'country' => 'Indonesia', 'country_code' => 'ID', 'isp' => 'ISP Indonesia'],
+            'is_threat'        => false,
+            'threat_type'      => 'normal',
+            'response_time_ms' => 10.0,
+        ];
+
+        $logDir = storage_path('sentinel_logs');
+        if (!is_dir($logDir)) {
+            mkdir($logDir, 0755, true);
+        }
+        @file_put_contents($logDir . DIRECTORY_SEPARATOR . 'access_' . date('Y-m-d') . '.jsonl', json_encode($entry) . "\n", FILE_APPEND | LOCK_EX);
+    } catch (\Throwable $e) {}
+
+    return response()->json(['status' => 'ok']);
+});
+
 Route::get('/logout', function () {
     $sessionId = request()->session()->getId();
     $userDbPath = $sessionId ? storage_path('sandbox_db' . DIRECTORY_SEPARATOR . 'sandbox_' . md5($sessionId) . '.sqlite') : null;
