@@ -4,12 +4,6 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Login Admin | CyberNova Admin Console</title>
-    <script>
-        // Immediate guest guard: jika sudah ada token di client, langsung alihkan ke dashboard
-        if (localStorage.getItem('cybernova_admin_token')) {
-            window.location.replace('/admin/dashboard');
-        }
-    </script>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
