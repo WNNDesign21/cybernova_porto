@@ -12,42 +12,30 @@ func SetupRoutes(app *fiber.App) {
 	app.Static("/static", "./public/static")
 	app.Static("/uploads", "./public/uploads")
 
-	// HTML Web Page Routes (Multi-Page Server Side Routing)
-	app.Get("/", func(c *fiber.Ctx) error {
-		return c.SendFile("./public/pages/index.html")
-	})
-	app.Get("/about", func(c *fiber.Ctx) error {
-		return c.SendFile("./public/pages/about.html")
-	})
-	app.Get("/team", func(c *fiber.Ctx) error {
-		return c.SendFile("./public/pages/team.html")
-	})
-	app.Get("/project", func(c *fiber.Ctx) error {
-		return c.SendFile("./public/pages/project.html")
-	})
-	app.Get("/activity", func(c *fiber.Ctx) error {
-		return c.SendFile("./public/pages/activity.html")
-	})
-	app.Get("/skills", func(c *fiber.Ctx) error {
-		return c.SendFile("./public/pages/skills.html")
-	})
-	app.Get("/tech-stack", func(c *fiber.Ctx) error {
-		return c.SendFile("./public/pages/skills.html")
-	})
-	app.Get("/status", func(c *fiber.Ctx) error {
-		return c.SendFile("./public/pages/status.html")
-	})
+	// Helper to send HTML with strict real-time no-cache headers
+	sendLivePage := func(filePath string) fiber.Handler {
+		return func(c *fiber.Ctx) error {
+			c.Set("Cache-Control", "no-cache, no-store, must-revalidate, max-age=0")
+			c.Set("Pragma", "no-cache")
+			c.Set("Expires", "0")
+			return c.SendFile(filePath)
+		}
+	}
+
+	// HTML Web Page Routes (Multi-Page Server Side Routing with Realtime No-Cache)
+	app.Get("/", sendLivePage("./public/pages/index.html"))
+	app.Get("/about", sendLivePage("./public/pages/about.html"))
+	app.Get("/team", sendLivePage("./public/pages/team.html"))
+	app.Get("/project", sendLivePage("./public/pages/project.html"))
+	app.Get("/activity", sendLivePage("./public/pages/activity.html"))
+	app.Get("/skills", sendLivePage("./public/pages/skills.html"))
+	app.Get("/tech-stack", sendLivePage("./public/pages/skills.html"))
+	app.Get("/status", sendLivePage("./public/pages/status.html"))
 
 	// Admin Panel HTML Web Page Routes (Protected by Server-Side Guards)
-	app.Get("/admin/login", middleware.GuestOnlyGuard(), func(c *fiber.Ctx) error {
-		return c.SendFile("./public/pages/admin/login.html")
-	})
-	app.Get("/admin", middleware.AdminPageGuard(), func(c *fiber.Ctx) error {
-		return c.SendFile("./public/pages/admin/dashboard.html")
-	})
-	app.Get("/admin/dashboard", middleware.AdminPageGuard(), func(c *fiber.Ctx) error {
-		return c.SendFile("./public/pages/admin/dashboard.html")
-	})
+	app.Get("/admin/login", middleware.GuestOnlyGuard(), sendLivePage("./public/pages/admin/login.html"))
+	app.Get("/admin", middleware.AdminPageGuard(), sendLivePage("./public/pages/admin/dashboard.html"))
+	app.Get("/admin/dashboard", middleware.AdminPageGuard(), sendLivePage("./public/pages/admin/dashboard.html"))
 
 	// Public Sentinel Real-time Visitor Telemetry Beacon
 	app.Post("/api/v1/sentinel-ping", handlers.SentinelPing)
