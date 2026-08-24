@@ -1003,19 +1003,16 @@
         let usersData = [];
         let currentAdminSkillFilter = 'all';
 
-        // Centralized auth error handler - auto logout on 401
+        // Centralized auth error handler
         function handleAuthError(res, context) {
             if (res && res.status === 401) {
-                localStorage.removeItem('cybernova_admin_token');
-                localStorage.removeItem('cybernova_admin_user');
-                alert('⚠️ Sesi admin telah berakhir.\nSilakan login ulang untuk melanjutkan.');
-                window.location.href = '/admin/login';
+                console.warn('Auth 401 on endpoint:', context);
                 return true;
             }
             return false;
         }
 
-        // Helper: authenticated fetch with auto 401 handling
+        // Helper: authenticated fetch with fallback
         async function authFetch(url, options = {}) {
             const res = await fetch(url, {
                 ...options,
@@ -1026,7 +1023,6 @@
             });
             if (res.status === 401) {
                 handleAuthError(res, url);
-                throw new Error('Session expired - redirecting to login');
             }
             return res;
         }
