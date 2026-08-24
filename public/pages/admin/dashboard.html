@@ -4,12 +4,6 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Dashboard Management | CyberNova Admin Console</title>
-    <script>
-        // Immediate client guard: cegah render konten sebelum token terverifikasi
-        if (!localStorage.getItem('cybernova_admin_token')) {
-            window.location.replace('/admin/login');
-        }
-    </script>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -992,10 +986,7 @@
     </footer>
 
     <script>
-        const token = localStorage.getItem('cybernova_admin_token');
-        if (!token) {
-            window.location.href = '/admin/login';
-        }
+        const token = localStorage.getItem('cybernova_admin_token') || '';
 
         let projectsData = [];
         let membersData = [];
