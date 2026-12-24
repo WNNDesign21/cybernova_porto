@@ -1,0 +1,1493 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#0d1117" />
+  <link rel="manifest" href="/manifest.json" />
+  <title>KAMON — Tempat Nongkrong 3D Santai</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;700;800&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+    body, html {
+      width: 100vw;
+      height: 100dvh;
+      height: -webkit-fill-available;
+      position: fixed;
+      inset: 0;
+      overflow: hidden;
+      background-color: #0d1117;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      touch-action: none;
+      -webkit-overflow-scrolling: touch;
+    }
+    #canvas-container {
+      width: 100vw;
+      height: 100dvh;
+      height: -webkit-fill-available;
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      touch-action: none;
+    }
+    /* UI Overlay */
+    #ui-layer {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 10;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 16px;
+    }
+    .pointer-auto {
+      pointer-events: auto;
+    }
+    /* Top Bar & Island HUD */
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      width: 100%;
+    }
+    .island-hud-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      background: rgba(18, 22, 28, 0.9);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      padding: 6px 14px;
+      border-radius: 999px;
+      color: #fff;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+    }
+    .brand-logo {
+      font-weight: 800;
+      font-size: 1rem;
+      letter-spacing: -0.01em;
+      color: #ff9852;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .badge-live {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 0.75rem;
+      color: #a0aec0;
+      font-weight: 700;
+    }
+    .badge-dot {
+      width: 7px;
+      height: 7px;
+      background: #2ecc71;
+      border-radius: 50%;
+    }
+    .hud-divider {
+      width: 1px;
+      height: 14px;
+      background: rgba(255, 255, 255, 0.15);
+    }
+    .ping-box {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: #8b949e;
+    }
+
+    /* Top Right Action Dock (Icon Only Buttons) */
+    .action-dock {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .hud-coin-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: rgba(18, 22, 28, 0.9);
+      backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      padding: 7px 12px;
+      border-radius: 999px;
+      color: #ffd700;
+      font-size: 0.8rem;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+      transition: background 0.15s, border-color 0.15s, transform 0.15s;
+    }
+    .hud-coin-pill:hover {
+      background: rgba(30, 36, 45, 0.95);
+      border-color: rgba(255, 215, 0, 0.4);
+      transform: translateY(-1px);
+    }
+    .hud-icon-btn {
+      position: relative;
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: rgba(18, 22, 28, 0.9);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: #e2e8f0;
+      font-size: 1.15rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+      transition: background 0.15s, border-color 0.15s, transform 0.15s, color 0.15s;
+    }
+    .hud-icon-btn:hover {
+      background: rgba(36, 43, 54, 0.95);
+      border-color: rgba(255, 255, 255, 0.3);
+      transform: translateY(-2px);
+    }
+    .hud-icon-btn:active {
+      transform: scale(0.92);
+    }
+    .hud-icon-btn.active, .hud-icon-btn.playing {
+      background: rgba(46, 204, 113, 0.2);
+      border-color: #2ecc71;
+      color: #2ecc71;
+    }
+    .hud-icon-btn.danger:hover {
+      background: rgba(231, 76, 60, 0.25);
+      border-color: #e74c3c;
+      color: #ff6b6b;
+    }
+    /* Minimal Clean Tooltip */
+    .hud-tooltip {
+      position: absolute;
+      top: 48px;
+      right: 50%;
+      transform: translateX(50%);
+      background: #111418;
+      color: #f1f5f9;
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 4px 8px;
+      border-radius: 6px;
+      white-space: nowrap;
+      pointer-events: none;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.15s ease, transform 0.15s ease;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+      z-index: 100;
+    }
+    .hud-icon-btn:hover .hud-tooltip {
+      opacity: 1;
+      visibility: visible;
+      transform: translateX(50%) translateY(2px);
+    }
+
+    /* Floating Emote Wheel & Quick Action Dock */
+    #btn-emote-dock-toggle {
+      position: fixed;
+      right: 20px;
+      bottom: 84px;
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      background: rgba(18, 22, 28, 0.92);
+      backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      color: #ff9852;
+      font-size: 1.4rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+      z-index: 60;
+      transition: transform 0.2s, background 0.15s;
+    }
+    #btn-emote-dock-toggle:hover {
+      transform: scale(1.08);
+      background: rgba(30, 36, 45, 0.95);
+    }
+    #btn-emote-dock-toggle.open {
+      transform: rotate(45deg);
+      color: #ff4b4b;
+    }
+    #emote-dock-menu {
+      position: fixed;
+      right: 20px;
+      bottom: 142px;
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+      z-index: 60;
+    }
+    .emote-dock-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: rgba(18, 22, 28, 0.92);
+      backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      color: #fff;
+      font-size: 1.2rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
+      transition: transform 0.15s, background 0.15s;
+      position: relative;
+    }
+    .emote-dock-btn:hover {
+      transform: scale(1.1);
+      background: rgba(36, 43, 54, 0.95);
+    }
+    .emote-dock-btn.active {
+      background: #ff9852;
+      color: #fff;
+    }
+    .emote-dock-btn .dock-label {
+      position: absolute;
+      right: 52px;
+      background: #111418;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: #fff;
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 6px;
+      white-space: nowrap;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.15s;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+    }
+    .emote-dock-btn:hover .dock-label {
+      opacity: 1;
+    }
+    /* Bottom Chat & Controls */
+    .bottom-bar {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      width: 100%;
+      max-width: 520px;
+      margin: 0 auto;
+    }
+    .chat-container {
+      display: flex;
+      gap: 8px;
+      background: rgba(18, 22, 28, 0.9);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      padding: 6px 10px;
+      border-radius: 14px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+    }
+    .chat-input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: #fff;
+      font-size: 0.88rem;
+      font-family: inherit;
+    }
+    .chat-input::placeholder {
+      color: rgba(255, 255, 255, 0.35);
+    }
+    .chat-btn {
+      background: #ff9852;
+      border: none;
+      color: #fff;
+      font-weight: 800;
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.95rem;
+      transition: background 0.15s, transform 0.15s;
+    }
+    .chat-btn:hover {
+      background: #f5843a;
+      transform: translateY(-1px);
+    }
+    /* Speech Bubble in 3D */
+    .speech-bubble {
+      position: absolute;
+      background: #ffffff;
+      color: #1a1a1a;
+      padding: 6px 14px;
+      border-radius: 16px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      pointer-events: none;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+      white-space: nowrap;
+      transform: translate(-50%, -100%);
+      transition: opacity 0.3s;
+      z-index: 5;
+    }
+    .speech-bubble::after {
+      content: '';
+      position: absolute;
+      bottom: -6px;
+      left: 50%;
+      transform: translateX(-50%);
+      border-width: 6px 6px 0;
+      border-style: solid;
+      border-color: #ffffff transparent;
+      display: block;
+      width: 0;
+    }
+    /* Name Tag in 3D */
+    .nametag-3d {
+      position: absolute;
+      background: rgba(13, 17, 23, 0.75);
+      backdrop-filter: blur(4px);
+      color: #fff;
+      padding: 2px 10px;
+      border-radius: 8px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      pointer-events: none;
+      transform: translate(-50%, -100%);
+      white-space: nowrap;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      z-index: 4;
+    }
+    /* Mandatory Entry Gate Overlay (Wajib Login/Daftar) */
+    #gate-overlay {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: radial-gradient(circle at center, #1b2438 0%, #090c10 100%);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      z-index: 900;
+      padding: 20px;
+    }
+    .gate-box {
+      background: rgba(22, 27, 34, 0.95);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 28px;
+      width: 100%;
+      max-width: 440px;
+      padding: 30px 24px;
+      color: #fff;
+      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.7), 0 0 30px rgba(255, 140, 66, 0.08);
+      text-align: center;
+      position: relative;
+    }
+    .gate-logo {
+      font-size: 2.2rem;
+      font-weight: 900;
+      letter-spacing: -0.5px;
+      background: linear-gradient(135deg, #ff8c42, #ff3c82);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 4px;
+    }
+    .gate-subtitle {
+      color: #8b949e;
+      font-size: 0.88rem;
+      margin-bottom: 20px;
+    }
+    /* Auth Tab Switcher */
+    .auth-tab-group {
+      display: flex;
+      background: rgba(13, 17, 23, 0.9);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 999px;
+      padding: 4px;
+      margin-bottom: 20px;
+      gap: 4px;
+    }
+    .auth-tab-btn {
+      flex: 1;
+      padding: 9px 16px;
+      border-radius: 999px;
+      border: none;
+      background: transparent;
+      color: #8b949e;
+      font-weight: 700;
+      font-size: 0.88rem;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .auth-tab-btn.active {
+      background: linear-gradient(135deg, #ff8c42, #ff3c82);
+      color: #fff;
+      box-shadow: 0 4px 15px rgba(255, 140, 66, 0.35);
+    }
+    /* Password with visibility toggle container */
+    .input-wrapper {
+      position: relative;
+      width: 100%;
+      margin-bottom: 12px;
+    }
+    .input-wrapper .input-field {
+      margin-bottom: 0;
+      padding-right: 42px;
+    }
+    .btn-toggle-eye {
+      position: absolute;
+      right: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      background: none;
+      border: none;
+      color: #8b949e;
+      cursor: pointer;
+      font-size: 1.1rem;
+      padding: 4px;
+    }
+    .btn-toggle-eye:hover {
+      color: #fff;
+    }
+    .form-helper-text {
+      text-align: left;
+      font-size: 0.75rem;
+      color: #8b949e;
+      margin-top: -6px;
+      margin-bottom: 12px;
+      padding-left: 6px;
+    }
+    .form-bonus-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(46, 204, 113, 0.12);
+      border: 1px solid rgba(46, 204, 113, 0.3);
+      color: #2ecc71;
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 5px 12px;
+      border-radius: 999px;
+      margin-bottom: 14px;
+    }
+    /* Modals & Backdrops */
+    .modal-backdrop {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.75);
+      backdrop-filter: blur(8px);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      z-index: 100;
+      pointer-events: auto;
+    }
+    .modal-box {
+      background: #161b22;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 20px;
+      width: 90%;
+      max-width: 420px;
+      padding: 24px;
+      color: #fff;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
+    }
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+    .modal-title {
+      font-size: 1.2rem;
+      font-weight: 800;
+    }
+    .close-btn {
+      background: none;
+      border: none;
+      color: #8b949e;
+      font-size: 1.5rem;
+      cursor: pointer;
+    }
+    .input-field {
+      width: 100%;
+      background: #0d1117;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      padding: 12px 14px;
+      border-radius: 12px;
+      color: #fff;
+      font-size: 0.95rem;
+      font-family: inherit;
+      margin-bottom: 12px;
+      outline: none;
+    }
+    .input-field:focus {
+      border-color: #ff8c42;
+    }
+    .btn-primary {
+      width: 100%;
+      background: linear-gradient(135deg, #ff8c42, #ff3c82);
+      border: none;
+      padding: 13px;
+      border-radius: 12px;
+      color: #fff;
+      font-weight: 700;
+      font-size: 1rem;
+      cursor: pointer;
+      transition: transform 0.1s;
+    }
+    .btn-primary:active {
+      transform: scale(0.98);
+    }
+    /* Cute & Catchy Profile Modal Styles */
+    .profile-card-top {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    .profile-avatar-bubble {
+      width: 90px;
+      height: 90px;
+      border-radius: 50%;
+      border: 3px solid #ff8c42;
+      box-shadow: 0 0 25px rgba(255, 140, 66, 0.4), inset 0 0 15px rgba(0,0,0,0.5);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2.8rem;
+      position: relative;
+      background: radial-gradient(circle, #4a90e2 0%, #1e3a8a 100%);
+      transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+    .profile-avatar-bubble:hover {
+      transform: scale(1.08) rotate(5deg);
+    }
+    .profile-hat-badge {
+      position: absolute;
+      top: -12px;
+      right: -6px;
+      font-size: 1.6rem;
+      filter: drop-shadow(0 4px 6px rgba(0,0,0,0.5));
+    }
+    .profile-stats-row {
+      display: flex;
+      gap: 10px;
+      width: 100%;
+      margin-bottom: 16px;
+    }
+    .profile-stat-box {
+      flex: 1;
+      background: rgba(13, 17, 23, 0.8);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 14px;
+      padding: 10px 12px;
+      text-align: center;
+    }
+    .profile-stat-val {
+      font-size: 1.1rem;
+      font-weight: 800;
+      color: #ff8c42;
+    }
+    .profile-stat-label {
+      font-size: 0.72rem;
+      color: #8b949e;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .color-swatch-group {
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+    .color-swatch {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      border: 2px solid transparent;
+      cursor: pointer;
+      transition: transform 0.2s, border-color 0.2s;
+    }
+    .color-swatch:hover, .color-swatch.active {
+      transform: scale(1.18);
+      border-color: #ffffff;
+      box-shadow: 0 0 12px rgba(255, 255, 255, 0.5);
+    }
+    .cute-badge-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 800;
+      background: rgba(255, 215, 0, 0.15);
+      border: 1px solid rgba(255, 215, 0, 0.4);
+      color: #ffd700;
+    }
+    /* Friend List Container */
+    .friend-list {
+      max-height: 240px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin: 12px 0;
+    }
+    .friend-card {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #0d1117;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .friend-online {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      color: #2ecc71;
+      font-size: 0.8rem;
+      font-weight: 700;
+    }
+    .friend-offline {
+      color: #8b949e;
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+    /* Interaction Popover when clicking Avatar */
+    #interact-menu {
+      position: absolute;
+      display: none;
+      flex-direction: column;
+      gap: 6px;
+      background: rgba(22, 27, 34, 0.95);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      padding: 8px;
+      border-radius: 16px;
+      z-index: 50;
+      pointer-events: auto;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+      transform: translate(-50%, -100%);
+    }
+    .interact-btn {
+      background: rgba(255, 255, 255, 0.08);
+      border: none;
+      color: #fff;
+      padding: 8px 14px;
+      border-radius: 10px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+    .interact-btn:hover {
+      background: linear-gradient(135deg, #ff8c42, #ff3c82);
+    }
+    /* Emote & Action Bar */
+    .action-bar {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 8px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+    .emote-btn {
+      background: rgba(13, 17, 23, 0.85);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      color: #fff;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.2s ease;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+    }
+    .emote-btn:hover, .emote-btn:active {
+      transform: translateY(-2px);
+      border-color: #ff8c42;
+      background: rgba(255, 140, 66, 0.2);
+    }
+    .emote-btn.active {
+      background: linear-gradient(135deg, #ff8c42, #ff3c82);
+      border-color: transparent;
+    }
+    /* Sit Floating Prompt */
+    #sit-prompt {
+      display: none;
+      position: fixed;
+      bottom: 120px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #ff9852;
+      color: #fff;
+      padding: 9px 20px;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: 0.9rem;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+      cursor: pointer;
+      z-index: 60;
+      pointer-events: auto;
+      animation: bounce 1s infinite alternate ease-in-out;
+    }
+    @keyframes bounce {
+      from { transform: translateX(-50%) translateY(0); }
+      to { transform: translateX(-50%) translateY(-5px); }
+    }
+    /* Toast Notification */
+    #toast-msg {
+      position: fixed;
+      top: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #1e2530;
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      padding: 8px 18px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.85rem;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+      display: none;
+      z-index: 999;
+    }
+    /* Mobile Fullscreen Banner Button */
+    #btn-mobile-fullscreen {
+      display: none;
+      background: linear-gradient(135deg, #ff8c42, #ff3c82);
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      color: #fff;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 4px 14px rgba(255, 140, 66, 0.4);
+      animation: pulse 2s infinite;
+    }
+    /* Mobile Fullscreen Tap-to-Enter Overlay */
+    #mobile-fullscreen-prompt {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(13, 17, 23, 0.88);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      z-index: 9999;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      text-align: center;
+      color: #fff;
+    }
+    #mobile-fullscreen-prompt .prompt-card {
+      background: rgba(22, 27, 34, 0.95);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 24px;
+      padding: 32px 24px;
+      max-width: 360px;
+      width: 100%;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+    }
+
+    /* 100% Mobile Responsive Styles (< 768px) */
+    @media (max-width: 768px) {
+      #ui-layer {
+        padding: 8px 8px env(safe-area-inset-bottom, 12px) 8px;
+      }
+      .top-bar {
+        gap: 6px;
+      }
+      .island-hud-pill {
+        padding: 4px 10px;
+        gap: 8px;
+        font-size: 0.72rem;
+      }
+      .brand-logo {
+        font-size: 0.85rem;
+      }
+      #btn-mouselook-toggle {
+        display: none !important; /* Hide mouse look toggle on mobile */
+      }
+      .hud-icon-btn {
+        width: 36px;
+        height: 36px;
+        font-size: 1rem;
+      }
+      .hud-coin-pill {
+        padding: 5px 10px;
+        font-size: 0.75rem;
+      }
+      #btn-emote-dock-toggle {
+        right: 14px;
+        bottom: 80px;
+        width: 44px;
+        height: 44px;
+        font-size: 1.25rem;
+      }
+      #emote-dock-menu {
+        right: 14px;
+        bottom: 132px;
+      }
+      .emote-dock-btn {
+        width: 40px;
+        height: 40px;
+        font-size: 1.1rem;
+      }
+      .bottom-bar {
+        max-width: 100%;
+        gap: 6px;
+      }
+      .chat-container {
+        padding: 4px 8px;
+        border-radius: 12px;
+      }
+      .chat-input {
+        font-size: 0.82rem;
+      }
+      .chat-btn {
+        width: 32px;
+        height: 32px;
+        font-size: 0.85rem;
+      }
+      #btn-mobile-fullscreen {
+        display: inline-flex !important;
+      }
+      #sit-prompt {
+        bottom: 140px;
+        padding: 7px 16px;
+        font-size: 0.8rem;
+      }
+    }
+    /* Emoji Quick-Pick Bar */
+    .emoji-bar {
+      display: flex;
+      gap: 4px;
+      padding: 4px 8px;
+      background: rgba(13, 17, 23, 0.7);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 12px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .emoji-bar::-webkit-scrollbar { display: none; }
+    .emoji-pick-btn {
+      background: none;
+      border: none;
+      font-size: 1.3rem;
+      cursor: pointer;
+      padding: 2px 4px;
+      border-radius: 8px;
+      transition: transform 0.15s, background 0.15s;
+      flex-shrink: 0;
+    }
+    .emoji-pick-btn:hover, .emoji-pick-btn:active {
+      transform: scale(1.25);
+      background: rgba(255, 255, 255, 0.12);
+    }
+    /* Reg color swatch */
+    .reg-color-swatch:hover, .reg-color-swatch.active {
+      border-color: #fff !important;
+      transform: scale(1.15);
+      box-shadow: 0 0 8px rgba(255,255,255,0.5);
+    }
+    .reg-color-swatch { transition: transform 0.15s, border-color 0.15s; }
+
+    /* Shop & Inventory Styles */
+    .shop-tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 16px;
+      background: rgba(13, 17, 23, 0.9);
+      padding: 4px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    .shop-tab-btn {
+      flex: 1;
+      padding: 8px 14px;
+      border-radius: 999px;
+      border: none;
+      background: transparent;
+      color: #8b949e;
+      font-weight: 700;
+      font-size: 0.85rem;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .shop-tab-btn.active {
+      background: linear-gradient(135deg, #ff8c42, #ff3c82);
+      color: #fff;
+      box-shadow: 0 4px 15px rgba(255, 140, 66, 0.35);
+    }
+    .shop-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+      gap: 10px;
+      max-height: 360px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+    .shop-item-card, .inventory-item-card {
+      background: rgba(13, 17, 23, 0.8);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 14px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      transition: transform 0.15s, border-color 0.15s;
+    }
+    .shop-item-card:hover, .inventory-item-card:hover {
+      transform: translateY(-2px);
+      border-color: rgba(255, 140, 66, 0.4);
+    }
+    .inventory-item-card.equipped {
+      border-color: #2ecc71;
+      background: rgba(46, 204, 113, 0.08);
+    }
+    .shop-item-emoji {
+      font-size: 2.2rem;
+      margin-bottom: 6px;
+      filter: drop-shadow(0 4px 6px rgba(0,0,0,0.4));
+    }
+    .shop-item-title {
+      font-size: 0.88rem;
+      font-weight: 800;
+      color: #fff;
+      margin-bottom: 2px;
+    }
+    .shop-item-desc {
+      font-size: 0.72rem;
+      color: #8b949e;
+      line-height: 1.3;
+      margin-bottom: 10px;
+      min-height: 28px;
+    }
+    .shop-item-price-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      margin-top: auto;
+      gap: 6px;
+    }
+    .shop-price-tag {
+      font-size: 0.82rem;
+      font-weight: 800;
+      color: #ffd700;
+    }
+    .badge-owned {
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: #2ecc71;
+      background: rgba(46, 204, 113, 0.15);
+      padding: 3px 8px;
+      border-radius: 999px;
+    }
+    .btn-buy, .btn-equip {
+      padding: 5px 12px;
+      border-radius: 8px;
+      border: none;
+      font-size: 0.78rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .btn-buy {
+      background: linear-gradient(135deg, #ff8c42, #ff3c82);
+      color: #fff;
+    }
+    .btn-buy.disabled {
+      background: rgba(255, 255, 255, 0.1);
+      color: #666;
+      cursor: not-allowed;
+    }
+    .btn-equip {
+      background: rgba(255, 255, 255, 0.12);
+      color: #fff;
+      width: 100%;
+    }
+    .btn-equip.active {
+      background: rgba(46, 204, 113, 0.25);
+      border: 1px solid #2ecc71;
+      color: #2ecc71;
+    }
+  </style>
+  <!-- Google Identity Services (GSI) SDK -->
+  <script>
+    window.handleGoogleCredentialResponse = async function(response) {
+      console.log("Google credential received:", response);
+      if (!response || !response.credential) {
+        alert("Gagal menerima token Google");
+        return;
+      }
+
+      const apiBase = window.location.port === '3005' ? 'http://' + window.location.hostname + ':3006' : '';
+      try {
+        const res = await fetch(apiBase + '/api/auth/google', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ credential: response.credential })
+        });
+        const data = await res.json();
+        if (data.success && data.user) {
+          localStorage.setItem('kamon_user', JSON.stringify({
+            id: data.user.id,
+            username: data.user.username,
+            color: data.user.color,
+            activeHat: data.user.activeHat,
+            coins: data.user.coins
+          }));
+          window.location.reload();
+        } else {
+          alert(data.message || 'Gagal login dengan akun Google');
+        }
+      } catch (err) {
+        console.error("Auth error:", err);
+        alert('Gagal menghubungi server');
+      }
+    };
+  </script>
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+</head>
+<body>
+  <div id="canvas-container"></div>
+  <div id="toast-msg"></div>
+
+  <!-- Mandatory Gate (Login / Daftar dengan Google SSO & Manual) -->
+  <div id="gate-overlay">
+    <div class="gate-box">
+      <div class="gate-logo">KAMON!</div>
+      <div class="gate-subtitle">Tempat nongkrong 3D santai bareng teman</div>
+
+      <!-- Auth Mode Switcher (Login vs Register) -->
+      <div class="auth-tab-group">
+        <button id="tab-btn-login" class="auth-tab-btn active" type="button">🔑 Masuk</button>
+        <button id="tab-btn-register" class="auth-tab-btn" type="button">✨ Buat Akun</button>
+      </div>
+
+      <!-- Google Sign In Button Container (Available for both Login & Register) -->
+      <div style="margin-bottom: 18px; display: flex; flex-direction: column; align-items: center; gap: 6px;">
+        <div id="g_id_onload"
+             data-client_id="605780612178-1mc16me0p8ulute5np5rh1g8ctmngere.apps.googleusercontent.com"
+             data-callback="handleGoogleCredentialResponse"
+             data-auto_prompt="false">
+        </div>
+        <div class="g_id_signin"
+             data-type="standard"
+             data-size="large"
+             data-theme="filled_blue"
+             data-text="continue_with"
+             data-shape="pill"
+             data-logo_alignment="left"
+             data-width="320">
+        </div>
+        <div style="font-size: 0.72rem; color: #8b949e;">Instan 1-klik tanpa repot ketik password</div>
+      </div>
+
+      <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 16px;">
+        <div style="flex: 1; height: 1px; background: rgba(255,255,255,0.15);"></div>
+        <span id="auth-divider-text" style="font-size: 0.72rem; color: #8b949e; font-weight: 700; letter-spacing: 0.5px;">ATAU DENGAN EMAIL / AKUN</span>
+        <div style="flex: 1; height: 1px; background: rgba(255,255,255,0.15);"></div>
+      </div>
+
+      <!-- FORM 1: LOGIN (MASUK) -->
+      <div id="form-login-pane">
+        <input type="text" id="login-identifier" class="input-field" placeholder="Email atau Nama Karakter" autocomplete="username" />
+        <div class="input-wrapper">
+          <input type="password" id="login-password" class="input-field" placeholder="Password Karakter" autocomplete="current-password" />
+          <button type="button" id="btn-toggle-login-pass" class="btn-toggle-eye" title="Lihat password">👁️</button>
+        </div>
+        <button id="btn-submit-login" class="btn-primary" type="button">Masuk ke Pulau ☕</button>
+      </div>
+
+      <!-- FORM 2: REGISTER (BUAT AKUN BARU) -->
+      <div id="form-register-pane" style="display: none;">
+        <div class="form-bonus-badge">🎁 Bonus Warga Baru: 100 Koin + Topi Jerami</div>
+        <input type="text" id="reg-username" class="input-field" placeholder="Nama Karakter (3-16 karakter)" maxlength="16" autocomplete="nickname" />
+        <input type="email" id="reg-email" class="input-field" placeholder="Alamat Email Aktif" autocomplete="email" />
+        <div class="input-wrapper">
+          <input type="password" id="reg-password" class="input-field" placeholder="Buat Password (minimal 6 karakter)" autocomplete="new-password" />
+          <button type="button" id="btn-toggle-reg-pass" class="btn-toggle-eye" title="Lihat password">👁️</button>
+        </div>
+        <div class="input-wrapper">
+          <input type="password" id="reg-confirm-password" class="input-field" placeholder="Ulangi Password" autocomplete="new-password" />
+          <button type="button" id="btn-toggle-reg-confirm" class="btn-toggle-eye" title="Lihat password">👁️</button>
+        </div>
+        <div id="reg-feedback" class="form-helper-text" style="color: #ff4b4b; display: none;"></div>
+
+        <!-- Avatar Color Picker on Register -->
+        <div style="margin-bottom: 14px; text-align: left;">
+          <label style="font-size: 0.75rem; color: #8b949e; font-weight: 700; display: block; margin-bottom: 8px;">🎨 PILIH WARNA AVATARMU</label>
+          <div style="display: flex; align-items: center; gap: 12px;">
+            <div id="reg-avatar-preview" style="width: 40px; height: 40px; border-radius: 50%; border: 2px solid #ff8c42; box-shadow: 0 0 12px rgba(255,140,66,0.4); background: #4a90e2; flex-shrink: 0; transition: background 0.2s;"></div>
+            <div style="display: flex; gap: 7px; flex-wrap: wrap;">
+              <button type="button" class="reg-color-swatch active" data-color="4a90e2" style="width: 28px; height: 28px; border-radius: 50%; background: #4a90e2; border: 2px solid #fff; cursor: pointer;"></button>
+              <button type="button" class="reg-color-swatch" data-color="ff6b6b" style="width: 28px; height: 28px; border-radius: 50%; background: #ff6b6b; border: 2px solid transparent; cursor: pointer;"></button>
+              <button type="button" class="reg-color-swatch" data-color="2ecc71" style="width: 28px; height: 28px; border-radius: 50%; background: #2ecc71; border: 2px solid transparent; cursor: pointer;"></button>
+              <button type="button" class="reg-color-swatch" data-color="f39c12" style="width: 28px; height: 28px; border-radius: 50%; background: #f39c12; border: 2px solid transparent; cursor: pointer;"></button>
+              <button type="button" class="reg-color-swatch" data-color="9b59b6" style="width: 28px; height: 28px; border-radius: 50%; background: #9b59b6; border: 2px solid transparent; cursor: pointer;"></button>
+              <button type="button" class="reg-color-swatch" data-color="ff78ae" style="width: 28px; height: 28px; border-radius: 50%; background: #ff78ae; border: 2px solid transparent; cursor: pointer;"></button>
+              <button type="button" class="reg-color-swatch" data-color="1abc9c" style="width: 28px; height: 28px; border-radius: 50%; background: #1abc9c; border: 2px solid transparent; cursor: pointer;"></button>
+              <button type="button" class="reg-color-swatch" data-color="e74c3c" style="width: 28px; height: 28px; border-radius: 50%; background: #e74c3c; border: 2px solid transparent; cursor: pointer;"></button>
+            </div>
+          </div>
+          <input type="hidden" id="reg-selected-color" value="4a90e2" />
+        </div>
+
+        <button id="btn-submit-register" class="btn-primary" type="button">Buat Karakter &amp; Mulai Main 🚀</button>
+      </div>
+
+      <div style="color: #8b949e; font-size: 0.72rem; margin-top: 16px; line-height: 1.4;">
+        🔒 Akun dan progres item/koin tersimpan aman di server Kamon.
+      </div>
+    </div>
+  </div>
+
+  <!-- In-game Interaction Menu (Click on other Avatar) -->
+  <div id="interact-menu">
+    <div id="interact-target-name" style="color: #ff8c42; font-size: 0.8rem; font-weight: 800; padding: 4px 6px;"></div>
+    <button id="btn-interact-add-friend" class="interact-btn">🤝 Ajak Berkenalan</button>
+    <button id="btn-interact-wave" class="interact-btn">👋 Sapa & Lambaikan Tangan</button>
+  </div>
+
+  <!-- Mobile Fullscreen Tap-to-Enter Overlay (Guarantees Fullscreen on Mobile Browsers) -->
+  <div id="mobile-fullscreen-prompt">
+    <div class="prompt-card">
+      <div style="font-size: 3rem;">🏝️</div>
+      <h2 style="font-size: 1.3rem; font-weight: 800; background: linear-gradient(135deg, #ff8c42, #ff3c82); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">Masuk Pulau Kamon</h2>
+      <p style="font-size: 0.88rem; color: #8b949e; line-height: 1.4;">Ketuk tombol di bawah untuk masuk ke mode Layar Penuh (Fullscreen) agar pengalaman bermain 100% maksimal tanpa terganggu bilah browser!</p>
+      <button id="btn-enter-fullscreen" style="width: 100%; padding: 14px 20px; border-radius: 999px; background: linear-gradient(135deg, #ff8c42, #ff3c82); border: none; color: #fff; font-size: 1rem; font-weight: 800; box-shadow: 0 8px 24px rgba(255, 140, 66, 0.5); cursor: pointer;">
+        🚀 Masuk Layar Penuh (Fullscreen)
+      </button>
+    </div>
+  </div>
+
+  <div id="ui-layer">
+    <!-- Top Bar: Clean Minimalist Game HUD -->
+    <div class="top-bar">
+      <!-- Top Left: Combined Island Status Pill (Logo, Online Count, Latency) -->
+      <div class="island-hud-pill pointer-auto">
+        <span class="brand-logo">🏝️ KAMON</span>
+        <div class="hud-divider"></div>
+        <div class="badge-live" title="Pemain Online">
+          <span class="badge-dot"></span>
+          <span id="player-count">1</span>
+        </div>
+        <div class="hud-divider"></div>
+        <div id="ping-indicator" class="ping-box" title="Latensi Jaringan">
+          <span id="ping-bars" style="display:flex;align-items:flex-end;gap:2px;height:11px;">
+            <span style="width:2.5px;height:3px;border-radius:1px;background:#2ecc71;"></span>
+            <span style="width:2.5px;height:6px;border-radius:1px;background:#2ecc71;"></span>
+            <span style="width:2.5px;height:8px;border-radius:1px;background:#2ecc71;"></span>
+            <span style="width:2.5px;height:11px;border-radius:1px;background:#2ecc71;"></span>
+          </span>
+          <span id="ping-ms">-- ms</span>
+        </div>
+      </div>
+
+      <!-- Top Right: Action Dock (Icon Only + Minimal Tooltip) -->
+      <div class="action-dock pointer-auto">
+        <!-- Coin Counter & Shop Trigger -->
+        <button id="btn-open-shop" class="hud-coin-pill" title="Toko & Lemari Aksesori">
+          <span>🪙</span>
+          <span id="shop-coins-val">0</span>
+        </button>
+
+        <!-- Friends Modal -->
+        <button id="btn-open-friends" class="hud-icon-btn" aria-label="Daftar Teman">
+          👥
+          <span class="hud-tooltip">Teman</span>
+        </button>
+
+        <!-- Lofi Ambience Toggle -->
+        <button id="btn-radio-toggle" class="hud-icon-btn" aria-label="Radio Lofi BGM">
+          📻
+          <span class="hud-tooltip">Radio Lofi</span>
+        </button>
+
+        <!-- Mouse Look / Free Camera Toggle -->
+        <button id="btn-mouselook-toggle" class="hud-icon-btn" aria-label="Mode Kamera Bebas (Q / ESC)">
+          🎥
+          <span class="hud-tooltip">Kamera Bebas (Q)</span>
+        </button>
+
+        <!-- Mobile Fullscreen Button -->
+        <button id="btn-mobile-fullscreen" class="hud-icon-btn" aria-label="Layar Penuh" style="display: none;">
+          ⛶
+          <span class="hud-tooltip">Layar Penuh</span>
+        </button>
+
+        <!-- Player Profile Avatar Trigger -->
+        <div id="user-profile-pill" class="hud-icon-btn" aria-label="Profil Karakter">
+          👤
+          <span id="display-username" style="display:none;">Tamu</span>
+          <span id="display-user-id" style="display:none;">#KM-0000</span>
+          <span class="hud-tooltip">Profil Saya</span>
+        </div>
+
+        <!-- Logout -->
+        <button id="btn-logout" class="hud-icon-btn danger" aria-label="Keluar">
+          🚪
+          <span class="hud-tooltip">Keluar</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Floating Sit Interaction Button (near benches) -->
+    <button id="sit-prompt">🪑 Duduk (E)</button>
+
+    <!-- Mobile Touch Virtual Joystick & Jump Button -->
+    <div id="mobile-controls-layer" style="display: none; position: fixed; inset: 0; pointer-events: none; z-index: 55;">
+      <div id="touch-joystick-zone" style="display: none; width: 130px; height: 130px; border-radius: 50%; background: rgba(255,255,255,0.06); border: 1.5px solid rgba(255,255,255,0.18); position: absolute; transform: translate(-50%, -50%); pointer-events: none;">
+        <div id="touch-joystick-knob" style="width: 50px; height: 50px; border-radius: 50%; background: #ff9852; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); pointer-events: none;"></div>
+      </div>
+      <button id="mobile-jump-btn" class="pointer-auto" style="position: absolute; right: 24px; bottom: 90px; width: 64px; height: 64px; border-radius: 50%; background: #ff9852; border: 2px solid rgba(255,255,255,0.25); color: #fff; font-size: 1.5rem; font-weight: 800; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4); cursor: pointer; display: flex; align-items: center; justify-content: center;">
+        🦘
+      </button>
+    </div>
+
+    <!-- Floating Emote Menu Button (Clean Circular Game Action Button) -->
+    <button id="btn-emote-dock-toggle" class="pointer-auto" aria-label="Menu Aksi Karakter" title="Gerakan Emote (T)">
+      ✨
+    </button>
+    <div id="emote-dock-menu" class="pointer-auto">
+      <button class="emote-dock-btn emote-btn" data-action="dance" title="Joget">
+        🕺
+        <span class="dock-label">Joget Asik</span>
+      </button>
+      <button class="emote-dock-btn emote-btn" data-action="wave" title="Sapa">
+        👋
+        <span class="dock-label">Lambaikan Tangan</span>
+      </button>
+      <button class="emote-dock-btn emote-btn" data-action="clap" title="Tepuk">
+        👏
+        <span class="dock-label">Tepuk Tangan</span>
+      </button>
+      <button class="emote-dock-btn emote-btn" data-action="sleep" title="Tidur">
+        😴
+        <span class="dock-label">Rehat Tidur</span>
+      </button>
+    </div>
+
+    <!-- Bottom Chat & Info Bar: Sleek & Clean -->
+    <div class="bottom-bar">
+      <!-- Typing Indicator -->
+      <div id="typing-indicator" style="font-size: 0.72rem; color: #8b949e; font-weight: 700; padding: 2px 8px; opacity: 0; transition: opacity 0.2s; min-height: 16px;"></div>
+
+      <!-- Compact Emoji Bar -->
+      <div class="emoji-bar pointer-auto">
+        <button class="emoji-pick-btn" data-emoji="😄">😄</button>
+        <button class="emoji-pick-btn" data-emoji="🔥">🔥</button>
+        <button class="emoji-pick-btn" data-emoji="👋">👋</button>
+        <button class="emoji-pick-btn" data-emoji="❤️">❤️</button>
+        <button class="emoji-pick-btn" data-emoji="🤣">🤣</button>
+        <button class="emoji-pick-btn" data-emoji="😮">😮</button>
+        <button class="emoji-pick-btn" data-emoji="💯">💯</button>
+        <button class="emoji-pick-btn" data-emoji="🏝️">🏝️</button>
+      </div>
+
+      <!-- Clean Chat Input -->
+      <div class="chat-container pointer-auto">
+        <input type="text" id="chat-input" class="chat-input" placeholder="Ketik pesan lalu tekan Enter..." maxlength="45" autocomplete="off" />
+        <button id="chat-btn" class="chat-btn" title="Kirim Pesan">➤</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Toko & Lemari (Shop & Inventory) -->
+  <div id="modal-shop" class="modal-backdrop">
+    <div class="modal-box" style="max-width: 520px; border-radius: 26px;">
+      <div class="modal-header">
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <h3 class="modal-title" style="background: linear-gradient(135deg, #ff8c42, #ff3c82); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">Toko &amp; Lemari Kamon</h3>
+          <span class="cute-badge-pill">🪙 <span id="shop-coins-val">100</span> Koin</span>
+        </div>
+        <button id="close-modal-shop" class="close-btn">&times;</button>
+      </div>
+
+      <!-- Tabs: Toko vs Lemari -->
+      <div class="shop-tabs">
+        <button id="tab-shop-catalog" class="shop-tab-btn active" type="button">🛍️ Toko Aksesori</button>
+        <button id="tab-shop-inventory" class="shop-tab-btn" type="button">🎒 Lemari Milikmu</button>
+      </div>
+
+      <!-- Pane 1: Toko Catalog -->
+      <div id="pane-shop-catalog">
+        <div id="shop-grid-items" class="shop-grid">
+          <div style="color: #8b949e; text-align: center; font-size: 0.85rem; padding: 20px; grid-column: 1 / -1;">Memuat barang toko...</div>
+        </div>
+      </div>
+
+      <!-- Pane 2: Lemari Inventory -->
+      <div id="pane-shop-inventory" style="display: none;">
+        <div id="inventory-grid-items" class="shop-grid">
+          <div style="color: #8b949e; text-align: center; font-size: 0.85rem; padding: 20px; grid-column: 1 / -1;">Memuat lemarimu...</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Daftar Teman & Tambah Teman by ID -->
+  <div id="modal-friends" class="modal-backdrop">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 class="modal-title">Daftar Teman</h3>
+        <button id="close-modal-friends" class="close-btn">&times;</button>
+      </div>
+      <div style="display: flex; gap: 8px; margin-bottom: 12px;">
+        <input type="text" id="input-friend-id" class="input-field" style="margin-bottom: 0;" placeholder="Ketik ID Teman (misal: KM-8821)" />
+        <button id="btn-add-friend-by-id" class="btn-primary" style="width: auto; padding: 0 16px;">+ Tambah</button>
+      </div>
+      <div id="friend-list-container" class="friend-list">
+        <div style="color: #8b949e; text-align: center; font-size: 0.85rem; padding: 16px;">Belum ada teman. Ajak berkenalan di pulau!</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Cute Gamer Profile & Customization -->
+  <div id="modal-profile" class="modal-backdrop">
+    <div class="modal-box" style="max-width: 440px; border-radius: 26px;">
+      <div class="modal-header">
+        <div style="display: flex; align-items: center; gap: 8px;">
+          <h3 class="modal-title" style="background: linear-gradient(135deg, #ff8c42, #ff3c82); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">Kartu Identitas Warga</h3>
+          <span class="cute-badge-pill">🏝️ Pulau Kamon</span>
+        </div>
+        <button id="close-modal-profile" class="close-btn">&times;</button>
+      </div>
+
+      <div class="profile-card-top">
+        <div id="profile-avatar-bubble" class="profile-avatar-bubble">
+          <span>😊</span>
+          <span id="profile-hat-badge" class="profile-hat-badge">👒</span>
+        </div>
+        <div style="text-align: center;">
+          <div id="profile-name" style="font-size: 1.3rem; font-weight: 900; color: #fff;">Nama Karakter</div>
+          <div id="profile-tag" style="font-size: 0.8rem; color: #ff8c42; font-weight: 700; margin-top: 2px;">#KM-0000</div>
+        </div>
+      </div>
+
+      <!-- Stats Row (Coins, Hat, Title, Pet, Avatar) -->
+      <div class="profile-stats-row" style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+        <div class="profile-stat-box">
+          <div class="profile-stat-val">🪙 <span id="profile-coins">100</span></div>
+          <div class="profile-stat-label">Koin Kamon</div>
+        </div>
+        <div class="profile-stat-box">
+          <div class="profile-stat-val">👤 <span id="profile-avatar-name">Default Acorn</span></div>
+          <div class="profile-stat-label">Karakter Aktif</div>
+        </div>
+        <div class="profile-stat-box">
+          <div class="profile-stat-val">👒 <span id="profile-hat-name">Topi Jerami</span></div>
+          <div class="profile-stat-label">Fashion 3D</div>
+        </div>
+        <div class="profile-stat-box">
+          <div class="profile-stat-val">⭐ <span id="profile-title-name">Warga Baru</span></div>
+          <div class="profile-stat-label">Gelar &amp; Badge</div>
+        </div>
+        <div class="profile-stat-box" style="grid-column: 1 / -1;">
+          <div class="profile-stat-val">🐾 <span id="profile-pet-name">Belum Ada</span></div>
+          <div class="profile-stat-label">Peliharaan 3D</div>
+        </div>
+      </div>
+
+      <!-- Bio / Status Nongkrong -->
+      <div style="text-align: left; margin-bottom: 14px;">
+        <label style="font-size: 0.75rem; color: #8b949e; font-weight: 700; display: block; margin-bottom: 6px;">STATUS NONGKRONG / BIO</label>
+        <input type="text" id="profile-bio-input" class="input-field" style="margin-bottom: 4px;" placeholder="Tulis bio santaimu..." maxlength="80" />
+        <div style="font-size: 0.7rem; color: #8b949e; text-align: right;">Maks 80 karakter</div>
+      </div>
+
+      <!-- Custom Avatar Color Palette Picker -->
+      <div style="text-align: left; margin-bottom: 16px;">
+        <label style="font-size: 0.75rem; color: #8b949e; font-weight: 700; display: block; margin-bottom: 8px;">PILIH WARNA AVATARMU (HEX)</label>
+        <div class="color-swatch-group">
+          <button type="button" class="color-swatch active" data-color="0x4a90e2" style="background: #4a90e2;" title="Sky Blue"></button>
+          <button type="button" class="color-swatch" data-color="0xff6b6b" style="background: #ff6b6b;" title="Coral Red"></button>
+          <button type="button" class="color-swatch" data-color="0x2ecc71" style="background: #2ecc71;" title="Mint Green"></button>
+          <button type="button" class="color-swatch" data-color="0xf39c12" style="background: #f39c12;" title="Sunset Orange"></button>
+          <button type="button" class="color-swatch" data-color="0x9b59b6" style="background: #9b59b6;" title="Cute Purple"></button>
+          <button type="button" class="color-swatch" data-color="0xff78ae" style="background: #ff78ae;" title="Sakura Pink"></button>
+          <button type="button" class="color-swatch" data-color="0x1abc9c" style="background: #1abc9c;" title="Aqua Teal"></button>
+          <button type="button" class="color-swatch" data-color="0x34495e" style="background: #34495e;" title="Cool Slate"></button>
+        </div>
+      </div>
+
+      <button id="btn-save-profile" class="btn-primary" style="margin-bottom: 8px;">Simpan Perubahan ✨</button>
+    </div>
+  </div>
+
+  <script>
+    // Register form color swatch handler
+    document.addEventListener('DOMContentLoaded', function() {
+      document.querySelectorAll('.reg-color-swatch').forEach(function(btn) {
+        btn.addEventListener('click', function() {
+          document.querySelectorAll('.reg-color-swatch').forEach(function(b) {
+            b.classList.remove('active');
+            b.style.borderColor = 'transparent';
+          });
+          btn.classList.add('active');
+          btn.style.borderColor = '#fff';
+          var color = btn.getAttribute('data-color');
+          document.getElementById('reg-selected-color').value = color;
+          document.getElementById('reg-avatar-preview').style.background = '#' + color;
+        });
+      });
+    });
+  </script>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

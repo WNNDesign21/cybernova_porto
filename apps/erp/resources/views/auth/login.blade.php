@@ -4,8 +4,9 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Login Google SSO - CyberNova Dev Core V7.0</title>
-    <link rel="icon" type="image/svg+xml" href="/cybernova-icon.svg">
-    <link rel="shortcut icon" href="/cybernova-icon.svg">
+    <link rel="icon" type="image/png" href="/iconcbrn.png">
+    <link rel="shortcut icon" type="image/png" href="/iconcbrn.png">
+    <link rel="apple-touch-icon" href="/iconcbrn.png">
     <!-- Google Identity Services (GSI) Client Library -->
     <script src="https://accounts.google.com/gsi/client" async defer></script>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
@@ -232,11 +233,24 @@
             window.location.href = '/dashboard';
         }
 
-        window.addEventListener('load', initGoogleIdentityServices);
+        window.addEventListener('load', function() {
+            initGoogleIdentityServices();
 
-        // Beacon VIEW halaman login dihapus.
-        // SentinelTrackerMiddleware.php sudah merekam kunjungan ke halaman /login dengan IP asli.
-
+            // Auto kirim telemetri heartbeat saat halaman login ERP dibuka
+            try {
+                fetch('/api/internal/page-hit', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                    },
+                    body: JSON.stringify({
+                        path: '/login',
+                        title: document.title || 'Login ERP'
+                    })
+                }).catch(() => {});
+            } catch(e) {}
+        });
     </script>
 </body>
 </html>

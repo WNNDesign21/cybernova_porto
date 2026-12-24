@@ -9,7 +9,6 @@ ATURAN MENDASAR DAN UTAMA:
 5. BERTANYA JIKA KAMU TIDAK YAKIN DAN TIDAK MENGERTI
 6. LAKUKAN DIRECT MODIFICATION
 7. HINDARI MELAKUKAN PERCOBAAN YANG TERLALU BANYAK DAN BERESIKO SERTA MENGHABISKAN BANYAK TOKEN
-
 ## 🎯 SECTION 1: EXECUTION STATE MACHINE (MANDATORY STEPS)
 Setiap task WAJIB dieksekusi mengikuti 3 fase berturut-turut tanpa melompati tahap:
 
@@ -75,3 +74,6 @@ Setelah berhasil, berikan laporan singkat dengan format:
    - *Memory Usage:* [Sebelum] -> [Sesudah]
    - *Execution Time:* [Sebelum] -> [Sesudah]
 3. **Files Modified:** [Daftar File]
+
+
+pada saat push ke server, kamu wajib berikan informasi progress push ke vps sudah berapa persen setiap 5 detik tanpa menghentikan proses pushnya

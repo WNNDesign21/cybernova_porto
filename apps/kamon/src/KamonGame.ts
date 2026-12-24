@@ -8,6 +8,8 @@ import { InputManager } from './core/InputManager';
 import { GameLoop } from './core/GameLoop';
 import { UIManager } from './ui/UIManager';
 import { ParsedMovePacket } from './net/Protocol';
+import { ShopUI } from './ui/ShopUI';
+import { PetManager } from './entities/PetManager';
 
 export class KamonGame {
   private user: UserProfile;
@@ -24,6 +26,7 @@ export class KamonGame {
   private input: InputManager;
   private ui: UIManager;
   private loop: GameLoop;
+  private petManager: PetManager;
 
   // Players
   private localPlayer: Player;
@@ -91,6 +94,7 @@ export class KamonGame {
     this.ui = new UIManager(this.camera);
     this.env = buildWorld(this.scene, this.isMobile);
     this.avatarFactory = new AvatarFactory(this.scene, this.isMobile);
+    this.petManager = new PetManager(this.scene, this.camera);
 
     // Setup Lighting
     const ambientLight = new THREE.AmbientLight(0xdbe4ff, 0.9);
@@ -99,15 +103,61 @@ export class KamonGame {
     moonLight.position.set(12, 18, 10);
     if (!this.isMobile) {
       moonLight.castShadow = true;
+      moonLight.shadow.mapSize.width = 2048;
+      moonLight.shadow.mapSize.height = 2048;
+      moonLight.shadow.camera.near = 0.5;
+      moonLight.shadow.camera.far = 120;
+      moonLight.shadow.camera.left = -45;
+      moonLight.shadow.camera.right = 45;
+      moonLight.shadow.camera.top = 45;
+      moonLight.shadow.camera.bottom = -45;
+      moonLight.shadow.bias = -0.0005;
+    } else {
+      moonLight.castShadow = true;
       moonLight.shadow.mapSize.width = 512;
       moonLight.shadow.mapSize.height = 512;
+      moonLight.shadow.camera.near = 0.5;
+      moonLight.shadow.camera.far = 120;
+      moonLight.shadow.camera.left = -45;
+      moonLight.shadow.camera.right = 45;
+      moonLight.shadow.camera.top = 45;
+      moonLight.shadow.camera.bottom = -45;
     }
     this.scene.add(moonLight);
 
     // 3. Local Player Spawn
-    this.localPlayer = this.avatarFactory.createAvatar(this.user.id, this.user.username, this.user.color);
+    this.localPlayer = this.avatarFactory.createAvatar(this.user.id, this.user.username, this.user.color, this.user.activeAvatar || 'default');
     this.localPlayer.position.set(0, 0, 4);
     this.localPlayer.targetPosition.set(0, 0, 4);
+    this.updateLocalPlayerNametag();
+
+    // Attach 3D Hat Mesh to head
+    if (this.user.activeHat && this.user.activeHat !== 'none') {
+      this.avatarFactory.setAvatarHat(this.localPlayer, this.user.activeHat);
+    }
+
+    // Spawn Pet if player has activePet
+    if (this.user.activePet && this.user.activePet !== 'none') {
+      this.petManager.setPlayerPet(this.user.id, this.user.username, this.user.activePet, this.localPlayer.position);
+    }
+
+    // Init Shop & Inventory System
+    new ShopUI(this.user, (updatedUser) => {
+      this.user = updatedUser;
+      this.updateLocalPlayerNametag();
+
+      // Update Avatar 3D Model Body
+      this.avatarFactory.setAvatarModel(this.localPlayer, this.user.activeAvatar || 'default');
+
+      // Update 3D Hat Mesh on character
+      this.avatarFactory.setAvatarHat(this.localPlayer, this.user.activeHat || 'none');
+
+      if (this.user.activePet && this.user.activePet !== 'none') {
+        this.petManager.setPlayerPet(this.user.id, this.user.username, this.user.activePet, this.localPlayer.position);
+      } else {
+        this.petManager.removePlayerPet(this.user.id);
+      }
+    });
 
     // 4. Input Manager
     this.input = new InputManager({
@@ -275,6 +325,10 @@ export class KamonGame {
     this.localPlayer.mesh.position.copy(this.localPlayer.position);
     this.localPlayer.mesh.rotation.y = this.localPlayer.rotation;
 
+    // Update Local Pet Companion Position & Behavior
+    const isLocalMoving = this.input.inputs.forward || this.input.inputs.backward || this.input.inputs.left || this.input.inputs.right;
+    this.petManager.update(this.user.id, this.localPlayer.position, this.localPlayer.rotation, isLocalMoving, dt);
+
     // Update Remote Players via RemotePlayerManager (Adaptive Jitter & Exponential Damping)
     const nowMs = performance.now();
     this.remotePlayers.forEach((remote) => {
@@ -308,16 +362,20 @@ export class KamonGame {
       this.ui.updateScreenPositions(remote);
     });
 
+    // Update Local Player Screen Positions (Nametag & Bubble)
+    this.ui.updateScreenPositions(this.localPlayer);
+
     // Camera Follow with Smoothed LookTarget (Zero-Allocation)
+    const eyeHeight = (this.localPlayer.height || 1.9) * 0.85;
     KamonGame._scratchTargetCamPos.set(
       this.localPlayer.position.x + Math.sin(this.cameraYaw) * this.camDist * Math.cos(this.cameraPitch),
-      this.localPlayer.position.y + 1.6 + Math.sin(this.cameraPitch) * this.camDist,
+      this.localPlayer.position.y + eyeHeight + Math.sin(this.cameraPitch) * this.camDist,
       this.localPlayer.position.z + Math.cos(this.cameraYaw) * this.camDist * Math.cos(this.cameraPitch)
     );
     const camLerpFactor = 1.0 - Math.exp(-14.0 * dt);
     this.camera.position.lerp(KamonGame._scratchTargetCamPos, camLerpFactor);
 
-    KamonGame._scratchRawLookTarget.set(this.localPlayer.position.x, this.localPlayer.position.y + 1.3, this.localPlayer.position.z);
+    KamonGame._scratchRawLookTarget.set(this.localPlayer.position.x, this.localPlayer.position.y + eyeHeight * 0.7, this.localPlayer.position.z);
     this.currentLookTarget.lerp(KamonGame._scratchRawLookTarget, camLerpFactor);
     this.camera.lookAt(this.currentLookTarget);
 
@@ -438,6 +496,15 @@ export class KamonGame {
         else if (packet.emote.action === 'clap') this.ui.showSpeechBubble(target, '👏 Hebat!');
         else if (packet.emote.action === 'sleep') this.ui.showSpeechBubble(target, '😴 Zzz... Istirahat');
       }
+    } else if (packet.type === 'typing' && packet.chat) {
+      if (packet.chat.playerId === this.user.id) return;
+      const typingEl = document.getElementById('typing-indicator');
+      if (typingEl) {
+        typingEl.textContent = `✍️ ${packet.chat.message} sedang mengetik...`;
+        typingEl.style.opacity = '1';
+        clearTimeout((typingEl as any)._timer);
+        (typingEl as any)._timer = setTimeout(() => { typingEl.style.opacity = '0'; }, 2500);
+      }
     } else if ((packet as any).type === 'pong') {
       const clientTime = (packet as any).time;
       const ms = clientTime ? Math.max(1, Math.round(performance.now() - clientTime)) : Math.round(performance.now() - this.pingStartTime);
@@ -475,6 +542,7 @@ export class KamonGame {
       this.localPlayer.bodyMesh.position.y = 0.9;
       this.localPlayer.bodyMesh.rotation.x = 0;
       this.localPlayer.bodyMesh.rotation.z = 0;
+      this.avatarFactory.switchAnimation(this.localPlayer, 'idle');
       if (this.sitPromptBtn) this.sitPromptBtn.textContent = '🪑 Duduk Santai (E)';
       this.network.sendJson({ type: 'emote', emote: { playerId: this.user.id, action: 'idle' } });
     }
@@ -486,6 +554,7 @@ export class KamonGame {
     this.localPlayer.rotation = bench.rot;
     this.localPlayer.velocity.set(0, 0, 0);
     this.localPlayer.isGrounded = true;
+    this.avatarFactory.switchAnimation(this.localPlayer, 'sit');
     if (this.sitPromptBtn) this.sitPromptBtn.textContent = '🚶 Berdiri (W/Spasi)';
     this.network.sendJson({ type: 'emote', emote: { playerId: this.user.id, action: 'sit' } });
   }
@@ -546,7 +615,56 @@ export class KamonGame {
       if (e.key === 'Enter') sendChat();
     });
 
-    // Emote bar
+    // Typing indicator — debounced send
+    let typingTimer: number | null = null;
+    chatInput?.addEventListener('input', () => {
+      if (!this.network.isConnected() || typingTimer) return;
+      this.network.sendJson({ type: 'typing', chat: { playerId: this.user.id, message: this.user.username } });
+      typingTimer = window.setTimeout(() => { typingTimer = null; }, 2000);
+    });
+
+    // Emoji quick-pick
+    document.querySelectorAll('.emoji-pick-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const emoji = (btn as HTMLElement).getAttribute('data-emoji') || '';
+        if (chatInput) { chatInput.value += emoji; chatInput.focus(); }
+      });
+    });
+
+    // Floating Emote Menu Toggle (Click & Keyboard Shortcut T)
+    const emoteDockToggle = document.getElementById('btn-emote-dock-toggle');
+    const emoteDockMenu = document.getElementById('emote-dock-menu');
+    const toggleEmoteMenu = () => {
+      if (!emoteDockMenu || !emoteDockToggle) return;
+      const isOpen = emoteDockMenu.style.display === 'flex';
+      emoteDockMenu.style.display = isOpen ? 'none' : 'flex';
+      emoteDockToggle.classList.toggle('open', !isOpen);
+    };
+
+    emoteDockToggle?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      toggleEmoteMenu();
+    });
+
+    window.addEventListener('keydown', (e) => {
+      // Shortcut T to toggle emote wheel if not typing in chat
+      if ((e.key === 't' || e.key === 'T') && document.activeElement !== chatInput) {
+        toggleEmoteMenu();
+      }
+    });
+
+    // Close emote menu on outside click
+    document.addEventListener('click', (e) => {
+      if (emoteDockMenu && emoteDockMenu.style.display === 'flex') {
+        const target = e.target as HTMLElement;
+        if (!emoteDockMenu.contains(target) && target !== emoteDockToggle) {
+          emoteDockMenu.style.display = 'none';
+          emoteDockToggle?.classList.remove('open');
+        }
+      }
+    });
+
+    // Emote buttons
     const emoteBtns = document.querySelectorAll('.emote-btn');
     emoteBtns.forEach((btn) => {
       btn.addEventListener('click', (e) => {
@@ -565,6 +683,11 @@ export class KamonGame {
           else if (action === 'wave') this.ui.showSpeechBubble(this.localPlayer, '👋 Halo semuanya!');
           else if (action === 'clap') this.ui.showSpeechBubble(this.localPlayer, '👏 Mantap!');
           else if (action === 'sleep') this.ui.showSpeechBubble(this.localPlayer, '😴 Zzz... Rehat dulu');
+        }
+        // Auto close dock menu after choosing action
+        if (emoteDockMenu) {
+          emoteDockMenu.style.display = 'none';
+          emoteDockToggle?.classList.remove('open');
         }
       });
     });
@@ -587,8 +710,14 @@ export class KamonGame {
       p.bodyMesh.rotation.z = 0;
       p.eyeGroup.position.y = -0.15;
       if (p.customModel) {
-        p.customModel.position.y = -0.3;
-        p.customModel.rotation.x = -0.35;
+        if (p.animations?.sit) {
+          // Model has built-in sitting animation clip, keep orientation natural
+          p.customModel.position.set(0, 0, 0);
+          p.customModel.rotation.set(0, 0, 0);
+        } else {
+          p.customModel.position.y = -0.3;
+          p.customModel.rotation.x = -0.35;
+        }
       }
     } else if (p.currentAction === 'dance') {
       p.bodyMesh.rotation.z = Math.sin(t * 12) * 0.35;
@@ -627,4 +756,50 @@ export class KamonGame {
       }
     }
   }
+
+  private updateLocalPlayerNametag(): void {
+    if (!this.localPlayer?.nameTagElement) return;
+
+    const hatEmojiMap: Record<string, string> = {
+      straw_hat: '👒',
+      crown: '👑',
+      cap: '🧢',
+      wizard_hat: '🎩',
+      santa_hat: '🎅',
+      cowboy_hat: '🤠',
+    };
+
+    const titleMap: Record<string, string> = {
+      title_sultan: '⭐ Sultan',
+      title_pantai: '🌴 Warga Pantai',
+      title_veteran: '🔥 Veteran',
+      title_santai: '😎 Santai Abis',
+    };
+
+    const hatEmoji = this.user.activeHat && this.user.activeHat !== 'none' ? (hatEmojiMap[this.user.activeHat] || '') : '';
+    const titleText = this.user.activeTitle && this.user.activeTitle !== 'none' ? (titleMap[this.user.activeTitle] || '') : '';
+
+    let tagStr = '';
+    if (hatEmoji) tagStr += `${hatEmoji} `;
+    if (titleText) tagStr += `[${titleText}] `;
+    tagStr += `${this.user.username} #${this.user.id}`;
+
+    this.localPlayer.nameTagElement.textContent = tagStr;
+
+    // Special badge border & color styling (Clean matte look, no neon glow)
+    if (this.user.activeTitle === 'title_sultan') {
+      this.localPlayer.nameTagElement.style.border = '1px solid #ffd700';
+      this.localPlayer.nameTagElement.style.boxShadow = '0 2px 8px rgba(0, 0, 0, 0.4)';
+    } else if (this.user.activeTitle === 'title_veteran') {
+      this.localPlayer.nameTagElement.style.border = '1px solid #ff5722';
+      this.localPlayer.nameTagElement.style.boxShadow = '0 2px 8px rgba(0, 0, 0, 0.4)';
+    } else if (this.user.activeTitle === 'title_pantai') {
+      this.localPlayer.nameTagElement.style.border = '1px solid #2ecc71';
+      this.localPlayer.nameTagElement.style.boxShadow = '0 2px 8px rgba(0, 0, 0, 0.4)';
+    } else {
+      this.localPlayer.nameTagElement.style.border = '1px solid rgba(255, 255, 255, 0.15)';
+      this.localPlayer.nameTagElement.style.boxShadow = '0 2px 8px rgba(0, 0, 0, 0.3)';
+    }
+  }
 }
+

@@ -1,5 +1,6 @@
 # GEMINI.md — MitraSubur Project Rules
 > Aturan permanen wajib untuk AI Coding Assistant. Dibaca setiap sesi.
+utama sekali: Jangan pernah push ke github tanpa perintah dari saya
 
 ---
 

@@ -1,0 +1,83 @@
+services:
+  # 1. MySQL High-Performance Database Engine
+  mysql-db:
+    image: mysql:8.0
+    container_name: monolith-mysql
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-MonolithRootPass2026!}
+      MYSQL_DATABASE: ${DB_NAME:-monolith_db}
+      MYSQL_USER: ${DB_USER:-monolith_user}
+      MYSQL_PASSWORD: ${DB_PASSWORD:-MonolithSuperSecurePass2026!}
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./infra/my.cnf:/etc/mysql/conf.d/my.cnf:ro
+      - ./infra/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    ports:
+      - "3306:3306"
+    networks:
+      - monolith_net
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p${DB_ROOT_PASSWORD:-MonolithRootPass2026!}"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+      start_period: 5s
+
+  # 2. Go Fiber v3 API Micro-kernel
+  go-api:
+    build:
+      context: ./apps/api
+      dockerfile: Dockerfile
+    container_name: monolith-api
+    restart: always
+    depends_on:
+      mysql-db:
+        condition: service_healthy
+    environment:
+      PORT: 8080
+      DB_HOST: mysql-db
+      DB_PORT: 3306
+      DB_NAME: ${DB_NAME:-monolith_db}
+      DB_USER: ${DB_USER:-monolith_user}
+      DB_PASSWORD: ${DB_PASSWORD:-MonolithSuperSecurePass2026!}
+      JWT_SECRET: ${JWT_SECRET:-f43b7d1c684079819ee1878b277b0d2d3a778e5f6a9e1d82f3479b1d556e8a0c}
+      ENVIRONMENT: production
+      PUBLIC_API_URL: http://localhost:8080
+      INTERNAL_API_URL: http://go-api:8080
+    ports:
+      - "8080:8080"
+    networks:
+      - monolith_net
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "-", "http://localhost:8080/healthz"]
+      interval: 5s
+      timeout: 2s
+      retries: 5
+      start_period: 3s
+
+  # 3. Next.js 14 Standalone Web Client
+  web-client:
+    build:
+      context: ./apps/web
+      dockerfile: Dockerfile
+    container_name: monolith-web
+    restart: always
+    depends_on:
+      go-api:
+        condition: service_healthy
+    environment:
+      PORT: 3000
+      NEXT_PUBLIC_API_URL: http://localhost:8080
+    ports:
+      - "3000:3000"
+    networks:
+      - monolith_net
+
+networks:
+  monolith_net:
+    driver: bridge
+
+volumes:
+  mysql_data:
+    driver: local

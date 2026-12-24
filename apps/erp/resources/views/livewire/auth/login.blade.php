@@ -1,4 +1,9 @@
 <div class="min-h-screen flex items-center justify-center p-4 sm:p-6 bg-gradient-to-br from-slate-100 via-blue-50/50 to-slate-100 text-slate-800 relative overflow-hidden">
+    <!-- CyberNova Official Brand Watermark Background (20% Opacity) -->
+    <div class="fixed inset-0 pointer-events-none z-0 flex items-center justify-center overflow-hidden">
+        <img src="/iconcbrn.png" alt="" class="w-[500px] max-w-[85vw] h-auto object-contain opacity-20 filter blur-[0.3px] select-none">
+    </div>
+
     {{-- Background glowing accents --}}
     <div class="absolute -top-32 -right-32 w-96 h-96 bg-blue-400/15 rounded-full blur-3xl pointer-events-none"></div>
     <div class="absolute -bottom-32 -left-32 w-96 h-96 bg-indigo-400/15 rounded-full blur-3xl pointer-events-none"></div>
@@ -7,8 +12,8 @@
         
         <!-- Header Logo -->
         <div class="text-center mb-8">
-            <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-slate-900 p-2 border border-slate-700/50 shadow-xl shadow-blue-500/20 mb-4 transform hover:scale-105 transition-all">
-                <img src="/cybernova-icon.svg" alt="CyberNova Logo" class="w-full h-full object-contain">
+            <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-white p-1 border border-slate-200 shadow-xl shadow-blue-500/10 mb-4 transform hover:scale-105 transition-all">
+                <img src="/iconcbrn.png" alt="CyberNova Logo" class="w-full h-full object-contain">
             </div>
             <h2 class="text-2xl font-black text-slate-900 tracking-tight">CyberNova Dev</h2>
             <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-50 border border-blue-100/80 text-[10px] font-black text-blue-600 tracking-wider uppercase mt-2">
