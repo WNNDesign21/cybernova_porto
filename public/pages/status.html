@@ -4,6 +4,11 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>API Status | CyberNova Golang</title>
+    
+    <!-- CyberNova Official Favicon -->
+    <link rel="icon" type="image/png" href="/static/images/iconcbrn.png">
+    <link rel="shortcut icon" type="image/png" href="/static/images/iconcbrn.png">
+    <link rel="apple-touch-icon" href="/static/images/iconcbrn.png">
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -35,7 +40,12 @@
         .gradient-text { background: linear-gradient(135deg, #00f0ff 0%, #7000ff 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
     </style>
 </head>
-<body class="min-h-screen flex flex-col justify-between overflow-x-hidden selection:bg-cyan-500 selection:text-black">
+<body class="min-h-screen flex flex-col justify-between overflow-x-hidden selection:bg-cyan-500 selection:text-black relative">
+
+    <!-- CyberNova Official Brand Watermark Background (20% Opacity) -->
+    <div class="fixed inset-0 pointer-events-none z-0 flex items-center justify-center overflow-hidden">
+        <img src="/static/images/iconcbrn.png" alt="" class="w-[650px] max-w-[85vw] h-auto object-contain opacity-20 filter blur-[0.3px] select-none transform scale-105">
+    </div>
 
     <header class="sticky top-0 z-50 glass-card border-b border-gray-800/60">
         <div class="max-w-7xl mx-auto px-6 h-20 flex items-center justify-between">

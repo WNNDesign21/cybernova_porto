@@ -1,6 +1,8 @@
 package routes
 
 import (
+	"os"
+
 	"cybernova-portfolio/internal/handlers"
 	"cybernova-portfolio/internal/middleware"
 
@@ -8,9 +10,21 @@ import (
 )
 
 func SetupRoutes(app *fiber.App) {
+	// Detect public base dir
+	baseDir := "./public"
+	if _, err := os.Stat(baseDir); os.IsNotExist(err) {
+		if _, err := os.Stat("/var/www/cybernova/public"); err == nil {
+			baseDir = "/var/www/cybernova/public"
+		}
+	}
+
 	// Serve static files & uploaded media
-	app.Static("/static", "./public/static")
-	app.Static("/uploads", "./public/uploads")
+	app.Static("/static", baseDir+"/static")
+	app.Static("/uploads", baseDir+"/uploads")
+	app.Static("/images", baseDir+"/images")
+	app.Static("/iconcbrn.png", baseDir+"/iconcbrn.png")
+	app.Static("/favicon.ico", baseDir+"/favicon.ico")
+	app.Static("/cybernova-icon.png", baseDir+"/cybernova-icon.png")
 
 	// Helper to send HTML with strict real-time no-cache headers
 	sendLivePage := func(filePath string) fiber.Handler {
@@ -23,19 +37,18 @@ func SetupRoutes(app *fiber.App) {
 	}
 
 	// HTML Web Page Routes (Multi-Page Server Side Routing with Realtime No-Cache)
-	app.Get("/", sendLivePage("./public/pages/index.html"))
-	app.Get("/about", sendLivePage("./public/pages/about.html"))
-	app.Get("/team", sendLivePage("./public/pages/team.html"))
-	app.Get("/project", sendLivePage("./public/pages/project.html"))
-	app.Get("/activity", sendLivePage("./public/pages/activity.html"))
-	app.Get("/skills", sendLivePage("./public/pages/skills.html"))
-	app.Get("/tech-stack", sendLivePage("./public/pages/skills.html"))
-	app.Get("/status", sendLivePage("./public/pages/status.html"))
+	app.Get("/", sendLivePage(baseDir+"/pages/index.html"))
+	app.Get("/about", sendLivePage(baseDir+"/pages/about.html"))
+	app.Get("/team", sendLivePage(baseDir+"/pages/team.html"))
+	app.Get("/project", sendLivePage(baseDir+"/pages/project.html"))
+	app.Get("/skills", sendLivePage(baseDir+"/pages/skills.html"))
+	app.Get("/tech-stack", sendLivePage(baseDir+"/pages/skills.html"))
+	app.Get("/status", sendLivePage(baseDir+"/pages/status.html"))
 
 	// Admin Panel HTML Web Page Routes (Protected by Server-Side Guards)
-	app.Get("/admin/login", middleware.GuestOnlyGuard(), sendLivePage("./public/pages/admin/login.html"))
-	app.Get("/admin", middleware.AdminPageGuard(), sendLivePage("./public/pages/admin/dashboard.html"))
-	app.Get("/admin/dashboard", middleware.AdminPageGuard(), sendLivePage("./public/pages/admin/dashboard.html"))
+	app.Get("/admin/login", middleware.GuestOnlyGuard(), sendLivePage(baseDir+"/pages/admin/login.html"))
+	app.Get("/admin", middleware.AdminPageGuard(), sendLivePage(baseDir+"/pages/admin/dashboard.html"))
+	app.Get("/admin/dashboard", middleware.AdminPageGuard(), sendLivePage(baseDir+"/pages/admin/dashboard.html"))
 
 	// Public Sentinel Real-time Visitor Telemetry Beacon
 	app.Post("/api/v1/sentinel-ping", handlers.SentinelPing)
@@ -58,7 +71,6 @@ func SetupRoutes(app *fiber.App) {
 	api.Get("/projects", handlers.GetProjects)
 	api.Get("/projects/:slug", handlers.GetProjectBySlug)
 	api.Get("/skills", handlers.GetTechItems)
-	api.Get("/github-activity", handlers.GetGithubActivity)
 
 	// Protected Admin Routes (Requires Bearer Token)
 	protected := api.Group("/admin", middleware.Protected())
@@ -66,6 +78,8 @@ func SetupRoutes(app *fiber.App) {
 	protected.Get("/stats", handlers.GetStats)
 	protected.Get("/sentinel-telemetry", handlers.GetSentinelTelemetry)
 	protected.Get("/sentinel-logs", handlers.GetSentinelFilteredLogs)
+	protected.Get("/subdomains", handlers.GetSubdomainStatuses)
+	protected.Post("/subdomains/toggle", handlers.ToggleSubdomainLockdown)
 
 	// Upload Endpoint
 	protected.Post("/upload", handlers.UploadFile)

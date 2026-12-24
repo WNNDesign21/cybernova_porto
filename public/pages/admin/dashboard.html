@@ -4,6 +4,12 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Dashboard Management | CyberNova Admin Console</title>
+    
+    <!-- CyberNova Official Favicon -->
+    <link rel="icon" type="image/png" href="/iconcbrn.png">
+    <link rel="shortcut icon" type="image/png" href="/iconcbrn.png">
+    <link rel="apple-touch-icon" href="/iconcbrn.png">
+
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -53,7 +59,12 @@
         }
     </style>
 </head>
-<body class="min-h-screen flex flex-col justify-between overflow-x-hidden colorful-light-grid selection:bg-rose-500 selection:text-white">
+<body class="min-h-screen flex flex-col justify-between overflow-x-hidden colorful-light-grid selection:bg-rose-500 selection:text-white relative">
+
+    <!-- CyberNova Official Brand Watermark Background (20% Opacity) -->
+    <div class="fixed inset-0 pointer-events-none z-0 flex items-center justify-center overflow-hidden">
+        <img src="/static/images/iconcbrn.png" alt="" class="w-[650px] max-w-[85vw] h-auto object-contain opacity-20 filter blur-[0.3px] select-none transform scale-105">
+    </div>
 
     <div class="fixed top-0 left-1/4 w-[700px] h-[700px] ambient-glow-indigo pointer-events-none -translate-y-1/2 -translate-x-1/2 z-0"></div>
     <div class="fixed bottom-0 right-1/4 w-[650px] h-[650px] ambient-glow-rose pointer-events-none z-0"></div>
@@ -62,8 +73,8 @@
     <header class="sticky top-0 z-50 glass-card-light border-b border-slate-200/80">
         <div class="w-full max-w-[1400px] mx-auto px-6 h-16 flex items-center justify-between">
             <div class="flex items-center gap-3.5">
-                <div class="w-11 h-11 rounded-2xl bg-gradient-to-tr from-blue-600 via-indigo-600 to-rose-500 flex items-center justify-center font-black text-xl text-white shadow-md shadow-blue-500/20">
-                    C
+                <div class="w-11 h-11 rounded-2xl overflow-hidden flex items-center justify-center p-1 bg-white border border-slate-200/80 shadow-md shadow-blue-500/10">
+                    <img src="/iconcbrn.png" alt="CyberNova Logo" class="w-full h-full object-contain">
                 </div>
                 <div>
                     <span class="font-extrabold text-2xl tracking-wider text-slate-900 block leading-none">CYBER<span class="text-blue-600">NOVA</span> <span class="text-xs font-extrabold text-indigo-600 bg-indigo-50 px-3 py-1 rounded-full border border-indigo-200 ml-2">Console Admin</span></span>
@@ -454,27 +465,60 @@
 
                     <!-- Domain & Real-Time Active Sessions Grid -->
                     <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                        <!-- Domain Protection Card -->
+                        <!-- Domain Protection Card with Subdomain Kill Switch -->
                         <div class="bg-white p-6 rounded-3xl border border-slate-200/90 luxury-card-shadow space-y-4">
                             <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-                                <h3 class="font-black text-sm text-slate-900 uppercase tracking-wide">Domain Protection</h3>
+                                <div>
+                                    <h3 class="font-black text-sm text-slate-900 uppercase tracking-wide">Domain & Kill Switch</h3>
+                                    <span class="text-[10px] text-slate-400 font-bold">Total Lockdown Protocol (HTTP 444)</span>
+                                </div>
                                 <span class="px-2 py-0.5 text-[9px] font-extrabold rounded-md bg-blue-50 text-blue-600">HTTPS SSL ACTIVE</span>
                             </div>
 
-                            <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1">
+                            <!-- 1. Domain Utama -->
+                            <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1">
                                 <div class="flex items-center justify-between">
                                     <span class="font-extrabold text-xs text-slate-800">cybernovadev.my.id</span>
                                     <span class="px-2 py-0.5 rounded text-[9px] font-black bg-emerald-100 text-emerald-800">PORT 8080</span>
                                 </div>
-                                <span class="text-[11px] text-slate-500 block">Portofolio Engine (Golang Fiber)</span>
+                                <div class="flex items-center justify-between text-[11px] text-slate-500">
+                                    <span>Portofolio Host Engine (Protected)</span>
+                                    <span class="text-[10px] font-black text-slate-400">NON-TOGGLEABLE</span>
+                                </div>
                             </div>
 
-                            <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1">
+                            <!-- 2. Subdomain ERP with Kill Switch Toggle -->
+                            <div id="card-subdomain-erp" class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 transition-all space-y-2">
                                 <div class="flex items-center justify-between">
-                                    <span class="font-extrabold text-xs text-slate-800">erp.cybernovadev.my.id</span>
-                                    <span class="px-2 py-0.5 rounded text-[9px] font-black bg-emerald-100 text-emerald-800">PHP 8.3 FPM</span>
+                                    <div>
+                                        <span class="font-extrabold text-xs text-slate-800 block">erp.cybernovadev.my.id</span>
+                                        <span class="text-[10px] text-slate-500 font-medium">ERP Core Sandbox Isolated DB</span>
+                                    </div>
+                                    <span id="badge-subdomain-erp" class="px-2 py-0.5 rounded text-[9px] font-black bg-emerald-100 text-emerald-800">AKTIF</span>
                                 </div>
-                                <span class="text-[11px] text-slate-500 block">ERP Core Sandbox Isolated DB</span>
+                                <div class="flex items-center justify-between pt-1 border-t border-slate-200/50">
+                                    <span class="text-[10px] font-extrabold text-slate-500">Akses Publik / Hacker:</span>
+                                    <button id="btn-toggle-erp" onclick="toggleSubdomainLockdownModal('erp.cybernovadev.my.id')" class="px-2.5 py-1 rounded-lg bg-slate-200 hover:bg-rose-600 hover:text-white text-slate-700 text-[10px] font-black transition-all flex items-center gap-1 shadow-sm">
+                                        <span>🔒 Lockdown</span>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- 3. Subdomain POS with Kill Switch Toggle -->
+                            <div id="card-subdomain-pos" class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 transition-all space-y-2">
+                                <div class="flex items-center justify-between">
+                                    <div>
+                                        <span class="font-extrabold text-xs text-slate-800 block">pos.cybernovadev.my.id</span>
+                                        <span class="text-[10px] text-slate-500 font-medium">Smart Konter HP & POS Kasir</span>
+                                    </div>
+                                    <span id="badge-subdomain-pos" class="px-2 py-0.5 rounded text-[9px] font-black bg-emerald-100 text-emerald-800">AKTIF</span>
+                                </div>
+                                <div class="flex items-center justify-between pt-1 border-t border-slate-200/50">
+                                    <span class="text-[10px] font-extrabold text-slate-500">Akses Publik / Hacker:</span>
+                                    <button id="btn-toggle-pos" onclick="toggleSubdomainLockdownModal('pos.cybernovadev.my.id')" class="px-2.5 py-1 rounded-lg bg-slate-200 hover:bg-rose-600 hover:text-white text-slate-700 text-[10px] font-black transition-all flex items-center gap-1 shadow-sm">
+                                        <span>🔒 Lockdown</span>
+                                    </button>
+                                </div>
                             </div>
 
                             <div class="pt-2 space-y-2 text-xs">
@@ -559,6 +603,7 @@
                                     <option value="all">🌐 Semua Domain</option>
                                     <option value="cybernovadev.my.id">Domain Utama (Portfolio)</option>
                                     <option value="erp.cybernovadev.my.id">Subdomain ERP (Sandbox)</option>
+                                    <option value="pos.cybernovadev.my.id">Subdomain POS (Smart Kasir Sandbox)</option>
                                 </select>
                             </div>
 

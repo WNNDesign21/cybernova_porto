@@ -8,6 +8,7 @@ import (
 	"math"
 	"net/http"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"sort"
 	"strings"
@@ -594,6 +595,7 @@ func GetSentinelTelemetry(c *fiber.Ctx) error {
 	domainBreakdown := map[string]int{
 		"cybernovadev.my.id":     0,
 		"erp.cybernovadev.my.id": 0,
+		"pos.cybernovadev.my.id": 0,
 		"other":                  0,
 	}
 
@@ -1685,5 +1687,159 @@ func DeleteTechItem(c *fiber.Ctx) error {
 		"status":  "success",
 		"message": "Teknologi berhasil dihapus",
 	})
+}
+
+// ==========================================
+// SUBDOMAIN KILL SWITCH & TOTAL LOCKDOWN HANDLERS
+// ==========================================
+
+type SubdomainLockdownRequest struct {
+	Subdomain string `json:"subdomain"` // "erp.cybernovadev.my.id" | "pos.cybernovadev.my.id"
+	Action    string `json:"action"`    // "LOCKDOWN" | "RESTORE"
+}
+
+// GetSubdomainStatuses mengembalikan status live aktif / lockdown seluruh subdomain
+func GetSubdomainStatuses(c *fiber.Ctx) error {
+	statuses := fiber.Map{
+		"cybernovadev.my.id": fiber.Map{
+			"name":        "Domain Utama (Portfolio)",
+			"subdomain":   "cybernovadev.my.id",
+			"is_lockdown": false,
+			"can_toggle":  false,
+			"port":        "PORT 8080 (Golang Fiber)",
+			"engine":      "Go Server Host Engine",
+		},
+		"erp.cybernovadev.my.id": fiber.Map{
+			"name":        "Subdomain ERP (Enterprise Sandbox)",
+			"subdomain":   "erp.cybernovadev.my.id",
+			"is_lockdown": false,
+			"can_toggle":  true,
+			"port":        "PHP 8.3 FPM",
+			"engine":      "Laravel 11 Isolated DB",
+		},
+		"pos.cybernovadev.my.id": fiber.Map{
+			"name":        "Subdomain POS (Smart Kasir Sandbox)",
+			"subdomain":   "pos.cybernovadev.my.id",
+			"is_lockdown": false,
+			"can_toggle":  true,
+			"port":        "VUE 3 + API",
+			"engine":      "Vite & Financial Engine",
+		},
+	}
+
+	// Periksa apakah symlink di /etc/nginx/sites-enabled mengarah ke /etc/nginx/lockdown
+	if target, err := os.Readlink("/etc/nginx/sites-enabled/cybernova-erp"); err == nil {
+		if strings.Contains(target, "lockdown") {
+			if erpMap, ok := statuses["erp.cybernovadev.my.id"].(fiber.Map); ok {
+				erpMap["is_lockdown"] = true
+			}
+		}
+	}
+
+	if target, err := os.Readlink("/etc/nginx/sites-enabled/pos.cybernovadev.my.id"); err == nil {
+		if strings.Contains(target, "lockdown") {
+			if posMap, ok := statuses["pos.cybernovadev.my.id"].(fiber.Map); ok {
+				posMap["is_lockdown"] = true
+			}
+		}
+	}
+
+	return c.JSON(fiber.Map{
+		"status": "success",
+		"data":   statuses,
+	})
+}
+
+// ToggleSubdomainLockdown mengaktifkan / menonaktifkan Kill Switch subdomain seketika di level Nginx
+func ToggleSubdomainLockdown(c *fiber.Ctx) error {
+	var req SubdomainLockdownRequest
+	if err := c.BodyParser(&req); err != nil {
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
+			"status":  "error",
+			"message": "Format payload tidak valid",
+		})
+	}
+
+	sub := strings.TrimSpace(strings.ToLower(req.Subdomain))
+	act := strings.TrimSpace(strings.ToUpper(req.Action))
+
+	if sub != "erp.cybernovadev.my.id" && sub != "pos.cybernovadev.my.id" {
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
+			"status":  "error",
+			"message": "Subdomain tidak valid atau tidak diizinkan untuk dimatikan (Domain Utama Dilindungi).",
+		})
+	}
+
+	if act != "LOCKDOWN" && act != "RESTORE" {
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
+			"status":  "error",
+			"message": "Aksi tidak valid (Gunakan LOCKDOWN atau RESTORE).",
+		})
+	}
+
+	var symlinkPath string
+	var availableTarget string
+	var lockdownTarget string
+
+	if sub == "erp.cybernovadev.my.id" {
+		symlinkPath = "/etc/nginx/sites-enabled/cybernova-erp"
+		availableTarget = "/etc/nginx/sites-available/cybernova-erp"
+		lockdownTarget = "/etc/nginx/lockdown/erp_lockdown.conf"
+	} else if sub == "pos.cybernovadev.my.id" {
+		symlinkPath = "/etc/nginx/sites-enabled/pos.cybernovadev.my.id"
+		availableTarget = "/etc/nginx/sites-available/pos.cybernovadev.my.id"
+		lockdownTarget = "/etc/nginx/lockdown/pos_lockdown.conf"
+	}
+
+	var newTarget string
+	if act == "LOCKDOWN" {
+		newTarget = lockdownTarget
+	} else {
+		newTarget = availableTarget
+	}
+
+	// 1. Hapus symlink lama dan buat symlink baru
+	_ = os.Remove(symlinkPath)
+	if err := os.Symlink(newTarget, symlinkPath); err != nil {
+		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
+			"status":  "error",
+			"message": fmt.Sprintf("Gagal mengubah konfigurasi Nginx: %v", err),
+		})
+	}
+
+	// 2. Reload Nginx
+	reloadCmd := execNginxReload()
+	if !reloadCmd {
+		// Rollback jika reload gagal
+		_ = os.Remove(symlinkPath)
+		_ = os.Symlink(availableTarget, symlinkPath)
+		_ = execNginxReload()
+		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
+			"status":  "error",
+			"message": "Gagal menerapkan konfigurasi Nginx (Nginx Reload Error). Konfigurasi telah di-rollback.",
+		})
+	}
+
+	msg := fmt.Sprintf("Subdomain %s BERHASIL DILOCKDOWN TOTAL (Koneksi diputus seketika / HTTP 444 No Response). Tidak ada yang bisa mengakses sama sekali.", sub)
+	if act == "RESTORE" {
+		msg = fmt.Sprintf("Subdomain %s BERHASIL DIAKTIFKAN KEMBALI. Layanan web berjalan normal kembali.", sub)
+	}
+
+	return c.JSON(fiber.Map{
+		"status":      "success",
+		"message":     msg,
+		"subdomain":   sub,
+		"is_lockdown": act == "LOCKDOWN",
+	})
+}
+
+func execNginxReload() bool {
+	c := os.Getenv("ENV")
+	if c == "development" {
+		return true
+	}
+	cmd := exec.Command("nginx", "-s", "reload")
+	err := cmd.Run()
+	return err == nil
 }
 

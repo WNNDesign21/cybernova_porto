@@ -172,10 +172,15 @@ function renderSentinelLogsTable(logs) {
 
         const dt = l.datetime ? new Date(l.datetime).toLocaleString('id-ID', { dateStyle: 'short', timeStyle: 'medium' }) : '-';
         const isERP = (l.domain === 'erp.cybernovadev.my.id') || 
-                      (l.path && (l.path.startsWith('/owner') || l.path.startsWith('/manager') || l.path.startsWith('/employee') || l.path.startsWith('/pos') || l.path.startsWith('/inventory') || l.path.startsWith('/finance')));
-        const isDirectIP = !isERP && /^[0-9.]+$/.test(l.domain || '');
-        let domBadge = isERP ? 'bg-indigo-600 text-white' : 'bg-cyan-600 text-white';
-        if (isDirectIP) domBadge = 'bg-amber-500 text-white animate-pulse';
+                      (l.path && (l.path.startsWith('/owner') || l.path.startsWith('/manager') || l.path.startsWith('/employee') || l.path.startsWith('/finance')));
+        const isPOS = (l.domain === 'pos.cybernovadev.my.id') ||
+                      (l.path && (l.path.startsWith('/pos') || l.path.startsWith('/transactions') || l.path.startsWith('/inventory') || l.path.startsWith('/categories') || l.path.startsWith('/stock')));
+        const isDirectIP = !isERP && !isPOS && /^[0-9.]+$/.test(l.domain || '');
+        let domBadge = 'bg-cyan-600 text-white';
+        let domLabel = 'Domain Utama';
+        if (isERP) { domBadge = 'bg-indigo-600 text-white'; domLabel = 'ERP Subdomain'; }
+        else if (isPOS) { domBadge = 'bg-cyan-500 text-slate-950 font-black'; domLabel = 'POS Subdomain'; }
+        else if (isDirectIP) { domBadge = 'bg-amber-500 text-white animate-pulse'; domLabel = 'Direct IP'; }
 
         const act = l.action || 'VIEW';
         let actBadge = 'bg-slate-100 text-slate-700 border-slate-200';
@@ -210,7 +215,7 @@ function renderSentinelLogsTable(logs) {
                 <td class="p-4">${userDisplay}</td>
                 <td class="p-4">
                     <span class="px-2 py-0.5 rounded text-[9px] uppercase font-black tracking-wider ${domBadge}">
-                        ${isERP ? 'ERP Subdomain' : (isDirectIP ? 'Direct IP' : 'Domain Utama')}
+                        ${domLabel}
                     </span>
                     <div class="font-mono text-slate-800 font-bold mt-1 text-[11px]">
                         <span class="text-[9px] px-1.5 py-0.5 rounded font-extrabold bg-slate-100 text-slate-600">${l.method || 'GET'}</span>
@@ -355,3 +360,117 @@ function exportSentinelLogsCSV() {
     link.click();
     document.body.removeChild(link);
 }
+
+// ==========================================
+// SUBDOMAIN KILL SWITCH & TOTAL LOCKDOWN CONTROLLER
+// ==========================================
+
+let subdomainStatuses = {
+    'erp.cybernovadev.my.id': { is_lockdown: false },
+    'pos.cybernovadev.my.id': { is_lockdown: false }
+};
+
+async function loadSubdomainStatuses() {
+    try {
+        const res = await authFetch('/api/v1/admin/subdomains');
+        const json = await res.json();
+        if (json.status === 'success' && json.data) {
+            subdomainStatuses = json.data;
+            renderSubdomainStatuses();
+        }
+    } catch (e) {
+        console.warn('Gagal memuat status subdomain:', e);
+    }
+}
+
+function renderSubdomainStatuses() {
+    // 1. ERP Subdomain
+    const erp = subdomainStatuses['erp.cybernovadev.my.id'];
+    const erpCard = document.getElementById('card-subdomain-erp');
+    const erpBadge = document.getElementById('badge-subdomain-erp');
+    const erpBtn = document.getElementById('btn-toggle-erp');
+
+    if (erp && erpBadge && erpBtn && erpCard) {
+        if (erp.is_lockdown) {
+            erpBadge.className = 'px-2 py-0.5 rounded text-[9px] font-black bg-rose-100 text-rose-800 border border-rose-300 animate-pulse';
+            erpBadge.innerText = 'LOCKDOWN (DROP)';
+            erpBtn.className = 'px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-black transition-all flex items-center gap-1 shadow-sm';
+            erpBtn.innerHTML = '<span>🔓 Pulihkan Akses</span>';
+            erpCard.classList.add('bg-rose-50/60', 'border-rose-300');
+            erpCard.classList.remove('bg-slate-50', 'border-slate-200/80');
+        } else {
+            erpBadge.className = 'px-2 py-0.5 rounded text-[9px] font-black bg-emerald-100 text-emerald-800';
+            erpBadge.innerText = 'AKTIF';
+            erpBtn.className = 'px-2.5 py-1 rounded-lg bg-slate-200 hover:bg-rose-600 hover:text-white text-slate-700 text-[10px] font-black transition-all flex items-center gap-1 shadow-sm';
+            erpBtn.innerHTML = '<span>🔒 Lockdown</span>';
+            erpCard.classList.remove('bg-rose-50/60', 'border-rose-300');
+            erpCard.classList.add('bg-slate-50', 'border-slate-200/80');
+        }
+    }
+
+    // 2. POS Subdomain
+    const pos = subdomainStatuses['pos.cybernovadev.my.id'];
+    const posCard = document.getElementById('card-subdomain-pos');
+    const posBadge = document.getElementById('badge-subdomain-pos');
+    const posBtn = document.getElementById('btn-toggle-pos');
+
+    if (pos && posBadge && posBtn && posCard) {
+        if (pos.is_lockdown) {
+            posBadge.className = 'px-2 py-0.5 rounded text-[9px] font-black bg-rose-100 text-rose-800 border border-rose-300 animate-pulse';
+            posBadge.innerText = 'LOCKDOWN (DROP)';
+            posBtn.className = 'px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-black transition-all flex items-center gap-1 shadow-sm';
+            posBtn.innerHTML = '<span>🔓 Pulihkan Akses</span>';
+            posCard.classList.add('bg-rose-50/60', 'border-rose-300');
+            posCard.classList.remove('bg-slate-50', 'border-slate-200/80');
+        } else {
+            posBadge.className = 'px-2 py-0.5 rounded text-[9px] font-black bg-cyan-100 text-cyan-800';
+            posBadge.innerText = 'AKTIF';
+            posBtn.className = 'px-2.5 py-1 rounded-lg bg-slate-200 hover:bg-rose-600 hover:text-white text-slate-700 text-[10px] font-black transition-all flex items-center gap-1 shadow-sm';
+            posBtn.innerHTML = '<span>🔒 Lockdown</span>';
+            posCard.classList.remove('bg-rose-50/60', 'border-rose-300');
+            posCard.classList.add('bg-slate-50', 'border-slate-200/80');
+        }
+    }
+}
+
+async function toggleSubdomainLockdownModal(subdomain) {
+    const subObj = subdomainStatuses[subdomain] || { is_lockdown: false };
+    const willLockdown = !subObj.is_lockdown;
+
+    const actionText = willLockdown ? 'LOCKDOWN TOTAL (MATIKAN TOTAL)' : 'PULIHKAN & AKTIFKAN KEMBALI';
+    const warningMsg = willLockdown 
+        ? `⚠️ PERINGATAN PROTOKOL KEAMANAN TERTINGGI!\n\nAnda akan me-LOCKDOWN subdomain [${subdomain}].\n\nEfek:\n1. Server Nginx akan seketika MEMUTUS SELURUH KONEKSI (HTTP 444 No Response).\n2. Subdomain sama sekali tidak bisa dibuka oleh siapapun, termasuk hacker/scanner/VPN/browser.\n3. Port internal diisolasi total.\n\nApakah Anda yakin ingin mengeksekusi KILL SWITCH sekarang?`
+        : `Konfirmasi Pemulihan:\n\nAktifkan kembali subdomain [${subdomain}] agar dapat diakses normal kembali?`;
+
+    if (!confirm(warningMsg)) {
+        return;
+    }
+
+    try {
+        const payload = {
+            subdomain: subdomain,
+            action: willLockdown ? 'LOCKDOWN' : 'RESTORE'
+        };
+
+        const res = await authFetch('/api/v1/admin/subdomains/toggle', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        });
+
+        const json = await res.json();
+        if (json.status === 'success') {
+            alert(`✅ SUKSES!\n\n${json.message}`);
+            await loadSubdomainStatuses();
+        } else {
+            alert(`❌ GAGAL: ${json.message}`);
+        }
+    } catch (err) {
+        alert(`❌ Kesalahan Jaringan: ${err.message}`);
+    }
+}
+
+// Hook loadSubdomainStatuses into periodic dashboard polling
+setInterval(loadSubdomainStatuses, 8000);
+document.addEventListener('DOMContentLoaded', loadSubdomainStatuses);
+

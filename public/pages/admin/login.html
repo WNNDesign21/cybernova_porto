@@ -4,6 +4,12 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Login Admin | CyberNova Admin Console</title>
+    
+    <!-- CyberNova Official Favicon -->
+    <link rel="icon" type="image/png" href="/iconcbrn.png">
+    <link rel="shortcut icon" type="image/png" href="/iconcbrn.png">
+    <link rel="apple-touch-icon" href="/iconcbrn.png">
+
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -13,12 +19,17 @@
         body { background-color: #fafbfd; font-family: 'Plus Jakarta Sans', sans-serif; }
     </style>
 </head>
-<body class="min-h-screen flex items-center justify-center p-6 selection:bg-blue-600 selection:text-white">
+<body class="min-h-screen flex items-center justify-center p-6 selection:bg-blue-600 selection:text-white relative overflow-hidden">
 
-    <div class="w-full max-w-md bg-white border border-slate-200 rounded-3xl p-8 shadow-xl shadow-slate-200/50">
+    <!-- CyberNova Official Brand Watermark Background (20% Opacity) -->
+    <div class="fixed inset-0 pointer-events-none z-0 flex items-center justify-center overflow-hidden">
+        <img src="/static/images/iconcbrn.png" alt="" class="w-[500px] max-w-[85vw] h-auto object-contain opacity-20 filter blur-[0.3px] select-none transform scale-105">
+    </div>
+
+    <div class="w-full max-w-md bg-white/95 backdrop-blur-xl border border-slate-200 rounded-3xl p-8 shadow-xl shadow-slate-200/50 relative z-10">
         <div class="text-center mb-8">
-            <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-gradient-to-tr from-blue-600 to-indigo-600 text-white font-black text-2xl shadow-md shadow-blue-500/20 mb-4">
-                C
+            <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl overflow-hidden p-1 bg-white border border-slate-200 shadow-md shadow-blue-500/10 mb-4">
+                <img src="/iconcbrn.png" alt="CyberNova Logo" class="w-full h-full object-contain">
             </div>
             <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight">CyberNova Console</h1>
             <p class="text-xs text-slate-500 font-semibold mt-1 uppercase tracking-wider">CMS Kelola Konten Portofolio Golang</p>
